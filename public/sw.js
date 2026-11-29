@@ -1,0 +1,94 @@
+/**
+ * 은서의 다국어 놀이터 — 서비스 워커
+ *
+ * 목적: iOS(홈 화면 추가)·Android Chrome 이 이 사이트를 "설치 가능한 앱"으로 인식하게 한다.
+ * 방식: 네트워크 우선(network-first). 항상 최신 파일을 먼저 받아 보여 주고,
+ *       오프라인이거나 네트워크가 실패할 때만 캐시를 쓴다.
+ * 통과: /.netlify/functions/* 와 /api/* (노션 기록·자료 조회), 외부 도메인(유튜브 등)은
+ *       손대지 않고 그대로 흘려보낸다.
+ */
+'use strict';
+
+var CACHE = 'eunseo-playground-v4';
+var PRECACHE = [
+  '/',
+  '/index.html',
+  '/css/styles.css',
+  '/js/app.js',
+  '/js/zh-reader.js',
+  '/data/library.json',
+  '/data/zh-dict.json',
+  '/manifest.webmanifest',
+  '/icon-192.png',
+  '/icon-512.png'
+];
+
+self.addEventListener('install', function (event) {
+  event.waitUntil(
+    caches.open(CACHE)
+      .then(function (cache) {
+        // 일부 파일이 없어도 설치는 계속되도록 개별적으로 담는다
+        return Promise.all(PRECACHE.map(function (url) {
+          return cache.add(url).catch(function () {});
+        }));
+      })
+      .then(function () { return self.skipWaiting(); })
+  );
+});
+
+self.addEventListener('activate', function (event) {
+  event.waitUntil(
+    caches.keys()
+      .then(function (keys) {
+        return Promise.all(keys.map(function (key) {
+          return key === CACHE ? null : caches.delete(key);
+        }));
+      })
+      .then(function () { return self.clients.claim(); })
+  );
+});
+
+self.addEventListener('fetch', function (event) {
+  var request = event.request;
+
+  if (request.method !== 'GET') return;
+
+  var url;
+  try {
+    url = new URL(request.url);
+  } catch (err) {
+    return;
+  }
+
+  // 다른 도메인(폰트·영상 등)은 가로채지 않는다
+  if (url.origin !== self.location.origin) return;
+
+  // 서버 함수·API 는 항상 네트워크로 바로 보낸다
+  if (url.pathname.indexOf('/.netlify/functions/') === 0) return;
+  if (url.pathname.indexOf('/api/') === 0) return;
+
+  event.respondWith(
+    fetch(request)
+      .then(function (response) {
+        if (response && response.ok && response.type === 'basic') {
+          var copy = response.clone();
+          caches.open(CACHE).then(function (cache) {
+            cache.put(request, copy).catch(function () {});
+          }).catch(function () {});
+        }
+        return response;
+      })
+      .catch(function () {
+        return caches.match(request).then(function (hit) {
+          if (hit) return hit;
+          // 화면 이동 요청은 캐시된 첫 화면으로 대신한다
+          if (request.mode === 'navigate') {
+            return caches.match('/index.html').then(function (page) {
+              return page || Response.error();
+            });
+          }
+          return Response.error();
+        });
+      })
+  );
+});

@@ -1,0 +1,23 @@
+# 의존성 (npm install 결과 — 저장소에 올리지 않습니다)
+node_modules/
+
+# Netlify 로컬 상태·빌드 캐시
+.netlify/
+
+# 환경변수·비밀값 (NOTION_TOKEN 등은 Netlify 환경변수로 넣습니다)
+.env
+.env.*
+!.env.example
+
+# 파이썬 캐시
+__pycache__/
+*.py[cod]
+
+# OS·편집기·임시 파일
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+tmp/
+*.zip
+*.bak
