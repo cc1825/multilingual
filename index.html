@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light only" />
+<meta name="theme-color" content="#fff8f1" />
+<meta name="msapplication-navbutton-color" content="#fff8f1" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="다국어 놀이터" />
+<meta name="description" content="은서의 4개국어(영어·한글·중국어·프랑스어) 독서·영상 놀이터" />
+<title>은서의 다국어 놀이터 🍬</title>
+<!--
+  정적 호스팅(GitHub Pages) 모드 — Netlify 함수를 쓸 수 없는 주소인지 가장 먼저 판별한다.
+  · github.io 주소이거나 ?mode=static 으로 열면 '정적 모드'
+  · 이 표시(html.static-mode)로 노션 기록·사진 OCR 화면을 CSS 에서 숨기고,
+    app.js·zh-reader.js 는 /.netlify/functions/... 를 아예 부르지 않는다(콘솔 404 없음).
+  · Netlify(candy-playground.netlify.app)에서는 표시가 붙지 않아 기존 기능이 그대로 동작한다.
+-->
+<script>
+  (function () {
+    var host = (location.hostname || '').toLowerCase();
+    // GitHub Pages 는 github.io 도메인이고, 루트가 아닌 하위 경로(/multilingual/)로 열린다
+    var staticHost = /(^|\.)github\.io$/.test(host);
+    // ?mode=static 으로 직접 켤 수 있다 — 서브패스를 흉내 내는 로컬 검증용
+    var forced = /(?:^|[?&])mode=static(?:&|=|$)/.test(location.search || '');
+    window.__STATIC_MODE__ = Boolean(staticHost || forced);
+    if (window.__STATIC_MODE__ && document.documentElement) {
+      document.documentElement.className += ' static-mode';
+    }
+  })();
+</script>
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+<link rel="icon" href="./icon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+<div class="bg-blobs" aria-hidden="true"><span></span><span></span><span></span></div>
+
+<div class="app">
+  <!-- 모바일: 헤더는 sticky, 탭바는 화면 하단 고정 / 태블릿: 헤더+탭이 한 덩어리로 상단 고정 -->
+  <div class="topdock">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-logo" aria-hidden="true">🍬</span>
+        <div class="brand-text">
+          <h1 id="appTitle">은서의 다국어 놀이터</h1>
+          <p id="todayLabel">오늘</p>
+        </div>
+      </div>
+      <div class="top-badges">
+        <div class="streak" id="streakBadge" title="연속으로 기록한 날">🔥 <span id="streakDays">0</span>일</div>
+        <button type="button" class="kid-chip" id="kidChip" aria-haspopup="dialog" aria-controls="kidModal" title="아이 이름과 언어별 난이도를 바꿔요">
+          <span class="kid-chip-emoji" aria-hidden="true">👧</span><span class="kid-chip-name" id="kidChipName">은서</span><span class="kid-chip-tail">· 맞춤</span>
+        </button>
+      </div>
+    </header>
+
+    <nav class="tabbar" aria-label="메인 메뉴">
+      <button type="button" class="tab is-on" data-tab="guide" aria-current="page">
+        <span class="tab-icon" aria-hidden="true">🌱</span><span>오늘의 가이드</span>
+      </button>
+      <button type="button" class="tab" data-tab="library">
+        <span class="tab-icon" aria-hidden="true">📚</span><span>라이브러리</span>
+      </button>
+      <button type="button" class="tab" data-tab="zhread">
+        <span class="tab-icon" aria-hidden="true">📖</span><span>내 책 읽기</span>
+      </button>
+      <button type="button" class="tab" data-tab="log">
+        <span class="tab-icon" aria-hidden="true">✍️</span><span>독서 기록</span>
+      </button>
+    </nav>
+  </div>
+
+  <main id="main">
+    <!-- ① 오늘의 가이드 -->
+    <section class="view" id="view-guide" data-view="guide">
+      <div id="guideHero" class="hero-slot"></div>
+      <div id="guidePick" class="pick-slot"></div>
+      <div class="section-head speak-head">
+        <div class="speak-head-line">
+          <h2>🗣️ 매일 5분 — 말하기 카드</h2>
+          <div class="speak-chips" id="speakChips" role="group" aria-label="말하기 카드 언어 켜고 끄기"></div>
+        </div>
+        <p>학교에서 쓰는 말을 4개 언어로 — 아이의 단계에 맞춰 날마다 바꿔요</p>
+      </div>
+      <div id="guideToday" class="today-slot"></div>
+      <div class="section-head">
+        <h2>언어별 오늘의 코스</h2>
+        <p>하고 싶은 것만 골라도 좋아요</p>
+      </div>
+      <div id="guideCourses" class="course-list"></div>
+      <p class="foot-note" id="guideFootnote"></p>
+    </section>
+
+    <!-- ② 라이브러리 -->
+    <section class="view" id="view-library" data-view="library" hidden>
+      <div class="filter-panel">
+        <div class="chip-row" id="langFilter" role="group" aria-label="언어 선택"></div>
+        <div class="chip-row small" id="typeFilter" role="group" aria-label="유형 선택"></div>
+        <div class="chip-row small" id="levelFilter" role="group" aria-label="아이 레벨 선택"></div>
+        <div class="filter-row">
+          <label class="select-wrap">
+            <span class="sr-only">난이도</span>
+            <select id="stageFilter"></select>
+          </label>
+          <label class="search-wrap">
+            <span class="sr-only">자료 검색</span>
+            <input id="searchInput" type="search" placeholder="책·영상 이름으로 찾기" autocomplete="off" />
+          </label>
+        </div>
+      </div>
+      <p class="result-count" id="resultCount" aria-live="polite"></p>
+      <div id="libraryList" class="card-grid"></div>
+      <div class="section-head">
+        <h2>무료로 읽고 듣는 곳</h2>
+        <p>가입 없이 바로 열려요</p>
+      </div>
+      <div id="platformList" class="platform-list"></div>
+    </section>
+
+    <!-- ③ 내 책 읽기 -->
+    <section class="view" id="view-zhread" data-view="zhread" hidden>
+      <article class="card zh-intro">
+        <div class="card-head">
+          <h2>📖 내 책 읽기</h2>
+          <span class="badge-soft">한글 · 영어 · 중국어 · 프랑스어</span>
+        </div>
+        <p class="zh-intro-text">
+          <span class="netlify-only">책 페이지를 <b>사진으로 찍거나 글을 붙여 넣으면</b> 어떤 언어인지 스스로 알아내요.</span>
+          <span class="static-only">책 글을 <b>붙여 넣으면</b> 어떤 언어인지 스스로 알아내요. 사진으로 읽기는 Netlify 버전에서 써요.</span>
+          중국어는 한자 위에 병음과 낱말 뜻이, 한글은 어려운 낱말 풀이가 함께 나오고,
+          문장마다 🔊로 읽어 줘요.
+          <span class="netlify-only">영어·프랑스어는 문장별 한국어 뜻과 주요 단어 뜻도 함께 나와요.</span>
+        </p>
+        <button type="button" id="zhNewBook" class="primary-btn">＋ 새 책 만들기</button>
+        <p class="form-note" id="zhIntroNote">찍은 글자는 등록 전에 직접 고칠 수 있고, 언어는 언제든 바꿀 수 있어요.</p>
+      </article>
+
+      <section class="card" id="zhLibraryCard">
+        <div class="card-head">
+          <h2>내 책</h2>
+          <span class="badge-soft" id="zhBookCount">0권</span>
+        </div>
+        <div id="zhBooks" class="zh-book-list"></div>
+        <p class="form-note zh-sync-note" id="zhSyncNote" role="status" aria-live="polite" hidden></p>
+        <p class="form-note static-only">GitHub Pages 판 — 책은 이 기기에 저장되고, 아이폰·갤럭시 탭 공유와 사진 읽기는 Netlify 버전에서 써요.</p>
+        <div class="zh-io">
+          <button type="button" class="mini-btn" id="zhExport">파일로 내보내기</button>
+          <label class="mini-btn file-btn">파일에서 가져오기
+            <input type="file" id="zhImport" accept="application/json,.json" hidden />
+          </label>
+        </div>
+      </section>
+
+      <!-- 책 만들기·고치기 -->
+      <section class="card zh-editor" id="zhEditor" hidden>
+        <div class="card-head">
+          <h2 id="zhEditorTitle">새 책</h2>
+          <button type="button" class="icon-btn" id="zhEditorClose" aria-label="닫기">✕</button>
+        </div>
+        <label class="field" for="zhTitle">
+          <span class="field-label">책 이름</span>
+          <input id="zhTitle" type="text" placeholder="예: 小熊找月亮" autocomplete="off" />
+        </label>
+        <div class="field">
+          <span class="field-label">책 언어 <span class="field-note">사진을 읽거나 글을 붙이면 스스로 알아내요</span></span>
+          <div class="segmented lang-seg" id="zhLangSeg" role="radiogroup" aria-label="책 언어"></div>
+        </div>
+        <!-- 사진 읽기(OCR)는 서버 없이도 브라우저에서 돌지만, 정적 배포본에서는 화면을 깔끔히 숨긴다(직접 입력은 유지) -->
+        <div class="zh-capture">
+          <button type="button" id="zhCamera" class="btn-camera netlify-only">📷<span>사진 찍기</span></button>
+          <label class="mini-btn file-btn netlify-only" title="사진 여러 장을 한 번에 고를 수 있어요">🖼 앨범에서 고르기
+            <input type="file" id="zhAlbum" accept="image/*" multiple hidden />
+          </label>
+          <button type="button" id="zhManual" class="mini-btn">✏️ 직접 입력</button>
+          <input type="file" id="zhCameraInput" accept="image/*" capture="environment" hidden />
+        </div>
+        <div id="zhOcrStatus" class="zh-ocr-status" role="status" aria-live="polite" hidden></div>
+        <p class="form-note netlify-only">앨범에서는 사진을 <b>여러 장 한 번에</b> 골라도 돼요 — 고른 순서대로 한 장씩 읽어서 본문에 이어 붙여요.</p>
+        <p class="form-note netlify-only">처음 한 번은 글자 읽기 엔진(언어별 2~20MB)을 내려받아요. 와이파이에서 한 번만 받으면 다음부터는 바로 읽어요.</p>
+        <p class="form-note static-only">책 글을 붙여 넣고 <b>이 책 등록하기</b>를 누르면 이 기기에 저장되고, 문장마다 병음·낱말 풀이·🔊 읽기가 나와요.</p>
+        <img id="zhPreview" class="zh-preview" alt="찍은 책 페이지" hidden />
+        <label class="field" for="zhText">
+          <span class="field-label">책 본문 <span class="field-note">읽어 온 글자를 고쳐도 돼요</span> <span class="zh-lang-hint" id="zhTextLang" hidden></span></span>
+          <textarea id="zhText" rows="8" placeholder="책 페이지를 찍거나, 책 글을 그대로 붙여 넣어 주세요."></textarea>
+          <span class="counter"><span id="zhTextCount">0</span>자</span>
+        </label>
+        <button type="button" id="zhSave" class="primary-btn">이 책 등록하기</button>
+        <p class="form-note" id="zhSaveNote" role="status" aria-live="polite"></p>
+      </section>
+
+      <!-- 읽기 -->
+      <section class="card zh-reader" id="zhReader" hidden>
+        <div class="zh-reader-head">
+          <div class="zh-reader-title">
+            <h2 id="zhReaderTitle"></h2>
+            <p id="zhReaderMeta"></p>
+          </div>
+          <div class="zh-reader-tools">
+            <span class="badge-soft zh-lang-badge" id="zhReaderLang" hidden></span>
+            <div class="read-speed" id="zhSpeed" role="radiogroup" aria-label="이 책 읽기 속도">
+              <span class="read-speed-label" aria-hidden="true">🐢 속도</span>
+              <button type="button" class="speed-chip" data-read-speed="0.5" role="radio" aria-checked="false" title="아주 천천히 (0.5배속)">0.5×</button>
+              <button type="button" class="speed-chip" data-read-speed="0.7" role="radio" aria-checked="false" title="천천히 (0.7배속)">0.7×</button>
+              <button type="button" class="speed-chip is-on" data-read-speed="1" role="radio" aria-checked="true" title="보통 (1배속)">1×</button>
+            </div>
+            <button type="button" class="mini-btn" id="zhReadAll">🔊 전체 읽기</button>
+            <button type="button" class="mini-btn" id="zhTogglePinyin">병음 숨기기</button>
+            <button type="button" class="mini-btn" id="zhRedetect">언어 다시 인식</button>
+            <button type="button" class="mini-btn" id="zhEditBook">고치기</button>
+            <button type="button" class="mini-btn" id="zhShareBook">공유</button>
+            <button type="button" class="mini-btn" id="zhDeleteBook">지우기</button>
+            <button type="button" class="mini-btn" id="zhCloseBook">닫기</button>
+          </div>
+        </div>
+        <div id="zhSentences" class="zh-sentences"></div>
+        <p class="foot-note">중국어 병음은 pinyin-pro, 낱말 뜻은 한중 사전(CC BY-SA 4.0), 문장 뜻은 무료 번역으로 만들어요.</p>
+      </section>
+    </section>
+
+    <!-- ④ 독서 기록 -->
+    <section class="view" id="view-log" data-view="log" hidden>
+      <form id="logForm" class="card form-card" novalidate>
+        <div class="card-head">
+          <h2>오늘의 기록</h2>
+          <span class="badge-soft" id="formMode">책</span>
+        </div>
+
+        <div class="field">
+          <span class="field-label">무엇을 했나요?</span>
+          <div class="segmented" id="typeSeg" role="radiogroup" aria-label="유형">
+            <button type="button" class="seg is-on" data-value="책" role="radio" aria-checked="true">📖 책</button>
+            <button type="button" class="seg" data-value="영상" role="radio" aria-checked="false">🎬 영상</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">언어</span>
+          <div class="segmented lang-seg" id="langSeg" role="radiogroup" aria-label="언어"></div>
+        </div>
+
+        <label class="field" for="fTitle">
+          <span class="field-label">제목 <em>*</em></span>
+          <div class="row">
+            <input id="fTitle" type="text" placeholder="예: Elephant &amp; Piggie" autocomplete="off" enterkeyhint="next" />
+            <button type="button" id="btnScan" class="btn-camera" aria-label="바코드 찍기">📷<span>바코드</span></button>
+          </div>
+        </label>
+
+        <label class="field" for="fIsbn">
+          <span class="field-label">ISBN (책 뒤표지 바코드 숫자)</span>
+          <div class="row">
+            <input id="fIsbn" type="text" inputmode="numeric" placeholder="978…" autocomplete="off" />
+            <button type="button" id="btnLookup" class="mini-btn">책 조회</button>
+          </div>
+        </label>
+
+        <div id="bookInfo" class="book-info" hidden></div>
+        <div id="titleHits" class="title-hits" hidden></div>
+
+        <label class="field" for="fLevel">
+          <span class="field-label">난이도 <span class="field-note">자동 추정 · 고쳐도 돼요</span></span>
+          <div class="row">
+            <input id="fLevel" type="text" placeholder="예: AR 1.5 · 200L · ORT 2" autocomplete="off" />
+            <button type="button" id="btnGuess" class="mini-btn">다시 추정</button>
+          </div>
+        </label>
+
+        <div class="field">
+          <span class="field-label">활동</span>
+          <div class="chip-row wrap" id="activityChips" role="group" aria-label="활동"></div>
+        </div>
+
+        <label class="field" for="fReview">
+          <span class="field-label" id="fReviewLabel">은서의 한 줄 독후감</span>
+          <textarea id="fReview" rows="3" maxlength="300" placeholder="오늘 읽은 책에서 제일 재미있었던 건?"></textarea>
+          <span class="counter"><span id="reviewCount">0</span>/300</span>
+        </label>
+
+        <label class="field" for="fDate">
+          <span class="field-label">날짜</span>
+          <input id="fDate" type="date" />
+        </label>
+
+        <button type="submit" id="btnSave" class="primary-btn">기록 저장하기</button>
+        <p class="form-note" id="saveState" role="status" aria-live="polite"></p>
+      </form>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>이번 달</h2>
+          <span class="badge-soft" id="monthLabel"></span>
+        </div>
+        <div id="monthStats" class="stats"></div>
+        <div id="levelTip" class="level-tip" hidden></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>최근 기록</h2>
+          <button type="button" id="btnRefresh" class="mini-btn">새로고침</button>
+        </div>
+        <p class="sync-note" id="syncNote">기록을 불러오는 중…</p>
+        <ul id="recentList" class="records"></ul>
+      </section>
+    </section>
+  </main>
+</div>
+
+<!-- 아이 맞춤 설정 -->
+<div class="modal" id="kidModal" hidden role="dialog" aria-modal="true" aria-labelledby="kidModalTitle">
+  <div class="modal-card kid-card">
+    <div class="modal-head">
+      <h2 id="kidModalTitle">아이 맞춤 설정</h2>
+      <button type="button" class="icon-btn" id="kidClose" aria-label="닫기">✕</button>
+    </div>
+    <div class="kid-body">
+      <label class="field" for="kidName">
+        <span class="field-label">아이 이름</span>
+        <input id="kidName" type="text" maxlength="12" placeholder="은서" autocomplete="off" />
+      </label>
+      <p class="form-note">이름은 제목·인사·독후감 이름에 바로 반영돼요.</p>
+      <div class="kid-levels" id="kidLevels"></div>
+    </div>
+    <div class="modal-foot kid-foot">
+      <button type="button" class="mini-btn" id="kidReset">기본값으로</button>
+      <button type="button" class="primary-btn" id="kidSave">저장하고 보기</button>
+    </div>
+    <p class="form-note" id="kidNote" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<!-- 바코드 스캐너 -->
+<div class="modal" id="scanModal" hidden role="dialog" aria-modal="true" aria-labelledby="scanTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="scanTitle">ISBN 바코드 찍기</h2>
+      <button type="button" class="icon-btn" id="btnScanClose" aria-label="닫기">✕</button>
+    </div>
+    <div id="scanReader" class="scan-box"></div>
+    <p class="hint">책 뒤표지의 바코드를 네모 안에 맞춰 주세요.</p>
+    <div class="modal-foot">
+      <label class="mini-btn file-btn">사진으로 고르기
+        <input type="file" id="scanFile" accept="image/*" capture="environment" hidden />
+      </label>
+      <button type="button" class="mini-btn" id="btnScanManual">번호 직접 입력</button>
+    </div>
+    <p class="form-note" id="scanMsg" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<noscript>
+  <p style="padding:24px;text-align:center">이 앱을 쓰려면 브라우저의 자바스크립트를 켜 주세요.</p>
+</noscript>
+
+<script src="js/tts.js" defer></script>
+<script src="js/zh-reader.js" defer></script>
+<script src="js/app.js" defer></script>
+</body>
+</html>
