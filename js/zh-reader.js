@@ -1379,7 +1379,8 @@
 
   function syncLabel() {
     if (!canSync()) {
-      // 정적 판 — books.json 에 담아 둔 노션 책 수를 알려 준다
+      // 정적 판 — books.json 을 받는 동안과 받은 뒤를 알려 준다
+      if (STATIC && !state.bundleLoaded && state.books.length) return '노션 책 목록을 불러오는 중…';
       return STATIC && state.bundleCount
         ? '노션 책 DB에서 가져온 책 ' + state.bundleCount + '권을 함께 보여 줘요'
         : '';
