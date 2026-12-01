@@ -32,6 +32,7 @@
     words: 'eunseo.books.words.v2',
     tips: 'eunseo.books.tips.v1',
     prefs: 'eunseo.books.prefs.v1',
+    speed: 'eunseo.books.speed.v1',   // 책마다 고른 읽기 배속 { 책ID: 0.5|0.7|1 }
     oldBooks: 'eunseo.zh.books.v1',
     oldSent: 'eunseo.zh.sent.v1',
     oldWords: 'eunseo.zh.words.v1',
@@ -1184,6 +1185,12 @@
   function deleteBook(id) {
     state.books = state.books.filter(function (b) { return b.id !== id; });
     saveBooks();
+    // 지운 책의 배속도 함께 지운다
+    var map = readSpeedMap();
+    if (Object.prototype.hasOwnProperty.call(map, id)) {
+      delete map[id];
+      writeLS(LS.speed, map);
+    }
   }
 
   /* --------------------------------------------------- 노션과 맞추기 */
@@ -1583,6 +1590,7 @@
           // 새 책은 노션 페이지 id 로 바뀌었다 — 열려 있는 책도 그 id 로 따라간다
           if (state.currentId === book.id) state.currentId = saved.id;
           if (state.editingId === book.id) state.editingId = saved.id;
+          moveSpeed(book.id, saved.id);
           renderLibrary();
         }
         toast('‘' + title + '’을 ' + langLabel(lang) + ' 책으로 저장했어요 · 노션에도 기록했어요');
@@ -1645,6 +1653,7 @@
     state.currentId = id;
     state.currentLang = code;
     loadCaches();
+    renderSpeedChips();
 
     var reader = $('#zhReader');
     if (reader) reader.hidden = false;
@@ -1719,10 +1728,12 @@
       }).join('');
       return (
         '<article class="zh-sentence" data-idx="' + idx + '">' +
+        '<div class="zh-line-row">' +
         '<div class="zh-line">' + rubyHtml(sent, py) + '</div>' +
+        '<button type="button" class="say-btn line-say" data-book-speak="zh-CN" data-text="' + esc(sent) + '" aria-label="중국어로 듣기" title="이 문장 읽어 주기">🔊</button>' +
+        '</div>' +
         '<div class="zh-sentence-foot">' +
         '<p class="zh-ko" data-ko="' + idx + '">' + (known ? esc(known) : (FILE_MODE ? '미리보기 파일에서는 문장 뜻을 불러오지 않아요.' : '뜻을 번역하고 있어요…')) + '</p>' +
-        '<button type="button" class="say-btn" data-speak="zh-CN" data-text="' + esc(sent) + '" aria-label="중국어로 듣기" title="소리 내어 듣기">🔊</button>' +
         '</div>' +
         '<div class="zh-words">' + chips + '</div>' +
         '<div class="zh-word-detail" data-detail="' + idx + '" hidden></div>' +
@@ -1750,10 +1761,12 @@
       }).join('');
       return (
         '<article class="zh-sentence tr-sentence" data-idx="' + idx + '" lang="' + voice + '">' +
+        '<div class="tr-line-row">' +
         '<div class="tr-line">' + esc(sent) + '</div>' +
+        '<button type="button" class="say-btn line-say" data-book-speak="' + voice + '" data-text="' + esc(sent) + '" aria-label="' + esc(langLabel(code)) + '로 듣기" title="이 문장 읽어 주기">🔊</button>' +
+        '</div>' +
         '<div class="zh-sentence-foot">' +
         '<p class="zh-ko" data-ko="' + idx + '">' + (known ? esc(known) : (FILE_MODE ? '미리보기 파일에서는 문장 뜻을 불러오지 않아요.' : '뜻을 번역하고 있어요…')) + '</p>' +
-        '<button type="button" class="say-btn" data-speak="' + voice + '" data-text="' + esc(sent) + '" aria-label="' + esc(langLabel(code)) + '로 듣기" title="소리 내어 듣기">🔊</button>' +
         '</div>' +
         (chips ? '<div class="zh-words">' + chips + '</div>' : '') +
         '<div class="zh-word-detail" data-detail="' + idx + '" hidden></div>' +
@@ -1778,10 +1791,12 @@
       var tip = state.tipCache ? state.tipCache[sent] : '';
       return (
         '<article class="zh-sentence tr-sentence ko-sentence" data-idx="' + idx + '">' +
+        '<div class="tr-line-row">' +
         '<div class="tr-line ko-line">' + esc(sent) + '</div>' +
+        '<button type="button" class="say-btn line-say" data-book-speak="ko-KR" data-text="' + esc(sent) + '" aria-label="한국어로 듣기" title="이 문장 읽어 주기">🔊</button>' +
+        '</div>' +
         '<div class="zh-sentence-foot">' +
         '<p class="ko-tip" data-tip="' + idx + '">' + (tip ? '🇬🇧 ' + esc(tip) : (FILE_MODE ? '' : '영어 표현을 준비하고 있어요…')) + '</p>' +
-        '<button type="button" class="say-btn" data-speak="ko-KR" data-text="' + esc(sent) + '" aria-label="한국어로 듣기" title="소리 내어 듣기">🔊</button>' +
         '</div>' +
         (chips ? '<div class="zh-words">' + chips + '</div>' : '') +
         '<div class="zh-word-detail" data-detail="' + idx + '" hidden></div>' +
@@ -1921,16 +1936,107 @@
       '<span class="zh-wd-hz">' + esc(w) + '</span>' +
       (py ? '<span class="zh-wd-py">' + esc(py) + '</span>' : '') +
       '<span class="zh-wd-ko">' + (ko ? esc(ko) : missing) + '</span>' +
-      '<button type="button" class="say-btn" data-speak="' + voiceOf(code) + '" data-text="' + esc(w) + '" aria-label="소리로 듣기">🔊</button>';
+      '<button type="button" class="say-btn" data-book-speak="' + voiceOf(code) + '" data-text="' + esc(w) + '" aria-label="소리로 듣기">🔊</button>';
+  }
+
+  /* ----------------------------------------------------------- 읽기 속도 */
+  /** 책마다 따로 고르는 배속 — 문장마다 두지 않고, 읽기 화면 위 칩 하나로 정한다 */
+  var SPEEDS = [0.5, 0.7, 1];
+
+  function readSpeedMap() {
+    var map = readLS(LS.speed, {});
+    return map && typeof map === 'object' ? map : {};
+  }
+
+  /** 이 책에 저장된 배속(없으면 1배) */
+  function speedOf(id) {
+    var v = Number(readSpeedMap()[id]);
+    return SPEEDS.indexOf(v) >= 0 ? v : 1;
+  }
+
+  function setSpeed(id, value) {
+    var v = Number(value);
+    if (!id || SPEEDS.indexOf(v) < 0) return;
+    var map = readSpeedMap();
+    map[id] = v;
+    writeLS(LS.speed, map);
+    renderSpeedChips();
+  }
+
+  /** 노션에 새로 올리며 책 id 가 바뀌면 배속도 그 id 로 따라간다 */
+  function moveSpeed(fromId, toId) {
+    if (!fromId || !toId || fromId === toId) return;
+    var map = readSpeedMap();
+    if (!Object.prototype.hasOwnProperty.call(map, fromId)) return;
+    if (!Object.prototype.hasOwnProperty.call(map, toId)) map[toId] = map[fromId];
+    delete map[fromId];
+    writeLS(LS.speed, map);
+    renderSpeedChips();
+  }
+
+  function renderSpeedChips() {
+    var box = $('#zhSpeed');
+    if (!box) return;
+    var val = state.currentId ? speedOf(state.currentId) : 1;
+    $$('[data-read-speed]', box).forEach(function (btn) {
+      var on = Number(btn.getAttribute('data-read-speed')) === val;
+      btn.classList.toggle('is-on', on);
+      btn.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    box.setAttribute('aria-label', '이 책 읽기 속도 ' + val + '배속');
+  }
+
+  function speedRate(base) {
+    return Math.max(0.1, Math.min(2, Number(base) || 1));
+  }
+
+  function codeOfVoice(voice) {
+    var code = String(voice || '').slice(0, 2).toLowerCase();
+    return LANG_INFO[code] ? code : (state.currentLang || DEFAULT_LANG);
+  }
+
+  /** 문장·낱말 하나 읽어 주기 — 지금 열린 책의 배속을 쓴다 */
+  function speakNow(text, voice) {
+    var synth = root.speechSynthesis;
+    var Utter = root.SpeechSynthesisUtterance;
+    if (!synth || typeof Utter !== 'function') { toast('이 브라우저에서는 소리로 읽어 주기를 쓸 수 없어요', true); return; }
+    var book = currentBook();
+    var code = codeOfVoice(voice);
+    var rate = speedRate(langInfo(code).rate * (book ? speedOf(book.id) : 1));
+    state.speakingAll = false;
+    var allBtn = $('#zhReadAll');
+    if (allBtn) allBtn.textContent = '🔊 전체 읽기';
+    try {
+      // 안드로이드 크롬에서 소리가 씹히지 않도록 공용 도우미(js/tts.js)에 맡긴다
+      if (root.EunseoTTS && typeof root.EunseoTTS.speak === 'function') {
+        if (!root.EunseoTTS.speak(text, voiceOf(code), rate)) toast('읽을 글이 없어요', true);
+        return;
+      }
+      synth.cancel();
+      var u = new Utter(String(text || ''));
+      u.lang = voiceOf(code);
+      u.rate = rate;
+      var voices = synth.getVoices ? synth.getVoices() : [];
+      for (var i = 0; i < voices.length; i += 1) {
+        if (voices[i].lang && String(voices[i].lang).toLowerCase().indexOf(code) === 0) {
+          u.voice = voices[i];
+          break;
+        }
+      }
+      synth.speak(u);
+    } catch (err) {
+      toast('소리로 읽어 주지 못했어요', true);
+    }
   }
 
   /* ----------------------------------------------------------- 읽어 주기 */
   function speakAll() {
     var synth = root.speechSynthesis;
     var Utter = root.SpeechSynthesisUtterance;
+    var tts = root.EunseoTTS;
     if (!synth || typeof Utter !== 'function') { toast('이 브라우저에서는 읽어 주기를 쓸 수 없어요', true); return; }
     if (state.speakingAll) {
-      synth.cancel();
+      if (tts && typeof tts.stop === 'function') tts.stop(); else synth.cancel();
       state.speakingAll = false;
       var b = $('#zhReadAll');
       if (b) b.textContent = '🔊 전체 읽기';
@@ -1945,20 +2051,30 @@
     var btn = $('#zhReadAll');
     if (btn) btn.textContent = '⏹ 멈추기';
     var i = 0;
+    var rate = speedRate(langInfo(code).rate * speedOf(book.id));
+    function finish() {
+      state.speakingAll = false;
+      if (btn) btn.textContent = '🔊 전체 읽기';
+    }
     function next() {
       if (!state.speakingAll || i >= sentences.length) {
-        state.speakingAll = false;
-        if (btn) btn.textContent = '🔊 전체 읽기';
+        finish();
+        return;
+      }
+      var onend = function () { i += 1; window.setTimeout(next, 220); };
+      var onerror = function () { i += 1; window.setTimeout(next, 120); };
+      if (tts && typeof tts.speak === 'function') {
+        if (!tts.speak(sentences[i], voiceOf(code), rate, { onend: onend, onerror: onerror })) finish();
         return;
       }
       var u = new Utter(sentences[i]);
       u.lang = voiceOf(code);
-      u.rate = langInfo(code).rate;
-      u.onend = function () { i += 1; window.setTimeout(next, 220); };
-      u.onerror = function () { i += 1; window.setTimeout(next, 120); };
+      u.rate = rate;
+      u.onend = onend;
+      u.onerror = onerror;
       synth.speak(u);
     }
-    synth.cancel();
+    if (tts && typeof tts.stop === 'function') tts.stop(); else synth.cancel();
     next();
   }
 
@@ -2156,8 +2272,19 @@
     var sentences = $('#zhSentences');
     if (sentences) {
       sentences.addEventListener('click', function (e) {
+        var say = e.target.closest('[data-book-speak]');
+        if (say) { speakNow(say.getAttribute('data-text'), say.getAttribute('data-book-speak')); return; }
         var chip = e.target.closest('.zh-word');
         if (chip) { showWordDetail(chip); return; }
+      });
+    }
+
+    var speedBox = $('#zhSpeed');
+    if (speedBox) {
+      speedBox.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-read-speed]');
+        if (!btn || !state.currentId) return;
+        setSpeed(state.currentId, btn.getAttribute('data-read-speed'));
       });
     }
 

@@ -178,6 +178,12 @@
           </div>
           <div class="zh-reader-tools">
             <span class="badge-soft zh-lang-badge" id="zhReaderLang" hidden></span>
+            <div class="read-speed" id="zhSpeed" role="radiogroup" aria-label="이 책 읽기 속도">
+              <span class="read-speed-label" aria-hidden="true">🐢 속도</span>
+              <button type="button" class="speed-chip" data-read-speed="0.5" role="radio" aria-checked="false" title="아주 천천히 (0.5배속)">0.5×</button>
+              <button type="button" class="speed-chip" data-read-speed="0.7" role="radio" aria-checked="false" title="천천히 (0.7배속)">0.7×</button>
+              <button type="button" class="speed-chip is-on" data-read-speed="1" role="radio" aria-checked="true" title="보통 (1배속)">1×</button>
+            </div>
             <button type="button" class="mini-btn" id="zhReadAll">🔊 전체 읽기</button>
             <button type="button" class="mini-btn" id="zhTogglePinyin">병음 숨기기</button>
             <button type="button" class="mini-btn" id="zhRedetect">언어 다시 인식</button>
@@ -329,6 +335,7 @@
   <p style="padding:24px;text-align:center">이 앱을 쓰려면 브라우저의 자바스크립트를 켜 주세요.</p>
 </noscript>
 
+<script src="js/tts.js" defer></script>
 <script src="js/zh-reader.js" defer></script>
 <script src="js/app.js" defer></script>
 </body>

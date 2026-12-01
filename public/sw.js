@@ -9,11 +9,12 @@
  */
 'use strict';
 
-var CACHE = 'eunseo-playground-v4';
+var CACHE = 'eunseo-playground-v5';
 var PRECACHE = [
   '/',
   '/index.html',
   '/css/styles.css',
+  '/js/tts.js',
   '/js/app.js',
   '/js/zh-reader.js',
   '/data/library.json',

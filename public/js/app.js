@@ -752,11 +752,18 @@
       toast('이 브라우저에서는 소리로 읽어 주기를 쓸 수 없어요', true);
       return;
     }
+    // 중국어는 조금 느리게, 나머지는 0.85배로 — 말하기 카드는 책과 달리 늘 이 속도예요
+    var base = lang.indexOf('zh') === 0 ? 0.8 : 0.85;
     try {
+      // 안드로이드 크롬에서 소리가 씹히지 않도록 공용 도우미(js/tts.js)에 맡긴다
+      if (window.EunseoTTS && typeof window.EunseoTTS.speak === 'function') {
+        if (!window.EunseoTTS.speak(text, lang, base)) toast('읽을 글이 없어요', true);
+        return;
+      }
       synth.cancel();
       var utter = new Utter(String(text || ''));
       utter.lang = lang;
-      utter.rate = lang.indexOf('zh') === 0 ? 0.8 : 0.85;
+      utter.rate = base;
       var voices = synth.getVoices ? synth.getVoices() : [];
       var want = String(lang).slice(0, 2).toLowerCase();
       for (var i = 0; i < voices.length; i += 1) {

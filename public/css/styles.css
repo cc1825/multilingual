@@ -1030,3 +1030,34 @@ body.has-nl-badge .toast { bottom: calc(var(--tabbar-h) + 92px + env(safe-area-i
 @media (min-width: 430px) {
   .speak-head-line h2 { font-size: 18px; }
 }
+
+/* ============================================================
+   v8 — 책마다 고르는 읽기 배속 · 문장 옆 스피커
+   ============================================================ */
+
+/* 읽기 화면 위 배속 칩 — 책 한 권에 하나만, 문장마다 두지 않는다 */
+.read-speed {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 6px 2px 8px; border-radius: 999px;
+  background: #fdf7f1; border: 1px solid #f3e6d8;
+}
+.read-speed-label { font-size: 11px; font-weight: 800; color: #a2938a; white-space: nowrap; }
+.speed-chip {
+  flex: none; min-height: 28px; padding: 3px 8px; border-radius: 999px;
+  border: 1.5px solid transparent; background: #fff;
+  font-size: 12px; font-weight: 800; color: #a2938a; white-space: nowrap;
+  transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+}
+.speed-chip.is-on { background: #fff2e4; border-color: #ffcfa8; color: var(--accent-ink); }
+.speed-chip:active { transform: scale(0.96); }
+
+/* 문장 줄 옆 🔉 — 해석 줄이 아니라 읽어 줄 원문 옆에 붙인다 */
+.zh-line-row, .tr-line-row { display: flex; align-items: flex-end; gap: 8px; }
+.zh-line-row > .zh-line, .tr-line-row > .tr-line { flex: 1 1 auto; min-width: 0; }
+.line-say { flex: none; margin: 0; align-self: flex-end; min-height: 34px; padding: 4px 10px; }
+.zh-sentence-foot { justify-content: flex-start; }
+
+@media (min-width: 768px) {
+  .speed-chip { font-size: 12.5px; padding: 4px 10px; }
+  .line-say { min-height: 38px; }
+}
