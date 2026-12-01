@@ -118,6 +118,16 @@ check('정적 모드에서 앱이 자료·기록 함수를 부르지 않는다 (
   assert.ok(records.indexOf("state.sync = 'static'") < records.indexOf('fetch(API'), '정적 분기가 기록 함수 호출 뒤에 있습니다');
 });
 
+check('책 목록 묶음(books.json)은 정적 모드에서만, 상대경로로 부른다', () => {
+  const loadBundle = functionBody(ZH, 'function loadBundle(');
+  assert.ok(loadBundle.indexOf('if (!STATIC') >= 0, 'loadBundle 이 정적 모드에서만 돌지 않습니다');
+  assert.ok(ZH.includes("var BUNDLE_URL = 'data/books.json'"), 'books.json 경로가 상대경로가 아닙니다');
+  assert.ok(loadBundle.indexOf('assetUrl(BUNDLE_URL)') >= 0, 'books.json 을 서브패스 기준으로 부르지 않습니다');
+  assert.ok(loadBundle.indexOf('BOOKS_API') < 0, '정적 판 묶음이 노션 함수를 부릅니다');
+  const precache = SW.slice(SW.indexOf('var PRECACHE = ['), SW.indexOf('];', SW.indexOf('var PRECACHE = [')));
+  assert.ok(precache.includes("'./data/books.json'"), '서비스 워커 미리 캐시에 books.json 이 없습니다');
+});
+
 check('정적 모드에서 zh-reader 가 책 DB·번역 함수를 부르지 않는다', () => {
   const canSync = functionBody(ZH, 'function canSync(');
   assert.ok(canSync.includes('STATIC'), 'canSync 가 정적 모드를 보지 않습니다');

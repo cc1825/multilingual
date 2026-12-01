@@ -24,6 +24,8 @@
   var API = '/.netlify/functions/zh-translate';
   var BOOKS_API = '/.netlify/functions/zh-books';
   var DICT_URL = 'data/zh-dict.json';
+  /** 정적 판(GitHub Pages)에서도 노션 책 DB의 책이 바로 보이도록 미리 담아 둔 목록 */
+  var BUNDLE_URL = 'data/books.json';
   var PINYIN_LIB = 'vendor/pinyin-pro.js';
   var OCR_LIB = 'vendor/tesseract/tesseract.min.js';
   var LS = {
@@ -33,6 +35,8 @@
     tips: 'eunseo.books.tips.v1',
     prefs: 'eunseo.books.prefs.v1',
     speed: 'eunseo.books.speed.v1',   // 책마다 고른 읽기 배속 { 책ID: 0.5|0.7|1 }
+    /** 이 기기에서 지운 묶음 책(books.json) id — 다음에 열어도 다시 나타나지 않게 */
+    bundleHidden: 'eunseo.books.bundle-hidden.v1',
     oldBooks: 'eunseo.zh.books.v1',
     oldSent: 'eunseo.zh.sent.v1',
     oldWords: 'eunseo.zh.words.v1',
@@ -96,7 +100,11 @@
     syncing: false,
     syncPromise: null,
     /** 본문을 노션에서 받아 오는 중인 책 (id → Promise) */
-    textBusy: {}
+    textBusy: {},
+    /** data/books.json 을 받아 왔는지 · 담긴 책 수 · 받는 중인 Promise */
+    bundleLoaded: false,
+    bundleCount: 0,
+    bundlePromise: null
   };
 
   /* ------------------------------------------------------------ utilities */
@@ -1179,7 +1187,11 @@
     return DEFAULT_LANG;
   }
 
-  function saveBooks() { writeLS(LS.books, state.books); }
+  function saveBooks() {
+    // books.json 에서 담은 사본(bundleCopy)은 저장하지 않는다 — 다음에 열 때 책 파일에서 다시 담는다.
+    // 이 기기에서 고친 책은 bundleCopy 가 false 라 여기에 남는다.
+    writeLS(LS.books, state.books.filter(function (b) { return b && !b.bundleCopy; }));
+  }
 
   function newId() { return 'bk-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6); }
 
@@ -1202,6 +1214,9 @@
   }
 
   function deleteBook(id) {
+    var book = findBook(id);
+    // 책 파일(books.json)에서 온 책은 지운 사실을 남겨, 다음에 열어도 다시 나타나지 않게 한다
+    if (book && book.fromBundle) hideBundleBook(book.id);
     state.books = state.books.filter(function (b) { return b.id !== id; });
     saveBooks();
     // 지운 책의 배속도 함께 지운다
@@ -1210,6 +1225,124 @@
       delete map[id];
       writeLS(LS.speed, map);
     }
+  }
+
+  /* ------------------------------------------- 책 파일(books.json, 정적 판) */
+  /** 이 기기에서 지운 묶음 책 id 목록 */
+  function bundleHiddenIds() {
+    var ids = readLS(LS.bundleHidden, []);
+    return Array.isArray(ids) ? ids : [];
+  }
+
+  function hideBundleBook(id) {
+    if (!id) return;
+    var ids = bundleHiddenIds();
+    if (ids.indexOf(id) >= 0) return;
+    ids.push(id);
+    writeLS(LS.bundleHidden, ids);
+  }
+
+  /** 같은 책인지 보는 열쇠 — 제목의 띄어쓰기·문장부호를 지우고 소문자로 */
+  function bundleTitleKey(title, lang) {
+    var t = String(title || '').toLowerCase().replace(/[\s.,!?'"“”‘’·:;()\[\]{}<>~`…\-_/\\|]+/g, '');
+    return t ? String(lang || '') + '|' + t : '';
+  }
+
+  /**
+   * books.json 의 책과 이 기기에 저장된 책을 합친다.
+   *  · 이 기기에서 고친 책(같은 id)은 그 내용을 그대로 둔다
+   *  · 이 기기에만 있는(예전에 만든) 같은 제목·언어의 책이 있으면 겹쳐 보이지 않게 둘 다 살린다
+   *  · 이 기기에서 지운 책은 다시 담지 않는다
+   */
+  function applyBundle(list) {
+    if (!Array.isArray(list)) return 0;
+    var hidden = {};
+    bundleHiddenIds().forEach(function (id) { hidden[id] = true; });
+    var byId = {};
+    state.books.forEach(function (b) { if (b && b.id) byId[b.id] = b; });
+    var localTitles = {};
+    state.books.forEach(function (b) {
+      if (!b || b.fromBundle) return;
+      var key = bundleTitleKey(b.title, bookLang(b));
+      if (key) localTitles[key] = true;
+    });
+    var seen = {};
+    var fresh = [];
+    var count = 0;
+    list.forEach(function (raw) {
+      if (!raw || !raw.id) return;
+      var id = String(raw.id);
+      if (hidden[id]) return;
+      seen[id] = true;
+      var local = byId[id];
+      if (local) {
+        local.fromBundle = true;
+        count += 1;
+        if (!local.bundleCopy) return;   // 이 기기에서 고친 책 — 손댄 내용을 지우지 않는다
+        var text = String(raw.text == null ? local.text : raw.text);
+        local.title = String(raw.title || local.title || '내 책');
+        if (raw.lang && LANG_INFO[raw.lang]) local.lang = raw.lang;
+        else if (!local.lang) local.lang = text ? detectLangCode(text) : DEFAULT_LANG;
+        local.text = text;
+        local.textLoaded = Boolean(text);
+        local.sentences = text ? splitSentences(text, bookLang(local)).length : 0;
+        local.createdAt = raw.createdAt || local.createdAt || '';
+        local.updatedAt = raw.updatedAt || local.updatedAt || '';
+        local.textAt = Date.now();
+        return;
+      }
+      var body = String(raw.text || '');
+      var lang = (raw.lang && LANG_INFO[raw.lang]) ? raw.lang : (body ? detectLangCode(body) : DEFAULT_LANG);
+      var key2 = bundleTitleKey(raw.title, lang);
+      if (key2 && localTitles[key2]) return;  // 이 기기에 같은 책이 이미 있다
+      count += 1;
+      fresh.push({
+        id: id,
+        title: String(raw.title || '내 책'),
+        lang: lang,
+        text: body,
+        textLoaded: Boolean(body),
+        sentences: body ? splitSentences(body, lang).length : 0,
+        createdAt: raw.createdAt || '',
+        updatedAt: raw.updatedAt || '',
+        textAt: Date.now(),
+        fromBundle: true,
+        bundleCopy: true
+      });
+    });
+    // 책 파일에서 빠진 책(노션에서 지운 책)은 이 기기에 담아 둔 사본도 치운다
+    state.books = state.books.filter(function (b) {
+      return !(b && b.fromBundle && b.bundleCopy && !seen[b.id]);
+    }).concat(fresh);
+    state.bundleCount = count;
+    state.bundleLoaded = true;
+    if (typeof document !== 'undefined') renderLibrary();
+    return count;
+  }
+
+  /** books.json 을 받아 온다 — 정적 판에서만, 한 번만. 실패해도 이 기기 책은 그대로 보여 준다. */
+  function loadBundle() {
+    if (!STATIC || FILE_MODE) return Promise.resolve(false);
+    if (state.bundlePromise) return state.bundlePromise;
+    if (typeof root.fetch !== 'function') return Promise.resolve(false);
+    var job = root.fetch(assetUrl(BUNDLE_URL), { cache: 'no-store' })
+      .then(function (res) {
+        if (!res || !res.ok) throw new Error('books.json HTTP ' + (res && res.status));
+        return res.json();
+      })
+      .then(function (json) {
+        var list = Array.isArray(json) ? json : (json && Array.isArray(json.books) ? json.books : []);
+        applyBundle(list);
+        return list.length > 0;
+      })
+      .catch(function () {
+        // 책 파일이 없거나 깨져도 앱은 이 기기에 있는 책으로 그대로 돈다
+        state.bundleLoaded = true;
+        if (typeof document !== 'undefined') renderLibrary();
+        return false;
+      });
+    state.bundlePromise = job;
+    return job;
   }
 
   /* --------------------------------------------------- 노션과 맞추기 */
@@ -1245,7 +1378,12 @@
   }
 
   function syncLabel() {
-    if (!canSync()) return '';
+    if (!canSync()) {
+      // 정적 판 — books.json 에 담아 둔 노션 책 수를 알려 준다
+      return STATIC && state.bundleCount
+        ? '노션 책 DB에서 가져온 책 ' + state.bundleCount + '권을 함께 보여 줘요'
+        : '';
+    }
     if (state.syncing) return '노션과 맞추는 중…';
     var s = state.sync || {};
     if (s.ok === true) return '노션과 연결됨 · 아이폰·갤럭시 탭에서 같은 목록' + (s.at ? ' · ' + clockOf(s.at) : '');
@@ -1459,6 +1597,10 @@
     renderSyncNote();
     if (!box) return;
     if (!state.books.length) {
+      if (STATIC && !state.bundleLoaded) {
+        box.innerHTML = '<div class="empty">책 목록을 불러오는 중…</div>';
+        return;
+      }
       box.innerHTML = '<div class="empty"><b>아직 만든 책이 없어요.</b><br />' +
         (STATIC
           ? '책 글을 붙여 넣으면 발음과 뜻이 붙은 책이 돼요.'
@@ -1595,7 +1737,10 @@
       updatedAt: now,
       textLoaded: true,
       textAt: Date.now(),
-      fromNotion: Boolean(existing && existing.fromNotion)
+      fromNotion: Boolean(existing && existing.fromNotion),
+      // books.json 책을 고치면 그 책은 이 기기에 남는 사본이 된다(다음에 책 파일에서 덮어쓰지 않음)
+      fromBundle: Boolean(existing && existing.fromBundle),
+      bundleCopy: false
     };
 
     // 먼저 이 기기에 저장해 화면을 바로 띄우고, 이어서 노션에 올린다
@@ -2415,6 +2560,8 @@
     loadPinyinLib().catch(function () {});
     // 아이폰·갤럭시 탭이 같은 목록을 보도록 노션에서 책 목록을 받아 온다
     refreshFromServer();
+    // 정적 판 — 노션 책 DB의 책을 미리 담은 books.json 을 받아 이 기기 책과 합친다
+    loadBundle();
     if (root.addEventListener) {
       root.addEventListener('online', function () { refreshFromServer({ refresh: true }); });
       root.addEventListener('focus', function () {
@@ -2433,8 +2580,9 @@
         var found = findBook(last.lastBookId);
         if (found) openBook(found.id);
       };
-      // 노션 목록을 받은 뒤에 열어야 다른 기기에서 마지막으로 보던 책도 열린다
-      refreshFromServer().then(openLast, openLast);
+      // 노션 목록(정적 판은 books.json)을 받은 뒤에 열어야 다른 기기에서 마지막으로 보던 책도 열린다
+      var ready = STATIC ? loadBundle() : refreshFromServer();
+      ready.then(openLast, openLast);
       window.setTimeout(openLast, 1500);
     }, 60);
   }
@@ -2476,7 +2624,13 @@
     b64urlEncode: b64urlEncode,
     b64urlDecode: b64urlDecode,
     openBook: openBook,
+    loadBooks: loadBooks,
+    saveBooks: saveBooks,
+    deleteBook: deleteBook,
+    findBook: findBook,
     refreshFromServer: refreshFromServer,
+    loadBundle: loadBundle,
+    applyBundle: applyBundle,
     ensureText: ensureText,
     isServerId: isServerId,
     init: init

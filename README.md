@@ -42,6 +42,7 @@ v7에서 달라진 것 — ① 언어별 **오늘의 코스 할 일**을 노션 
 - **책마다 읽기 속도** — `내 책 읽기`의 책 화면 위에 `0.5× · 0.7× · 1×` 칩을 두고, 고른 배속을 **책 ID별로** 기억합니다(`localStorage` `eunseo.books.speed.v1`). 문장마다 버튼을 두지 않고, 그 화면의 문장 🔊과 `전체 읽기`가 모두 그 책의 배속으로 읽습니다(책마다 다름). 실제 말하는 속도 = **언어별 기본 속도 × 고른 배속**(예: 중국어 0.82 × 0.5 = 0.41). 말하기 카드처럼 책 밖의 음성은 늘 기본 속도입니다.
 - **🔊 위치** — 뜻(해석) 줄 옆이 아니라 **읽어 줄 원문 문장 줄 옆**으로 옮겼습니다.
 - **안드로이드(갤럭시 탭)에서 소리가 안 나오던 문제** — 음성 호출을 `public/js/tts.js` 한곳으로 모아 ① `cancel()` 직후 같은 틱에 부르는 `speak()`(안드로이드 크롬이 발화를 버림)을 다음 틱으로 미루고, ② 목소리 목록(`getVoices()`)이 처음에 비어 있어도 `utterance.lang`만으로 말하게 하며, ③ `paused`로 남으면 `resume()`, ④ 실패는 콘솔에 남깁니다.
+- **정적 판에도 노션 책 목록** — 노션 ‘중국어 책 DB’에 이미 등록된 책을 `public/data/books.json`에 담아 두어, GitHub Pages 판에서도 `내 책 읽기`에 바로 뜨고 열어서 읽을 수 있습니다(이 기기에 새로 만든 책과 합쳐서 보여 줌, 지운 책은 다시 나타나지 않음). 서버 없는 판이라도 그 목록에서 고친 책은 이 기기에 저장됩니다. `node tools/build-books-json.js`로 다시 만듭니다.
 
 ---
 
@@ -54,7 +55,7 @@ v7에서 달라진 것 — ① 언어별 **오늘의 코스 할 일**을 노션 
 | 배포본 | 주소 | 되는 것 |
 | --- | --- | --- |
 | **Netlify 판** (정식) | <https://candy-playground.netlify.app> | 전부 — 노션 자료 실시간 읽기·독서 기록 저장·내 책 노션 동기화·사진 OCR·문장 뜻 번역 |
-| **GitHub Pages 판** (정적) | <https://cc1825.github.io/multilingual/> | 정적 번들 자료로 ① 오늘의 코스 ② 말하기 카드 4개 언어 ③ 내 책 읽기(글 붙여넣기·책별 0.5×/0.7×/1× 배속·원문 옆 🔊·안드로이드 음성) ④ 라이브러리 216장 ⑤ 독서 기록(이 기기 저장) |
+| **GitHub Pages 판** (정적) | <https://cc1825.github.io/multilingual/> | 정적 번들 자료로 ① 오늘의 코스 ② 말하기 카드 4개 언어 ③ 내 책 읽기(노션 책 DB 목록 그대로 + 글 붙여넣기·책별 0.5×/0.7×/1× 배속·원문 옆 🔊·안드로이드 음성) ④ 라이브러리 216장 ⑤ 독서 기록(이 기기 저장) |
 
 **모드 분기 방식**
 
@@ -101,6 +102,7 @@ eunseo-reading-app/
 │  ├─ vendor/pinyin-pro.js       # 병음 라이브러리(오픈소스, 저장소에 포함)
 │  ├─ vendor/tesseract/          # 브라우저 OCR(tesseract.js 5.1.1 + chi_sim·eng·fra·kor 학습데이터)
 │  ├─ data/library.json          # 내장 자료 216개 + 말하기 문장 136개(4개 언어 × Step 1~4) + 코스 할 일 48개(노션을 못 읽을 때 쓰는 대체본)
+│  ├─ data/books.json            # 노션 ‘중국어 책 DB’의 책 묶음 — 정적(GitHub Pages) 판이 서버 없이 바로 읽도록(tools/build-books-json.js 로 생성)
 │  ├─ manifest.webmanifest       # 홈 화면에 추가할 때 쓰는 설정(start_url·scope = "./", display=standalone)
 │  ├─ sw.js                      # 서비스 워커 — 네트워크 우선, /.netlify/functions/* 는 그대로 통과, 경로는 모두 자기 위치 기준
 │  ├─ .nojekyll                  # GitHub Pages 가 Jekyll 처리 없이 그대로 올리도록
@@ -117,6 +119,7 @@ eunseo-reading-app/
 │  ├─ make-icons.py              # 캔디 아이콘 PNG 3종 + SVG 재생성(원본: tools/icon-source.png)
 │  ├─ build-learning-tables.py   # 말하기 문장·코스 할 일 원본 → library.json + 노션 표 Markdown
 │  ├─ build-notion-library-page.py  # library.json → 노션 페이지 마크다운
+│  ├─ build-books-json.js        # 노션 ‘중국어 책 DB’ → public/data/books.json (정적 판용 책 묶음)
 │  └─ verify-notion-page.py      # 만든 페이지가 자료를 빠짐없이 담았는지 대조
 ├─ netlify.toml                  # publish=public, functions=netlify/functions
 ├─ package.json
@@ -357,11 +360,18 @@ python3 tools/build-preview.py
 | --- | --- | --- |
 | **노션 (원본)** | 노션 페이지 `중국어 책 DB` (`426b91ef-12f0-80f5-8b3c-f2fe3aa31ce8`, 자료 목록의 하위 페이지) | 책 한 권 = 그 페이지 아래의 **하위 페이지** 하나. 페이지 제목이 책 이름, 본문이 책 글, **페이지 아이콘이 책 언어**입니다. 아이폰·갤럭시 탭이 같은 목록을 봅니다 |
 | 자동 저장 (캐시) | 이 브라우저의 `localStorage`(`eunseo.books.v2`) | 노션에서 받은 목록·본문을 기기에 캐시합니다. 오프라인이거나 불러오는 동안 이 캐시로 보여 줍니다(예전 `eunseo.zh.books.v1` 은 첫 실행 때 그대로 이어받습니다) |
+| **정적 판 묶음** | `public/data/books.json` | GitHub Pages 판은 노션 함수가 없어, 배포 시점의 책 목록·본문을 이 파일에서 읽습니다. 이 기기에서 새로 만든 책·고친 책은 그 위에 합쳐 보여 주고, 지운 책은 `localStorage`(`eunseo.books.bundle-hidden.v1`)에 남겨 다시 나타나지 않게 합니다 |
 | 공유 | `https://candy-playground.netlify.app/#book=…` | 책 제목·본문·언어를 링크에 담습니다. 다른 기기에서 열면 그 책이 저장되고 노션에도 올라갑니다(예전 `#zh=` 링크도 열립니다) |
 | 파일 내보내기/가져오기 | `eunseo-books-YYYY-MM-DD.json` | 기기를 바꾸거나 백업할 때 |
 
 > `은서 책 기록 db`(독서 기록)와 `자료 목록` 페이지는 중국어 책과 무관하므로 함수가 **읽지도 쓰지도 않습니다**.
 > 예전 버전에서 이 기기에만 저장해 둔 책은 첫 실행 때 한 번 노션으로 올라가고, 그 뒤에는 어느 기기에서든 같은 목록을 봅니다.
+
+정적(GitHub Pages) 판에 책을 새로 담으려면(노션에 책을 더한 뒤):
+
+```bash
+node tools/build-books-json.js      # 노션 책 DB → public/data/books.json (책 수·언어·글자 수 출력)
+```
 
 ### 낱말 사전 (`public/data/zh-dict.json`)
 
@@ -521,10 +531,11 @@ node tests/app.test.js          # 12개: 미리보기/노션 함수/파일 대�
 node tests/data.test.js         # 21개: 자료 형식·링크·중복 + 4개 언어 × Step 1~4 책/영상 보유 + 공인 기준 표기 + 진단 설문 4지선다 + 기본 레벨 + 옛 단계 표기 0건
 node tests/personalize.test.js  # 14개: 칩·모달 렌더, 설문·직접 선택, localStorage 저장/복원, 이름 반영, 오늘의 가이드·라이브러리 필터 연동, 표기 0건
 node tests/pwa.test.js          # 8개: 매니페스트 MIME·start_url·서비스 워커
-node tests/pages.test.js        # 11개: GitHub Pages 서브패스 호환 — 루트 절대경로 0건·정적 모드 분기(fetch 앞)·상대경로 매니페스트·.nojekyll
-node tests/zh-reader.test.js    # 30개: 사전·OCR 글자 정리·문장 나누기·병음·낱말·여러 장 이어 읽기·사진 고르기 화면·공유 링크
+node tests/pages.test.js        # 12개: GitHub Pages 서브패스 호환 — 루트 절대경로 0건·정적 모드 분기(fetch 앞)·books.json 은 정적 판에서만·상대경로 매니페스트·.nojekyll
+node tests/zh-reader.test.js    # 48개: 사전·OCR 글자 정리·문장 나누기·병음·낱말·여러 장 이어 읽기·사진 고르기 화면·공유 링크
+node tests/books-bundle.test.js # 11개: books.json 내용(책 5권·본문 끝까지) + 정적 판 병합(이 기기 책·고친 책·지운 책·중복 제목)
 node tests/zh-translate.test.js # 10개: 번역 함수(가짜 fetch — 실제 인터넷 안 씀)
-npm test                        # 위 아홉 개를 한 번에
+npm test                        # 위 열 개를 한 번에
 ```
 
 노션 API는 가짜 `fetch`로 대체하므로 **실제 노션에는 아무것도 쓰지 않습니다**.

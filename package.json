@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "netlify dev",
     "deploy": "netlify deploy --prod",
-    "test": "node tests/notion-log.test.js && node tests/library.test.js && node tests/zh-books.test.js && node tests/app.test.js && node tests/data.test.js && node tests/personalize.test.js && node tests/pwa.test.js && node tests/pages.test.js && node tests/zh-reader.test.js && node tests/zh-translate.test.js"
+    "test": "node tests/notion-log.test.js && node tests/library.test.js && node tests/zh-books.test.js && node tests/app.test.js && node tests/data.test.js && node tests/personalize.test.js && node tests/pwa.test.js && node tests/pages.test.js && node tests/zh-reader.test.js && node tests/books-bundle.test.js && node tests/zh-translate.test.js"
   },
   "engines": {
     "node": ">=18"

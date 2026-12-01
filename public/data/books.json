@@ -1,0 +1,47 @@
+{
+  "meta": {
+    "title": "내 책 — 노션 책 DB 묶음",
+    "source": "노션 ‘중국어 책 DB’ 하위 페이지(앱 📖 내 책 읽기)",
+    "parentId": "426b91ef-12f0-80f5-8b3c-f2fe3aa31ce8",
+    "generated": "2026-12-01",
+    "count": 5,
+    "note": "GitHub Pages(정적) 판이 서버 없이도 이미 등록된 책을 바로 열 수 있게 미리 담아 둔 파일입니다. 새 책·고친 책은 Netlify 판에서 노션에 저장되고, 이 파일은 node tools/build-books-json.js 로 다시 만듭니다."
+  },
+  "books": [
+    {
+      "id": "426b91ef-12f0-814d-952c-f39319fcf3d4",
+      "title": "Le chat de Mina",
+      "lang": "fr",
+      "text": "Le chat de Mina\nMina a huit ans. Elle habite une petite maison. Dans la maison, il y a un chat.\nLe chat s'appelle Pipo. Pipo est blanc et noir. Il a de grands yeux verts. Il aime le lait et le poisson.\nLe matin, Mina va à l'école. Elle dit : « Au revoir, Pipo ! » Pipo regarde la porte. Il attend.\nÀ l'école, Mina lit et écrit. Elle pense à Pipo. « Il est où ? » demande Mina. « Il est à la maison », dit la maîtresse.\nLe midi, Mina mange du riz et une pomme. Elle pense à Pipo. Elle dit : « Pipo a faim. »\nLe soir, Mina rentre à la maison. Pipo est sur le tapis. Il est content. Il fait « miaou ». Mina rit.\nMina mange une pomme. Pipo mange un peu de poisson. Après le dîner, Mina lit une histoire. Le chat écoute. Il ferme les yeux.\nPipo est fatigué. Il dort sur le lit de Mina. Mina met une petite couverture sur le chat.\n« Bonne nuit, Pipo », dit Mina. « Bonne nuit, Mina », pense le chat.\nLe chat est content. Mina est contente. La maison est calme. Tout le monde dort.\nBonjour, petit chat. Bonne nuit, Mina. À demain !",
+      "updatedAt": "2026-11-28T18:22:00.000Z"
+    },
+    {
+      "id": "426b91ef-12f0-8164-bf78-c1035c755958",
+      "title": "The Lost Kitten of Maple Street",
+      "lang": "en",
+      "text": "Chapter One — A Small Sound\nTom was walking home from school when he heard a small sound. It came from under a red car. He put down his bag and looked. Two green eyes looked back at him.\n\"Hello,\" said Tom. \"Are you lost?\"\nThe kitten was grey and very thin. It did not run away. It only looked at Tom and opened its mouth, but no sound came out. Tom took off his scarf and made a little bed next to the wall. The kitten walked into the scarf and sat down.\n\"I can't take you home,\" said Tom. \"My sister is allergic to cats.\"\nThat was true. His sister Mia sneezed when a cat came near her. But Tom did not want to leave the kitten alone. He found a pencil in his bag and wrote a note. He put the note on the car window.\nFOUND: small grey kitten. Please call Tom. 555-0142.\nHe read the note twice and went home. All evening he thought about the two green eyes.\nChapter Two — Waiting\nThe next morning, Tom ran to the red car. The kitten was there, and the note was gone. Under the car, someone had put a bowl of milk.\n\"So someone is looking after you,\" Tom said. He felt happy and sad at the same time.\nAfter school, he came back with an old blanket and a small box. The kitten slept in the box all afternoon. Tom sat on the grass and read his book out loud. When he said, \"The dragon flew over the mountain,\" the kitten opened one eye.\nOn the second day, a woman with a red bag walked past and smiled. On the third day, it began to rain. Tom ran all the way from school. The box was wet and the kitten was not there.\nTom's heart went cold. He looked under the car, behind the wall, and inside the wet box. Then he heard a soft sound near the gate. It was a tiny \"mew\", almost like a question.\n\"Where did you go?\" Tom said. He was so happy that his voice shook.\nChapter Three — A Name for the Kitten\nAn old woman was standing under the tree. She held the kitten inside her coat and a red umbrella over both of them.\n\"Are you Tom?\" she asked. \"I found your note. This little one belongs to my granddaughter. She lost him last week.\"\nTom looked at the kitten. It looked back at him and made the same small sound.\n\"His name is Pepper,\" said the woman. \"He likes warm places and he is afraid of rain. My granddaughter cried for two days.\"\nTom nodded. He wanted to ask if he could keep the kitten, but he did not. Instead he said, \"I am glad he has a home.\"\n\"Would you like to visit him?\" the woman asked. \"We live in the yellow house at the end of Maple Street.\"\nTom walked home in the rain, but he did not feel cold. On Saturday, he went to the yellow house with a small bag of fish. Pepper ran to him and climbed onto his shoes.\n\"Hello, Pepper,\" Tom said. \"I think we are going to be friends for a long time.\"\nMia sneezed when Tom told her the story, but she was smiling. \"Next time,\" she said, \"you can call me from the window.\"",
+      "updatedAt": "2026-11-28T18:22:00.000Z"
+    },
+    {
+      "id": "426b91ef-12f0-818e-996e-d455d2aeb4fe",
+      "title": "달빛 우체국",
+      "lang": "ko",
+      "text": "1장. 공원의 작은 문\n은서는 저녁마다 아파트 앞 공원을 산책합니다. 어느 날, 커다란 느티나무 아래에서 처음 보는 작은 문을 발견했어요. 문에는 이렇게 적혀 있었습니다. \"달빛 우체국 — 해가 진 뒤에만 엽니다.\"\n은서는 문을 살며시 두드렸습니다. 끼익, 문이 열리고 안에서 작은 할머니가 얼굴을 내밀었어요. \"손님이 오다니, 정말 오랜만이구나.\"\n우체국 안은 생각보다 넓었습니다. 나무 책상 위에 김이 나는 차 두 잔이 놓여 있었고, 벽에는 시계 대신 달력이 걸려 있었어요. 달력에는 숫자 대신 달의 모양이 그려져 있었습니다.\n\"여기는 언제 문을 여나요?\" 은서가 물었습니다. \"달이 뜨면 열고, 해가 뜨면 닫는단다.\" 할머니가 웃으며 대답했어요.\n2장. 달에 보내는 편지\n우체국 안에는 온갖 색의 봉투가 쌓여 있었습니다. 할머니는 말했습니다. \"여기는 마음속에만 있던 편지를 부치는 곳이란다. 달에게, 잃어버린 장갑에게, 보고 싶은 사람에게.\"\n은서는 조심스럽게 물었습니다. \"저도 편지를 쓸 수 있어요?\" \"물론이지. 다만, 주소를 잘 적어야 한단다.\"\n은서는 할머니가 준 푸른 종이에 또박또박 썼습니다. \"할머니께. 저는 요즘 피아노를 배워요. 할머니가 제일 좋아하시던 노래를 꼭 치고 싶어요. 은서가.\"\n봉투에 주소를 적을 때였습니다. 은서의 손이 잠깐 멈췄어요. 할머니는 은서의 어깨에 손을 살며시 올리며 말했습니다. \"주소는 마음이 기억하는 곳이면 충분하단다.\"\n3장. 돌아온 답장\n며칠 뒤, 은서의 책상 위에 작은 봉투가 놓여 있었습니다. 봉투에는 은서가 다니는 학교 주소만 적혀 있었어요. 편지 안에는 할머니의 글씨가 있었습니다. \"우리 은서, 잘 지내지? 네가 치는 노래는 여기서도 들린단다.\"\n은서는 창밖을 보았습니다. 달이 유난히 밝았어요. 은서는 어느새 웃고 있었습니다. 그리고 마음속으로 다짐했어요. 내일도 그 노래를 연습하자고.\n그날 밤, 은서는 처음으로 달에게 편지를 썼습니다. \"달님께. 오늘 저는 아주 좋은 우체국을 알게 되었어요.\"",
+      "updatedAt": "2026-11-28T18:22:00.000Z"
+    },
+    {
+      "id": "426b91ef-12f0-8147-9cfe-d8a8675a46a6",
+      "title": "한어1-하",
+      "lang": "zh",
+      "text": "1. 爱祖国\n\n我们爱自己的祖国。\n小白鹅说：“祖国有清清的小河。”\n小山羊说：“祖国有长满青草的山坡。”\n小燕子说：“祖国有温暖的泥窝。”\n小蜜蜂说：“祖国有甜甜的花朵。”\n小朋友说：“祖国有丰富的物产，我们的生活幸福快乐。”\n\n2. 雨点\n\n数不清的雨点，从云彩里飘落下来。\n半空中，大雨点问小雨点：“你要到哪里去？”\n小雨点回答：“我要去有花有草的地方，你呢？”\n大雨点说：“我要去没有花没有草的地方。”\n不久，有花有草的地方，花更红了，草更绿了。没有花没有草的地方，长出了红的花，绿的草。\n\n3. 影子\n\n影子在前，\n影子在后，\n影子常常跟着我，\n就像一条小黑狗。\n\n影子在左，\n影子在右，\n影子常常陪着我，\n它是我的好朋友。\n\n4. 好点子\n\n美术课上，老师要我们画花。亮亮画菊花，有黄的，有紫的，还有黑里透红的。\n晶晶画荷花，粉红色的荷花直立在荷叶中间，十分美丽。\n突然，一不小心，红颜色滴在画纸上，留下了一个刺眼的小红点。她急得不知怎么办才好。\n亮亮看见了，想了想说：“晶晶，别着急。你把红点画成一只蜻蜓吧！”\n老师走过来，看见粉红色的荷花上，停着一只红蜻蜓，夸晶晶画得好。\n晶晶说：“是亮亮出的好点子。”\n\n5. 聪明的小猫\n\n鸽子、兔子、青蛙在一起商量要搞一次比赛。\n鸽子说：“咱们比飞吧，看谁飞得高！”\n兔子说：“咱们比跳吧，看谁跳得远！”\n青蛙说：“咱们比游水吧，看谁游得快！”\n他们三个争个没完，吵声把小猫惊醒了。\n小猫问清楚了争吵的原因，说：“鸽子，你去同大雁比飞吧！兔子，你去同羚羊比跳吧！青蛙，你去同鲤鱼比游水吧！”\n聪明的小猫只说了三句话，鸽子、兔子和青蛙就一声不吭了，一个个红着脸低下了头。\n\n6. 夏夜多美\n\n夏夜，公园里静悄悄的。\n水池里，睡莲刚刚闭上眼睛，就被呜呜的哭声惊醒了。她睁开眼睛一看，是一只蚂蚁趴在一根水草上。睡莲问：“小蚂蚁，你怎么啦？”\n小蚂蚁说：“我不小心掉进池塘，上不了岸啦！”\n“快上来吧！”睡莲弯弯腰，让他爬了上来。\n小蚂蚁非常感激，连声说：“谢谢您，睡莲姑姑。”\n睡莲说：“今晚就在我这住下吧！你瞧，夏夜多美啊！”\n小蚂蚁摇摇头，说：“我得回家。要不，爸爸妈妈会着急的。”\n他们的话让正在睡莲叶上休息的蜻蜓听见了。他问：“睡莲姑姑，有什么事吗？”\n“小蚂蚁想回家，可我没办法送他。”\n蜻蜓说：“让我来送小蚂蚁吧！”\n睡莲问：“天这么黑，你能行吗？”\n这时，一只萤火虫飞来了，说：“我来给你们照亮。”\n小蚂蚁爬上“飞机”，蜻蜓起飞了。萤火虫在前面点起了亮晶晶的小灯笼。\n蜻蜓飞呀飞，飞过青青的假山，飞过绿绿的草坪，飞到一座花坛前，小蚂蚁到家了。\n星星看见了，高兴地眨着眼。\n啊，多美的夏夜啊！\n\n7. 要下雨了\n\n小白兔弯着腰在山坡上割草。天气很闷，小白兔直起身子，伸了伸腰。\n小燕子从她头上飞过。小白兔大声喊：“燕子，燕子，你为什么飞得这么低呀？”\n燕子边飞边说：“要下雨了。空气很潮湿，虫子的翅膀沾了小水珠，飞不高，我正忙着捉虫子呢！”\n是要下雨了吗？小白兔往前边池子里一看，小鱼都游到水面上来了。\n小白兔跑过去，问：“小鱼，小鱼，今天怎么有空出来呀？”\n小鱼说：“要下雨了。水里闷得很，我们到水面上来透透气。小白兔，你快回家吧，小心淋着雨。”\n小白兔连忙挎起篮子往家跑。她看见路边有一大群蚂蚁，就把要下雨的消息告诉了蚂蚁。一只大蚂蚁说：“是要下雨了，我们正忙着搬东西呢！”\n小白兔加快步子往家跑。她一边跑一边喊：“妈妈，妈妈，要下雨了！”\n轰隆隆，天空响起一阵雷声。哗，哗，哗，大雨真的下起来了。\n\n8. 小熊和小鹿\n\n一天早上，妈妈要带小熊去奶奶家。小熊乐得直打滚儿，美滋滋地说：“太好了！我正想奶奶呢。”\n突然，小熊想起了什么，对妈妈说：“我不能去奶奶家了。我答应小鹿，今天一起去种树。”\n妈妈和他商量：“明天再去种树行吗？”\n“不行，我答应过在家等他。”\n妈妈走了。\n小熊等啊等，等了很久，妈妈都回来了，可是小鹿还没有来。小熊失望极了。\n这时候，小鹿的爸爸来了。他说：“小鹿今天发高烧，住院了。他让我来说声‘对不起’。”\n小熊赶紧说：“没关系。明天我还要去医院看望小鹿呢。”\n妈妈高兴地说：“你和小鹿都是守信用的好孩子。”\n\n9. 雪孩子\n\n下了一天一夜的大雪。房子上、树上、地上一片白。\n兔妈妈要出去找吃的。她堆了一个漂亮的雪孩子，让他和小白兔一起玩。\n看着可爱的雪孩子，小白兔真高兴。他和雪孩子又唱又跳，玩得很开心。\n小白兔玩累了，就回家休息。屋子里很冷，他往火里加了一些柴，就上床睡觉了。\n火把旁边的柴堆烧着了。小白兔睡得正香，一点儿也不知道。\n雪孩子看见小白兔家着火了，就飞快地跑了过去。\n雪孩子从大火中救出了小白兔，自己却化了。\n雪孩子哪里去了呢？他飞到了空中，成了一朵白云，一朵很美很美的白云。",
+      "updatedAt": "2026-11-28T18:22:00.000Z"
+    },
+    {
+      "id": "426b91ef-12f0-814a-9eea-d8c86c032f86",
+      "title": "小熊找月亮",
+      "lang": "zh",
+      "text": "从前，森林里住着一只小熊。\n今天晚上，天上的月亮又大又圆。\n小熊看着水里的月亮，觉得它真可爱。\n“月亮，你能下来和我一起玩吗？”小熊问。\n月亮没有说话，只是把银色的光洒在草地上。\n小熊抬头一看，原来月亮正在水里微笑呢。",
+      "updatedAt": "2026-11-28T18:22:00.000Z"
+    }
+  ]
+}
