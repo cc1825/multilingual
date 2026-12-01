@@ -126,6 +126,8 @@ check('책 목록 묶음(books.json)은 정적 모드에서만, 상대경로로 
   assert.ok(loadBundle.indexOf('BOOKS_API') < 0, '정적 판 묶음이 노션 함수를 부릅니다');
   const precache = SW.slice(SW.indexOf('var PRECACHE = ['), SW.indexOf('];', SW.indexOf('var PRECACHE = [')));
   assert.ok(precache.includes("'./data/books.json'"), '서비스 워커 미리 캐시에 books.json 이 없습니다');
+  const exp = functionBody(ZH, 'function exportBooks(');
+  assert.ok(exp.includes('!b.bundleCopy'), '내보내기에 노션 책 사본이 섮입니다(노션에 중복이 생김)');
 });
 
 check('정적 모드에서 zh-reader 가 책 DB·번역 함수를 부르지 않는다', () => {
