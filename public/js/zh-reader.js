@@ -39,6 +39,20 @@
     oldPrefs: 'eunseo.zh.prefs.v1'
   };
   var FILE_MODE = Boolean(root.location && root.location.protocol === 'file:');
+  // 정적 호스팅(GitHub Pages) — 노션 책 DB(/.netlify/functions/zh-books)·번역 함수가 없는 주소.
+  // 이때는 서버를 아예 부르지 않고 이 기기 저장소(localStorage)만 쓴다 → 콘솔 404 0건.
+  var STATIC = Boolean(root.__STATIC_MODE__) || /(^|\.)github\.io$/i.test((root.location && root.location.hostname) || '');
+  /** 정적 배포본에서 문장 뜻·영어 표현 번역을 하지 않는다는 안내 */
+  function noTranslateNote() {
+    return STATIC
+      ? '이 주소(GitHub Pages 판)에서는 문장 뜻 번역을 하지 않아요'
+      : '미리보기 파일에서는 문장 뜻을 불러오지 않아요.';
+  }
+  /** 페이지 기준 상대경로(vendor/…)를 절대 URL 로 — 서브패스(/multilingual/)에서도 같은 파일을 가리킨다 */
+  function assetUrl(path) {
+    var base = (root.document && root.document.baseURI) || (root.location && root.location.href) || '';
+    try { return new URL(path, base).href; } catch (e) { return path; }
+  }
   /** 이 기기에 담아 둔 본문을 다시 받아 오기까지의 시간 (노션에서 고친 글도 곧 반영되도록) */
   var TEXT_TTL_MS = 10 * 60 * 1000;
   var CJK = /[\u3400-\u9FFF\uF900-\uFAFF]/;
@@ -742,7 +756,8 @@
   function saveTipCache() { writeLS(LS.tips, state.tipCache); }
 
   function callTranslate(payload) {
-    if (FILE_MODE) return Promise.resolve(null);
+    // 정적 판·파일 미리보기에서는 번역 함수가 없다 — 부르지 않고 조용히 넘긴다
+    if (FILE_MODE || STATIC) return Promise.resolve(null);
     var body = JSON.stringify(payload);
     return fetch(API, {
       method: 'POST',
@@ -925,9 +940,9 @@
     state.ocrLang = lang;
     state.workerPromise[key] = loadOcrLib().then(function (T) {
       return T.createWorker(key, 1, {
-        workerPath: '/vendor/tesseract/worker.min.js',
-        corePath: '/vendor/tesseract/',
-        langPath: '/vendor/tesseract/lang',
+        workerPath: assetUrl('vendor/tesseract/worker.min.js'),
+        corePath: assetUrl('vendor/tesseract/'),
+        langPath: assetUrl('vendor/tesseract/lang'),
         logger: function (m) {
           // 엔진 진행률(%)은 지금 읽는 사진 순서와 함께 보여 준다
           var page = state.ocrPage;
@@ -1064,6 +1079,10 @@
       ocrStatus('미리보기 파일에서는 사진 읽기를 쓸 수 없어요. 배포된 앱에서 찍어 주세요.', true);
       return Promise.resolve(0);
     }
+    if (STATIC) {
+      ocrStatus('이 주소에서는 사진 읽기를 쓰지 않아요. 책 글을 붙여 넣어 주세요.', true);
+      return Promise.resolve(0);
+    }
 
     var total = files.length;
     state.ocrBusy = true;
@@ -1195,7 +1214,9 @@
 
   /* --------------------------------------------------- 노션과 맞추기 */
   function canSync() {
-    return !FILE_MODE && typeof root.fetch === 'function';
+    // 정적 호스팅·파일 미리보기에서는 노션 책 DB 함수가 없다
+    if (STATIC || FILE_MODE) return false;
+    return typeof root.fetch === 'function';
   }
 
   function apiJson(method, url, body) {
@@ -1733,7 +1754,7 @@
         '<button type="button" class="say-btn line-say" data-book-speak="zh-CN" data-text="' + esc(sent) + '" aria-label="중국어로 듣기" title="이 문장 읽어 주기">🔊</button>' +
         '</div>' +
         '<div class="zh-sentence-foot">' +
-        '<p class="zh-ko" data-ko="' + idx + '">' + (known ? esc(known) : (FILE_MODE ? '미리보기 파일에서는 문장 뜻을 불러오지 않아요.' : '뜻을 번역하고 있어요…')) + '</p>' +
+        '<p class="zh-ko" data-ko="' + idx + '">' + (known ? esc(known) : (FILE_MODE || STATIC ? noTranslateNote() : '뜻을 번역하고 있어요…')) + '</p>' +
         '</div>' +
         '<div class="zh-words">' + chips + '</div>' +
         '<div class="zh-word-detail" data-detail="' + idx + '" hidden></div>' +
@@ -1766,7 +1787,7 @@
         '<button type="button" class="say-btn line-say" data-book-speak="' + voice + '" data-text="' + esc(sent) + '" aria-label="' + esc(langLabel(code)) + '로 듣기" title="이 문장 읽어 주기">🔊</button>' +
         '</div>' +
         '<div class="zh-sentence-foot">' +
-        '<p class="zh-ko" data-ko="' + idx + '">' + (known ? esc(known) : (FILE_MODE ? '미리보기 파일에서는 문장 뜻을 불러오지 않아요.' : '뜻을 번역하고 있어요…')) + '</p>' +
+        '<p class="zh-ko" data-ko="' + idx + '">' + (known ? esc(known) : (FILE_MODE || STATIC ? noTranslateNote() : '뜻을 번역하고 있어요…')) + '</p>' +
         '</div>' +
         (chips ? '<div class="zh-words">' + chips + '</div>' : '') +
         '<div class="zh-word-detail" data-detail="' + idx + '" hidden></div>' +
@@ -1796,7 +1817,7 @@
         '<button type="button" class="say-btn line-say" data-book-speak="ko-KR" data-text="' + esc(sent) + '" aria-label="한국어로 듣기" title="이 문장 읽어 주기">🔊</button>' +
         '</div>' +
         '<div class="zh-sentence-foot">' +
-        '<p class="ko-tip" data-tip="' + idx + '">' + (tip ? '🇬🇧 ' + esc(tip) : (FILE_MODE ? '' : '영어 표현을 준비하고 있어요…')) + '</p>' +
+        '<p class="ko-tip" data-tip="' + idx + '">' + (tip ? '🇬🇧 ' + esc(tip) : (FILE_MODE || STATIC ? '' : '영어 표현을 준비하고 있어요…')) + '</p>' +
         '</div>' +
         (chips ? '<div class="zh-words">' + chips + '</div>' : '') +
         '<div class="zh-word-detail" data-detail="' + idx + '" hidden></div>' +
@@ -1810,7 +1831,7 @@
 
   /** 문장 뜻·낱말 뜻·영어 표현을 채운다 (이미 아는 것은 기기에 있는 캐시에서) */
   function translateMissing(book) {
-    if (FILE_MODE) return;
+    if (FILE_MODE || STATIC) return;
     loadCaches();
     var code = bookLang(book);
     var sentences = splitSentences(book.text, code);
@@ -2338,7 +2359,9 @@
     if (del) del.addEventListener('click', function () {
       var b = currentBook();
       if (!b) return;
-      if (!window.confirm('‘' + b.title + '’ 책을 지울까요? 노션에서도 함께 지워지고, 되돌릴 수 없어요.')) return;
+      if (!window.confirm(STATIC
+        ? '‘' + b.title + '’ 책을 지울까요? 이 기기에서 지워지고, 되돌릴 수 없어요.'
+        : '‘' + b.title + '’ 책을 지울까요? 노션에서도 함께 지워지고, 되돌릴 수 없어요.')) return;
       var backup = state.books.slice();
       var serverId = isServerId(b.id);
       deleteBook(b.id);

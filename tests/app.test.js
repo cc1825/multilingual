@@ -361,6 +361,39 @@ async function runApp(options) {
     assert.ok(win.els['#toast'], '토스트 요소가 없음');
   });
 
+  await check('정적 모드(GitHub Pages)에서는 노션 함수를 한 번도 부르지 않고 내장 자료로 그린다', async () => {
+    const { win, requests } = await runApp({
+      windowProps: { __STATIC_MODE__: true, location: { protocol: 'https:', hostname: 'cc1825.github.io' } },
+      routes: {
+        'data/library.json': () => ({ ok: true, status: 200, json: async () => LIB }),
+        '/.netlify/functions/library': () => { throw new Error('정적 모드인데 자료 함수를 부름'); },
+        '/.netlify/functions/notion-log': () => { throw new Error('정적 모드인데 기록 함수를 부름'); },
+      },
+    });
+    assert.deepStrictEqual(
+      requests.filter((u) => u.indexOf('/.netlify/functions/') >= 0),
+      [],
+      '정적 모드인데 노션 함수를 부름: ' + requests.join(', ')
+    );
+    assert.strictEqual(win.__eunseo.state.dataSource, 'static');
+    assert.ok(win.els['#libraryList'].innerHTML.includes('Magic Tree House'), '내장 자료로 카드가 안 그려짐');
+    assert.ok(win.els['#guideToday'].innerHTML.includes('data-speak-card="zh"'), '말하기 카드가 안 그려짐');
+    assert.ok(win.els['#syncNote'].textContent.includes('이 브라우저에만'), '기기 저장 안내가 없음: ' + win.els['#syncNote'].textContent);
+  });
+
+  await check('정적 모드가 아니면 기존처럼 노션 함수를 부른다(Netlify 동작 유지)', async () => {
+    const notion = JSON.parse(JSON.stringify(LIB));
+    notion.source = 'notion';
+    const { requests } = await runApp({
+      routes: {
+        '/.netlify/functions/library': () => ({ ok: true, status: 200, json: async () => notion }),
+        '/.netlify/functions/notion-log': () => ({ ok: true, status: 200, json: async () => ({ ok: true, records: [] }) }),
+      },
+    });
+    assert.ok(requests.includes('/.netlify/functions/library'), 'Netlify 모드인데 자료 함수를 안 부름');
+    assert.ok(requests.includes('/.netlify/functions/notion-log?limit=80'), 'Netlify 모드인데 기록 함수를 안 부름');
+  });
+
   const passed = checks.filter(Boolean).length;
   console.log('\n' + passed + '/' + checks.length + ' 통과');
   if (passed !== checks.length) process.exit(1);

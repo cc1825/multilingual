@@ -38,11 +38,11 @@ def main() -> None:
     zh_dict_js = zh_dict.replace('</', '<\\/')
 
     replacements = [
-        ('<link rel="manifest" href="/manifest.webmanifest" />\n', ''),
-        ('<link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png" />', '<link rel="apple-touch-icon" sizes="180x180" href="%s" />' % icon180),
-        ('<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />', '<link rel="icon" type="image/png" sizes="192x192" href="%s" />' % icon192),
-        ('<link rel="icon" href="/icon.svg" type="image/svg+xml" />\n', ''),
-        ('<link rel="stylesheet" href="css/styles.css" />', '<style>\n' + css + '\n</style>'),
+        ('<link rel="manifest" href="./manifest.webmanifest" />\n', ''),
+        ('<link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png" />', '<link rel="apple-touch-icon" sizes="180x180" href="%s" />' % icon180),
+        ('<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />', '<link rel="icon" type="image/png" sizes="192x192" href="%s" />' % icon192),
+        ('<link rel="icon" href="./icon.svg" type="image/svg+xml" />\n', ''),
+        ('<link rel="stylesheet" href="./css/styles.css" />', '<style>\n' + css + '\n</style>'),
         (
             '<script src="js/tts.js" defer></script>',
             '<script>\n' + tts_js.replace('</script>', '<\\/script>') + '\n</script>',

@@ -6,29 +6,33 @@
  *       오프라인이거나 네트워크가 실패할 때만 캐시를 쓴다.
  * 통과: /.netlify/functions/* 와 /api/* (노션 기록·자료 조회), 외부 도메인(유튜브 등)은
  *       손대지 않고 그대로 흘려보낸다.
+ * 경로: 모든 경로는 서비스 워커 파일 위치 기준 상대경로다.
+ *       Netlify(루트, /sw.js)와 GitHub Pages(/multilingual/sw.js) 양쪽에서 같은 파일이 동작한다.
  */
 'use strict';
 
-var CACHE = 'eunseo-playground-v5';
+var CACHE = 'eunseo-playground-v6';
+// 서비스 워커 파일 위치(= 배포 서브패스) 기준 — GitHub Pages 의 /multilingual/ 에서도 같게 동작한다
+var BASE = new URL('./', self.location.href).href;
 var PRECACHE = [
-  '/',
-  '/index.html',
-  '/css/styles.css',
-  '/js/tts.js',
-  '/js/app.js',
-  '/js/zh-reader.js',
-  '/data/library.json',
-  '/data/zh-dict.json',
-  '/manifest.webmanifest',
-  '/icon-192.png',
-  '/icon-512.png'
+  './',
+  './index.html',
+  './css/styles.css',
+  './js/tts.js',
+  './js/app.js',
+  './js/zh-reader.js',
+  './data/library.json',
+  './data/zh-dict.json',
+  './manifest.webmanifest',
+  './icon-192.png',
+  './icon-512.png'
 ];
 
 self.addEventListener('install', function (event) {
   event.waitUntil(
     caches.open(CACHE)
       .then(function (cache) {
-        // 일부 파일이 없어도 설치는 계속되도록 개별적으로 담는다
+        // 일부 파일이 없어도 설치가 계속되도록 개별적으로 담는다
         return Promise.all(PRECACHE.map(function (url) {
           return cache.add(url).catch(function () {});
         }));
@@ -65,8 +69,8 @@ self.addEventListener('fetch', function (event) {
   if (url.origin !== self.location.origin) return;
 
   // 서버 함수·API 는 항상 네트워크로 바로 보낸다
-  if (url.pathname.indexOf('/.netlify/functions/') === 0) return;
-  if (url.pathname.indexOf('/api/') === 0) return;
+  if (url.pathname.indexOf('/.netlify/functions/') >= 0) return;
+  if (url.pathname.indexOf('/api/') >= 0) return;
 
   event.respondWith(
     fetch(request)
@@ -82,9 +86,9 @@ self.addEventListener('fetch', function (event) {
       .catch(function () {
         return caches.match(request).then(function (hit) {
           if (hit) return hit;
-          // 화면 이동 요청은 캐시된 첫 화면으로 대신한다
+          // 화면 이동 요청은 캐시된 첫 화면으로 대신한다 (서브패스에서도 자기 위치 기준)
           if (request.mode === 'navigate') {
-            return caches.match('/index.html').then(function (page) {
+            return caches.match(BASE + 'index.html').then(function (page) {
               return page || Response.error();
             });
           }

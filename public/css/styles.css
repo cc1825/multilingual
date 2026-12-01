@@ -1061,3 +1061,12 @@ body.has-nl-badge .toast { bottom: calc(var(--tabbar-h) + 92px + env(safe-area-i
   .speed-chip { font-size: 12.5px; padding: 4px 10px; }
   .line-say { min-height: 38px; }
 }
+
+/* ---------------------------------------------- 정적 배포본(GitHub Pages) 분기
+   노션 기록·사진 읽기처럼 Netlify 서버 함수가 있어야 하는 화면만 숨긴다.
+   판별은 index.html 이 가장 먼저 하는 일(html.static-mode)로 하고,
+   Netlify 배포본에서는 이 클래스가 붙지 않아 기존 화면이 그대로 나온다. */
+html.static-mode .netlify-only { display: none !important; }
+html:not(.static-mode) .static-only { display: none !important; }
+/* 숨긴 자식이 남긴 빈 여백 정리 */
+html.static-mode .zh-capture { gap: 10px; }

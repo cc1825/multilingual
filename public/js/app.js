@@ -9,6 +9,9 @@
   var LIB_API = '/.netlify/functions/library'; // 노션 자료 목록을 실시간으로 읽는 함수
   var LIB_FILE = 'data/library.json';          // 함수가 없거나 실패할 때 쓰는 내장 자료
   var FILE_MODE = window.location.protocol === 'file:'; // 단일 HTML 미리보기·로컬 파일로 열었을 때
+  // 정적 호스팅(GitHub Pages 등) — 서버 함수(/.netlify/functions/...)가 없는 주소.
+  // index.html 이 가장 먼저 window.__STATIC_MODE__ 를 정해 둔다(?mode=static 으로도 켤 수 있음).
+  var STATIC = Boolean(window.__STATIC_MODE__) || /(^|\.)github\.io$/i.test(window.location.hostname || '');
   var LS = {
     checks: 'eunseo.checks.v1',
     logs: 'eunseo.logs.v1',
@@ -463,7 +466,11 @@
     if (FILE_MODE) {
       return fetchJson(LIB_FILE).then(function (data) { return { data: data, source: 'file' }; });
     }
-    // ③ 배포본: 노션 자료 목록(/.netlify/functions/library) → 실패하면 내장 자료
+    // ③ 정적 호스팅(GitHub Pages): 서버 함수가 없으니 부르지 않고 내장 자료만 씁니다(404 요청 0건)
+    if (STATIC) {
+      return fetchJson(LIB_FILE).then(function (data) { return { data: data, source: 'static' }; });
+    }
+    // ④ 배포본(Netlify): 노션 자료 목록(/.netlify/functions/library) → 실패하면 내장 자료
     return fetchJson(LIB_API)
       .then(function (payload) {
         if (!usableData(payload)) throw new Error('자료 형식이 올바르지 않아요');
@@ -1694,6 +1701,13 @@
             note.className = 'form-note ' + (result.warnings && result.warnings.length ? 'is-error' : 'is-ok');
           }
           toast('노션에 기록을 저장했어요 ✓');
+        } else if (result && result.static) {
+          state.records = [record].concat(state.records);
+          if (note) {
+            note.textContent = '이 주소에서는 이 브라우저에만 저장해요. 노션 기록은 Netlify 버전에서 쌓여요.';
+            note.className = 'form-note ';
+          }
+          toast('기기에 기록을 저장했어요');
         } else if (result && result.demo) {
           state.records = [record].concat(state.records);
           if (note) {
@@ -1737,6 +1751,8 @@
 
   function postRecord(payload) {
     if (FILE_MODE) return Promise.resolve({ ok: true, demo: true, saved: false });
+    // GitHub Pages: 노션 기록 함수가 없으니 부르지 않고 기기에만 남긴다
+    if (STATIC) return Promise.resolve({ ok: true, demo: true, static: true, saved: false });
     return fetch(API, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1799,6 +1815,16 @@
 
     if (FILE_MODE) {
       state.sync = 'demo';
+      state.records = local;
+      renderRecords();
+      renderStats();
+      renderSyncNote();
+      return;
+    }
+
+    // GitHub Pages: 노션 기록 함수가 없으니 부르지 않고 기기에 저장한 기록만 보여 준다
+    if (STATIC) {
+      state.sync = 'static';
       state.records = local;
       renderRecords();
       renderStats();
@@ -1919,7 +1945,7 @@
     if (!el) return;
     el.className = 'sync-note';
     if (state.sync === 'loading') {
-      el.textContent = '노션과 연결하는 중…';
+      el.textContent = STATIC ? '기록을 불러오는 중…' : '노션과 연결하는 중…';
       return;
     }
     if (state.sync === 'notion') {
@@ -1932,6 +1958,11 @@
         extra = ' · 노션에 없는 컬럼: ' + state.missingColumns.join(', ');
       }
       el.textContent = '노션 DB와 연결됐어요 · 기록 ' + n + '건' + extra;
+      return;
+    }
+    if (state.sync === 'static') {
+      el.classList.add('is-warn');
+      el.textContent = 'GitHub Pages 판이라 기록은 이 브라우저에만 저장돼요. 노션 기록·사진 읽기는 Netlify 버전에서 써요.';
       return;
     }
     if (state.sync === 'demo') {
@@ -2259,7 +2290,7 @@
   if ('serviceWorker' in navigator && window.location.protocol.indexOf('http') === 0) {
     window.addEventListener('load', function () {
       try {
-        navigator.serviceWorker.register('/sw.js').catch(function () {});
+        navigator.serviceWorker.register('sw.js').catch(function () {});
       } catch (err) {}
     });
   }

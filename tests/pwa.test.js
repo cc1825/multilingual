@@ -54,9 +54,9 @@ check('/manifest.json 도 같은 타입으로 지정되어 있다', () => {
   assert.ok(/Content-Type\s*=\s*"application\/manifest\+json/.test(block));
 });
 
-check('start_url·scope 가 루트 절대 경로다', () => {
-  assert.strictEqual(MANIFEST.start_url, '/', 'start_url 이 "/" 가 아닙니다: ' + MANIFEST.start_url);
-  assert.strictEqual(MANIFEST.scope, '/', 'scope 가 "/" 가 아닙니다: ' + MANIFEST.scope);
+check('start_url·scope 가 상대 경로다 (Netlify 루트·GitHub Pages /multilingual/ 양쪽)', () => {
+  assert.strictEqual(MANIFEST.start_url, './', 'start_url 이 "./" 가 아닙니다: ' + MANIFEST.start_url);
+  assert.strictEqual(MANIFEST.scope, './', 'scope 가 "./" 가 아닙니다: ' + MANIFEST.scope);
 });
 
 check('display 가 standalone 이다', () => {
@@ -68,14 +68,14 @@ check('매니페스트 아이콘 192·512 가 실제 파일로 있다', () => {
   assert.ok(sizes.includes('192x192'), '192x192 아이콘 선언 없음');
   assert.ok(sizes.includes('512x512'), '512x512 아이콘 선언 없음');
   for (const icon of MANIFEST.icons) {
-    if (/^\//.test(icon.src)) {
-      assert.ok(fs.existsSync(path.join(ROOT, 'public', icon.src)), '아이콘 파일 없음: ' + icon.src);
-    }
+    assert.ok(!/^\//.test(icon.src), '아이콘 경로가 루트 절대경로입니다(서브패스에서 404): ' + icon.src);
+    assert.ok(fs.existsSync(path.join(ROOT, 'public', icon.src)), '아이콘 파일 없음: ' + icon.src);
   }
 });
 
-check('index.html 이 매니페스트를 루트 경로로 연결한다', () => {
-  assert.ok(HTML.includes('<link rel="manifest" href="/manifest.webmanifest" />'), 'manifest 링크가 /manifest.webmanifest 가 아닙니다');
+check('index.html 이 매니페스트를 상대 경로로 연결한다', () => {
+  assert.ok(HTML.includes('<link rel="manifest" href="./manifest.webmanifest" />'), 'manifest 링크가 ./manifest.webmanifest 가 아닙니다');
+  assert.ok(!/href="\/(css|js|icon|manifest|data)/.test(HTML), 'index.html 에 루트 절대경로가 남아 있습니다');
   assert.ok(HTML.includes('name="apple-mobile-web-app-capable"'), 'apple-mobile-web-app-capable 메타가 없습니다');
 });
 
@@ -88,7 +88,7 @@ check('sw.js 가 있고 함수·API 는 그대로 통과시킨다', () => {
 
 check('app.js 가 http(s) 에서만 sw.js 를 등록한다', () => {
   assert.ok(APP.includes("'serviceWorker' in navigator"), '서비스 워커 등록 코드가 없습니다');
-  assert.ok(APP.includes("navigator.serviceWorker.register('/sw.js')"), '/sw.js 등록 경로가 다릅니다');
+  assert.ok(APP.includes("navigator.serviceWorker.register('sw.js')"), 'sw.js 등록이 상대 경로가 아닙니다(서브패스에서 404)');
   assert.ok(APP.includes("window.location.protocol.indexOf('http') === 0"), 'file:// 미리보기 보호 조건이 없습니다');
 });
 

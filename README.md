@@ -45,15 +45,35 @@ v7에서 달라진 것 — ① 언어별 **오늘의 코스 할 일**을 노션 
 
 ---
 
-## 0. GitHub 저장소 안내
+## 0. GitHub 저장소 안내 · 두 가지 배포본
 
 이 저장소(`cc1825/multilingual`)에는 앱의 **전체 소스**가 들어 있습니다 — 정적 사이트 `public/`, 서버리스 함수 `netlify/functions/`, 테스트 `tests/`, 빌드 도구 `tools/`.
 
-> ⚠️ **GitHub Pages(정적 호스팅)로는 이 앱이 온전히 동작하지 않습니다.**
-> `netlify/functions/`의 함수 4개(`library`·`notion-log`·`zh-translate`·`zh-books`)는 Netlify Functions 런타임에서만 실행되고, GitHub Pages에는 서버 측 코드를 실행할 방법이 없어 `/.netlify/functions/*` 요청이 404가 됩니다. 그러면 노션 자료 목록·독서 기록·중국어 책·문장 번역이 모두 내장 대체본(데모)으로 떨어집니다.
+같은 코드가 두 곳에서 돌고, 주소에 따라 앱이 스스로 모드를 고릅니다.
 
-- **실제 서비스** — <https://candy-playground.netlify.app> (Netlify: 정적 파일 + 함수)
-- **이 저장소의 용도** — 코드 보관·버전 관리, Netlify **GitHub 연결 자동 배포**(아래 3장 방법 B)의 원본
+| 배포본 | 주소 | 되는 것 |
+| --- | --- | --- |
+| **Netlify 판** (정식) | <https://candy-playground.netlify.app> | 전부 — 노션 자료 실시간 읽기·독서 기록 저장·내 책 노션 동기화·사진 OCR·문장 뜻 번역 |
+| **GitHub Pages 판** (정적) | <https://cc1825.github.io/multilingual/> | 정적 번들 자료로 ① 오늘의 코스 ② 말하기 카드 4개 언어 ③ 내 책 읽기(글 붙여넣기·책별 0.5×/0.7×/1× 배속·원문 옆 🔊·안드로이드 음성) ④ 라이브러리 216장 ⑤ 독서 기록(이 기기 저장) |
+
+**모드 분기 방식**
+
+- `public/index.html` 맨 앞 인라인 스크립트가 `location.hostname` 이 `*.github.io` 인지(또는 `?mode=static`)를 보고 `window.__STATIC_MODE__` 와 `html.static-mode` 클래스를 정합니다. Netlify 주소에서는 아무 일도 일어나지 않습니다.
+- 정적 모드에서는 `app.js`·`zh-reader.js` 가 `/.netlify/functions/*` 를 **한 번도 부르지 않습니다**(콘솔 404·네트워크 오류 0건). 자료는 내장 `data/library.json`(216개)을 그대로 쓰고, 기록은 `localStorage` 에만 쌓입니다.
+- 노션 기록 폼·내 책 노션 동기화 안내·사진 찍기/앨범 버튼은 정적 모드에서 CSS(`html.static-mode .netlify-only`)로 숨기고, 대신 "이 주소에서는 기기 저장만" 안내를 보여 줍니다.
+- **모든 리소스 경로가 상대경로**입니다(`./css/…`, `./js/…`, `sw.js`, `data/…`, 매니페스트 `start_url: "./"`). 그래서 루트(Netlify)와 서브패스(`/multilingual/`, GitHub Pages) 양쪽에서 404 가 0건입니다. `tests/pages.test.js` 가 이 조건을 지킵니다.
+
+**GitHub Pages 배포(`gh-pages` 브랜치)**
+
+```bash
+# public/ 내용을 루트로 하는 gh-pages 브랜치를 만들어 푸시
+cd public && git init -q . && git add -A && git commit -qm "GitHub Pages 배포" \
+  && git push -f https://github.com/cc1825/multilingual.git HEAD:gh-pages && rm -rf .git
+```
+
+저장소 → Settings → Pages 에서 **Source = Deploy from a branch, Branch = `gh-pages` / (root)** 로 저장하면 1~2분 뒤 <https://cc1825.github.io/multilingual/> 가 열립니다. `public/.nojekyll` 이 있어 Jekyll 처리를 건너뜁니다.
+
+**Netlify 배포**
 
 ```bash
 git clone https://github.com/cc1825/multilingual.git
@@ -63,7 +83,7 @@ npx netlify link          # 이미 만든 사이트(candy-playground)에 연결
 npx netlify deploy --prod # 함수 + 정적 파일 배포
 ```
 
-`NOTION_TOKEN` 같은 비밀값은 저장소에 넣지 않습니다. `.gitignore`가 `.env`·`node_modules/`·`.netlify/`를 제외하므로, 토큰은 Netlify 사이트의 환경변수로 넣어 주세요(아래 3장).
+`NOTION_TOKEN` 같은 비밀값은 저장소에 넣지 않습니다. `.gitignore`가 `.env`·`node_modules/`·`.netlify/`를 제외하므로, 토큰은 Netlify 사이트의 환경변수로 넣어 주세요(아래 3장). 함수 4개(`library`·`notion-log`·`zh-translate`·`zh-books`)는 Netlify Functions 런타임에서만 실행되므로, 다른 정적 호스팅에 올리면 정적 모드와 같게 동작합니다.
 
 ---
 
@@ -81,8 +101,9 @@ eunseo-reading-app/
 │  ├─ vendor/pinyin-pro.js       # 병음 라이브러리(오픈소스, 저장소에 포함)
 │  ├─ vendor/tesseract/          # 브라우저 OCR(tesseract.js 5.1.1 + chi_sim·eng·fra·kor 학습데이터)
 │  ├─ data/library.json          # 내장 자료 216개 + 말하기 문장 136개(4개 언어 × Step 1~4) + 코스 할 일 48개(노션을 못 읽을 때 쓰는 대체본)
-│  ├─ manifest.webmanifest       # 홈 화면에 추가할 때 쓰는 설정(start_url·scope = "/", display=standalone)
-│  ├─ sw.js                      # 서비스 워커 — 네트워크 우선, /.netlify/functions/* 는 그대로 통과
+│  ├─ manifest.webmanifest       # 홈 화면에 추가할 때 쓰는 설정(start_url·scope = "./", display=standalone)
+│  ├─ sw.js                      # 서비스 워커 — 네트워크 우선, /.netlify/functions/* 는 그대로 통과, 경로는 모두 자기 위치 기준
+│  ├─ .nojekyll                  # GitHub Pages 가 Jekyll 처리 없이 그대로 올리도록
 │  ├─ icon-180.png              # 아이폰 '홈 화면에 추가' 아이콘(iOS는 불투명 PNG만 인식)
 │  ├─ icon-192.png / icon-512.png  # 안드로이드·갤럭시 탭 PWA 아이콘
 │  ├─ icon.svg                  # 브라우저 탭 파비콘(같은 캔디 그림)
@@ -107,7 +128,8 @@ eunseo-reading-app/
 │  ├─ zh-reader.test.js          # 중국어 읽기 순수 함수 21개(글자 정리·문장 나누기·병음·낱말·공유)
   ├─ zh-books.test.js           # 중국어 책 노션 연동 21개(본문 나누기·등록·고치기·지우기·권한 가드)
 │  ├─ zh-translate.test.js       # 번역 함수 10개(가짜 fetch)
-│  └─ pwa.test.js                # 매니페스트 MIME·start_url·서비스 워커 등록 검사 8개
+│  ├─ pwa.test.js                # 매니페스트 MIME·start_url·서비스 워커 등록 검사 8개
+│  └─ pages.test.js              # GitHub Pages 호환 11개 — 루트 절대경로 0건·정적 모드 분기·상대경로 매니페스트
 └─ README.md
 ```
 
@@ -499,6 +521,7 @@ node tests/app.test.js          # 12개: 미리보기/노션 함수/파일 대�
 node tests/data.test.js         # 21개: 자료 형식·링크·중복 + 4개 언어 × Step 1~4 책/영상 보유 + 공인 기준 표기 + 진단 설문 4지선다 + 기본 레벨 + 옛 단계 표기 0건
 node tests/personalize.test.js  # 14개: 칩·모달 렌더, 설문·직접 선택, localStorage 저장/복원, 이름 반영, 오늘의 가이드·라이브러리 필터 연동, 표기 0건
 node tests/pwa.test.js          # 8개: 매니페스트 MIME·start_url·서비스 워커
+node tests/pages.test.js        # 11개: GitHub Pages 서브패스 호환 — 루트 절대경로 0건·정적 모드 분기(fetch 앞)·상대경로 매니페스트·.nojekyll
 node tests/zh-reader.test.js    # 30개: 사전·OCR 글자 정리·문장 나누기·병음·낱말·여러 장 이어 읽기·사진 고르기 화면·공유 링크
 node tests/zh-translate.test.js # 10개: 번역 함수(가짜 fetch — 실제 인터넷 안 씀)
 npm test                        # 위 아홉 개를 한 번에
