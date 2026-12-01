@@ -24,6 +24,7 @@ def main() -> None:
     html = (PUB / 'index.html').read_text(encoding='utf-8')
     css = (PUB / 'css' / 'styles.css').read_text(encoding='utf-8')
     js = (PUB / 'js' / 'app.js').read_text(encoding='utf-8')
+    tts_js = (PUB / 'js' / 'tts.js').read_text(encoding='utf-8')
     zh_js = (PUB / 'js' / 'zh-reader.js').read_text(encoding='utf-8')
     pinyin = (PUB / 'vendor' / 'pinyin-pro.js').read_text(encoding='utf-8')
     zh_dict = (PUB / 'data' / 'zh-dict.json').read_text(encoding='utf-8')
@@ -42,6 +43,10 @@ def main() -> None:
         ('<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />', '<link rel="icon" type="image/png" sizes="192x192" href="%s" />' % icon192),
         ('<link rel="icon" href="/icon.svg" type="image/svg+xml" />\n', ''),
         ('<link rel="stylesheet" href="css/styles.css" />', '<style>\n' + css + '\n</style>'),
+        (
+            '<script src="js/tts.js" defer></script>',
+            '<script>\n' + tts_js.replace('</script>', '<\\/script>') + '\n</script>',
+        ),
         (
             '<script src="js/zh-reader.js" defer></script>',
             '<script>window.pinyinPro = window.pinyinPro || null;</script>\n<script>\n' + pinyin.replace('</script>', '<\\/script>') + '\n</script>\n'
