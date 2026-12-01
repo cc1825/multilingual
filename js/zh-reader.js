@@ -1459,7 +1459,11 @@
     renderSyncNote();
     if (!box) return;
     if (!state.books.length) {
-      box.innerHTML = '<div class="empty"><b>아직 만든 책이 없어요.</b><br />책 페이지를 한 장 찍으면 발음과 뜻이 붙은 책이 돼요.</div>';
+      box.innerHTML = '<div class="empty"><b>아직 만든 책이 없어요.</b><br />' +
+        (STATIC
+          ? '책 글을 붙여 넣으면 발음과 뜻이 붙은 책이 돼요.'
+          : '책 페이지를 한 장 찍으면 발음과 뜻이 붙은 책이 돼요.') +
+        '</div>';
       return;
     }
     box.innerHTML = state.books.map(function (book) {
