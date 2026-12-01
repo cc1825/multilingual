@@ -11,7 +11,7 @@
  */
 'use strict';
 
-var CACHE = 'eunseo-playground-v6';
+var CACHE = 'eunseo-playground-v7';
 // 서비스 워커 파일 위치(= 배포 서브패스) 기준 — GitHub Pages 의 /multilingual/ 에서도 같게 동작한다
 var BASE = new URL('./', self.location.href).href;
 var PRECACHE = [
@@ -22,6 +22,7 @@ var PRECACHE = [
   './js/app.js',
   './js/zh-reader.js',
   './data/library.json',
+  './data/books.json',
   './data/zh-dict.json',
   './manifest.webmanifest',
   './icon-192.png',
