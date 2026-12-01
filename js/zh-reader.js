@@ -2289,15 +2289,18 @@
   }
 
   function exportBooks() {
-    if (!state.books.length) { toast('내보낼 책이 없어요', true); return; }
-    var blob = new Blob([JSON.stringify({ app: 'eunseo-books', version: 2, books: state.books }, null, 2)], { type: 'application/json' });
+    // books.json 에서 담은 사본은 빼고 내보낸다 — 그 책은 이미 노션에 있어,
+    // 파일을 Netlify 판에서 가져오면 노션에 같은 책이 또 생길 수 있다.
+    var list = state.books.filter(function (b) { return b && !b.bundleCopy; });
+    if (!list.length) { toast('내보낼 책이 없어요', true); return; }
+    var blob = new Blob([JSON.stringify({ app: 'eunseo-books', version: 2, books: list }, null, 2)], { type: 'application/json' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'eunseo-books-' + todayISO() + '.json';
     document.body.appendChild(a);
     a.click();
     window.setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-    toast('책 ' + state.books.length + '권을 파일로 내보냈어요');
+    toast('책 ' + list.length + '권을 파일로 내보냈어요');
   }
 
   function importBooks(file) {
