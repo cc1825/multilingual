@@ -1052,8 +1052,8 @@ body.has-nl-badge .toast { bottom: calc(var(--tabbar-h) + 92px + env(safe-area-i
 .speed-chip:active { transform: scale(0.96); }
 
 /* 문장 줄 옆 🔉 — 해석 줄이 아니라 읽어 줄 원문 옆에 붙인다 */
-.zh-line-row, .tr-line-row { display: flex; align-items: flex-end; gap: 8px; }
-.zh-line-row > .zh-line, .tr-line-row > .tr-line { flex: 1 1 auto; min-width: 0; }
+.zh-line-row, .tr-line-row { display: flex; align-items: flex-end; justify-content: flex-start; gap: 8px; }
+.zh-line-row > .zh-line, .tr-line-row > .tr-line { flex: 0 1 auto; min-width: 0; }
 .line-say { flex: none; margin: 0; align-self: flex-end; min-height: 34px; padding: 4px 10px; }
 .zh-sentence-foot { justify-content: flex-start; }
 
