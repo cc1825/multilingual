@@ -1910,8 +1910,9 @@
       return (
         '<article class="zh-sentence" data-idx="' + idx + '">' +
         '<div class="zh-line-row">' +
-        '<div class="zh-line">' + rubyHtml(sent, py) + '</div>' +
+        '<div class="zh-line">' +
         '<button type="button" class="say-btn line-say" data-book-speak="zh-CN" data-text="' + esc(sent) + '" aria-label="중국어로 듣기" title="이 문장 읽어 주기"><span class="say-ico" aria-hidden="true">🔊</span></button>' +
+        rubyHtml(sent, py) + '</div>' +
         '</div>' +
         '<div class="zh-sentence-foot">' +
         '<p class="zh-ko" data-ko="' + idx + '">' + (known ? esc(known) : (FILE_MODE || STATIC ? noTranslateNote() : '뜻을 번역하고 있어요…')) + '</p>' +
@@ -1943,8 +1944,9 @@
       return (
         '<article class="zh-sentence tr-sentence" data-idx="' + idx + '" lang="' + voice + '">' +
         '<div class="tr-line-row">' +
-        '<div class="tr-line">' + esc(sent) + '</div>' +
+        '<div class="tr-line">' +
         '<button type="button" class="say-btn line-say" data-book-speak="' + voice + '" data-text="' + esc(sent) + '" aria-label="' + esc(langLabel(code)) + '로 듣기" title="이 문장 읽어 주기"><span class="say-ico" aria-hidden="true">🔊</span></button>' +
+        esc(sent) + '</div>' +
         '</div>' +
         '<div class="zh-sentence-foot">' +
         '<p class="zh-ko" data-ko="' + idx + '">' + (known ? esc(known) : (FILE_MODE || STATIC ? noTranslateNote() : '뜻을 번역하고 있어요…')) + '</p>' +
@@ -1973,8 +1975,9 @@
       return (
         '<article class="zh-sentence tr-sentence ko-sentence" data-idx="' + idx + '">' +
         '<div class="tr-line-row">' +
-        '<div class="tr-line ko-line">' + esc(sent) + '</div>' +
+        '<div class="tr-line ko-line">' +
         '<button type="button" class="say-btn line-say" data-book-speak="ko-KR" data-text="' + esc(sent) + '" aria-label="한국어로 듣기" title="이 문장 읽어 주기"><span class="say-ico" aria-hidden="true">🔊</span></button>' +
+        esc(sent) + '</div>' +
         '</div>' +
         '<div class="zh-sentence-foot">' +
         '<p class="ko-tip" data-tip="' + idx + '">' + (tip ? '🇬🇧 ' + esc(tip) : (FILE_MODE || STATIC ? '' : '영어 표현을 준비하고 있어요…')) + '</p>' +
