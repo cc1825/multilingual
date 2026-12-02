@@ -750,7 +750,7 @@ img { max-width: 100%; display: block; }
   background: #fffdfa; box-shadow: 0 2px 10px rgba(120, 86, 50, 0.04);
 }
 .zh-line {
-  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 1px;
+  display: flow-root;
   color: #2d2118; font-size: 27px; letter-spacing: 0.02em;
 }
 /* 한자 하나가 한 칸 — 병음이 글자 폭보다 길어도 이웃 글자를 덮지 않는다 */
@@ -1056,35 +1056,36 @@ body.has-nl-badge .toast { bottom: calc(var(--tabbar-h) + 92px + env(safe-area-i
 .speed-chip:active { transform: scale(0.96); }
 
 /* 문장 줄 옆 🔊 — 문장이 한 줄이든 여러 줄이든 오른쪽 끝 '한 자리'에 고정한다.
-   손가락을 같은 자리에 둔 채 스크롤 → 탭(재생) → 스크롤 → 탭(재생) 이 되도록. */
-.zh-line-row, .tr-line-row {
-  display: flex; align-items: flex-start; justify-content: space-between;
-  gap: 10px; width: 100%;
-}
-.zh-line-row > .zh-line, .tr-line-row > .tr-line { flex: 1 1 auto; min-width: 0; }
+   버튼은 줄 맨 앞에 두고 float:right — 첫 줄(중국어는 병음 줄 다음)만 버튼 폭만큼 짧아지고
+   나머지 줄은 카드 폭을 그대로 쓴다. 손가락을 같은 자리에 둔 채 스크롤 → 탭(재생) 이 되도록. */
+.zh-line-row, .tr-line-row { display: block; width: 100%; }
+.zh-line-row > .zh-line, .tr-line-row > .tr-line { display: flow-root; min-width: 0; }
 .line-say {
-  flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px;
-  padding: 0; margin: 0; align-self: flex-start;
+  float: right;
   display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; min-height: 44px;
+  margin: 0 0 6px 12px; padding: 0;
   font-size: 19px; line-height: 1; border-radius: 50%;
   background: #fff; border: 1.5px solid #ffd7c1;
   box-shadow: 0 1px 4px rgba(170, 110, 60, 0.10);
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
   transition: transform 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
 }
-/* 중국어는 병음 줄 아래 첫 한자 줄에, 다른 언어는 첫 글자 줄에 맞춘다 */
+/* 중국어는 병음 줄 아래 첫 한자 줄부터 버튼 옆으로 흐른다 */
 .zh-line-row .line-say { margin-top: 12px; }
-.zh-sentences.no-pinyin .zh-line-row .line-say { margin-top: 2px; }
+.zh-sentences.no-pinyin .zh-line-row .line-say { margin-top: 0; }
 .line-say:active { transform: scale(0.94); background: #fff3eb; }
 .line-say.is-on { background: #ffefe3; border-color: #ffb286; box-shadow: 0 0 0 4px rgba(255, 168, 120, 0.18); }
 .line-say.is-on .say-ico { animation: say-pulse 0.9s ease-in-out infinite; }
 @keyframes say-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.14); } }
 @media (prefers-reduced-motion: reduce) { .line-say.is-on .say-ico { animation: none; } }
+/* 한자 한 칸 — 글자 아래(병음 위) 기준을 맞춰 바닥을 일직선으로 */
+.zh-line > .zh-cell, .zh-line > ruby, .zh-line > .zh-ch, .zh-line > .zh-gap { vertical-align: bottom; }
 .zh-sentence-foot { justify-content: flex-start; }
 
 @media (min-width: 768px) {
   .speed-chip { font-size: 12.5px; padding: 4px 10px; }
-  .line-say { flex-basis: 48px; width: 48px; height: 48px; min-height: 48px; font-size: 21px; }
+  .line-say { width: 48px; height: 48px; min-height: 48px; font-size: 21px; margin-left: 14px; }
 }
 
 /* ---------------------------------------------- 정적 배포본(GitHub Pages) 분기
