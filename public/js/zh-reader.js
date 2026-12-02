@@ -449,16 +449,26 @@
     var chars = charset(text);
     var py = pyArr && pyArr.length === chars.length ? pyArr : null;
     var out = '';
+    var cell = '';   // 병음이 붙은 한자 + 바로 뒤 문장부호 = 한 칸
+    function flush() {
+      if (cell) { out += '<span class="zh-cell">' + cell + '</span>'; cell = ''; }
+    }
     chars.forEach(function (ch, i) {
       if (isCJK(ch)) {
+        flush();
         var p = py ? py[i] : '';
-        out += '<ruby><span class="hz">' + esc(ch) + '</span><rt>' + esc(p || ' ') + '</rt></ruby>';
+        cell = '<ruby><span class="hz">' + esc(ch) + '</span><rt>' + esc(p || ' ') + '</rt></ruby>';
       } else if (ch === ' ') {
+        flush();
         out += '<span class="zh-gap"></span>';
+      } else if (cell) {
+        // 닫는 부호(。 , ” …)는 앞 글자에 붙여 둔다 — 부호만 다음 줄 맨 앞에 서지 않게
+        cell += '<span class="zh-tail zh-punct">' + esc(ch) + '</span>';
       } else {
         out += '<span class="zh-ch is-punct"><span class="hz zh-punct">' + esc(ch) + '</span></span>';
       }
     });
+    flush();
     return out;
   }
 
@@ -1901,7 +1911,7 @@
         '<article class="zh-sentence" data-idx="' + idx + '">' +
         '<div class="zh-line-row">' +
         '<div class="zh-line">' + rubyHtml(sent, py) + '</div>' +
-        '<button type="button" class="say-btn line-say" data-book-speak="zh-CN" data-text="' + esc(sent) + '" aria-label="중국어로 듣기" title="이 문장 읽어 주기">🔊</button>' +
+        '<button type="button" class="say-btn line-say" data-book-speak="zh-CN" data-text="' + esc(sent) + '" aria-label="중국어로 듣기" title="이 문장 읽어 주기"><span class="say-ico" aria-hidden="true">🔊</span></button>' +
         '</div>' +
         '<div class="zh-sentence-foot">' +
         '<p class="zh-ko" data-ko="' + idx + '">' + (known ? esc(known) : (FILE_MODE || STATIC ? noTranslateNote() : '뜻을 번역하고 있어요…')) + '</p>' +
@@ -1934,7 +1944,7 @@
         '<article class="zh-sentence tr-sentence" data-idx="' + idx + '" lang="' + voice + '">' +
         '<div class="tr-line-row">' +
         '<div class="tr-line">' + esc(sent) + '</div>' +
-        '<button type="button" class="say-btn line-say" data-book-speak="' + voice + '" data-text="' + esc(sent) + '" aria-label="' + esc(langLabel(code)) + '로 듣기" title="이 문장 읽어 주기">🔊</button>' +
+        '<button type="button" class="say-btn line-say" data-book-speak="' + voice + '" data-text="' + esc(sent) + '" aria-label="' + esc(langLabel(code)) + '로 듣기" title="이 문장 읽어 주기"><span class="say-ico" aria-hidden="true">🔊</span></button>' +
         '</div>' +
         '<div class="zh-sentence-foot">' +
         '<p class="zh-ko" data-ko="' + idx + '">' + (known ? esc(known) : (FILE_MODE || STATIC ? noTranslateNote() : '뜻을 번역하고 있어요…')) + '</p>' +
@@ -1964,7 +1974,7 @@
         '<article class="zh-sentence tr-sentence ko-sentence" data-idx="' + idx + '">' +
         '<div class="tr-line-row">' +
         '<div class="tr-line ko-line">' + esc(sent) + '</div>' +
-        '<button type="button" class="say-btn line-say" data-book-speak="ko-KR" data-text="' + esc(sent) + '" aria-label="한국어로 듣기" title="이 문장 읽어 주기">🔊</button>' +
+        '<button type="button" class="say-btn line-say" data-book-speak="ko-KR" data-text="' + esc(sent) + '" aria-label="한국어로 듣기" title="이 문장 읽어 주기"><span class="say-ico" aria-hidden="true">🔊</span></button>' +
         '</div>' +
         '<div class="zh-sentence-foot">' +
         '<p class="ko-tip" data-tip="' + idx + '">' + (tip ? '🇬🇧 ' + esc(tip) : (FILE_MODE || STATIC ? '' : '영어 표현을 준비하고 있어요…')) + '</p>' +
@@ -2166,8 +2176,19 @@
     return LANG_INFO[code] ? code : (state.currentLang || DEFAULT_LANG);
   }
 
+  /* ----------------------------------------------------- 재생 중 표시(손끝 피드백) */
+  function clearLineSay() {
+    var on = $$('.line-say.is-on');
+    for (var i = 0; i < on.length; i += 1) on[i].classList.remove('is-on');
+  }
+
+  function markLineSay(btn) {
+    clearLineSay();
+    if (btn) btn.classList.add('is-on');
+  }
+
   /** 문장·낱말 하나 읽어 주기 — 지금 열린 책의 배속을 쓴다 */
-  function speakNow(text, voice) {
+  function speakNow(text, voice, btn) {
     var synth = root.speechSynthesis;
     var Utter = root.SpeechSynthesisUtterance;
     if (!synth || typeof Utter !== 'function') { toast('이 브라우저에서는 소리로 읽어 주기를 쓸 수 없어요', true); return; }
@@ -2180,7 +2201,9 @@
     try {
       // 안드로이드 크롬에서 소리가 씹히지 않도록 공용 도우미(js/tts.js)에 맡긴다
       if (root.EunseoTTS && typeof root.EunseoTTS.speak === 'function') {
-        if (!root.EunseoTTS.speak(text, voiceOf(code), rate)) toast('읽을 글이 없어요', true);
+        var started = root.EunseoTTS.speak(text, voiceOf(code), rate, { onend: clearLineSay, onerror: clearLineSay });
+        if (!started) { clearLineSay(); toast('읽을 글이 없어요', true); }
+        else markLineSay(btn);
         return;
       }
       synth.cancel();
@@ -2194,8 +2217,12 @@
           break;
         }
       }
+      u.onend = clearLineSay;
+      u.onerror = clearLineSay;
+      markLineSay(btn);
       synth.speak(u);
     } catch (err) {
+      clearLineSay();
       toast('소리로 읽어 주지 못했어요', true);
     }
   }
@@ -2209,6 +2236,7 @@
     if (state.speakingAll) {
       if (tts && typeof tts.stop === 'function') tts.stop(); else synth.cancel();
       state.speakingAll = false;
+      clearLineSay();
       var b = $('#zhReadAll');
       if (b) b.textContent = '🔊 전체 읽기';
       return;
@@ -2447,7 +2475,7 @@
     if (sentences) {
       sentences.addEventListener('click', function (e) {
         var say = e.target.closest('[data-book-speak]');
-        if (say) { speakNow(say.getAttribute('data-text'), say.getAttribute('data-book-speak')); return; }
+        if (say) { speakNow(say.getAttribute('data-text'), say.getAttribute('data-book-speak'), say); return; }
         var chip = e.target.closest('.zh-word');
         if (chip) { showWordDetail(chip); return; }
       });

@@ -101,9 +101,15 @@ check('아주 긴 문장은 쉼표에서 두 토막으로 나눈다', () => {
 console.log('zh-reader: 병음');
 check('한자 위 병음을 붙인다', () => {
   const html = Zh.rubyHtml('中国', Zh.pinyinArray('中国'));
-  assert(html.indexOf('<ruby>') === 0);
+  assert(html.indexOf('<span class="zh-cell"><ruby>') === 0, html);
   assert(/<rt>zhōng<\/rt>/.test(html), html);
   assert(/<rt>guó<\/rt>/.test(html), html);
+});
+
+check('한자 뒤 문장부호는 같은 칸에 붙여 줄바꿈으로 떨어지지 않는다', () => {
+  const html = Zh.rubyHtml('祖国。', Zh.pinyinArray('祖国。'));
+  assert.strictEqual((html.match(/<span class="zh-cell">/g) || []).length, 2, html);
+  assert(/<\/ruby><span class="zh-tail zh-punct">。<\/span><\/span>$/.test(html), html);
 });
 
 check('문장 안에서 다의자 병음을 문맥에 맞게 읽는다', () => {
