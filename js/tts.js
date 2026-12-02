@@ -134,9 +134,17 @@
     }, SESSION_GRACE);
   }
 
+  /** 아이폰·아이패드인가 (아이패드OS 13+ 는 MacIntel 로 보인다) */
+  function isIOS() {
+    var nav = root.navigator || {};
+    var ua = String(nav.userAgent || '');
+    if (/iP(hone|ad|od)/.test(ua)) return true;
+    return nav.platform === 'MacIntel' && Number(nav.maxTouchPoints || 0) > 1;
+  }
+
   /**
    * 무음 스위치가 켜져 있어도 소리가 나도록 오디오 세션을 올린다.
-   * 반드시 클릭·터치 핸들러 안에서(제스처와 같은 틱에) 부른다.
+   * 반드시 클릭·터치 핸들러 안에서(제스처와 같은 틱) 부른다.
    * @returns {boolean} 'playback' 세션을 확인했는지
    */
   function promote() {
@@ -148,8 +156,8 @@
         playback = sess.type === 'playback';
       }
     } catch (e) { warn('오디오 세션을 미디어 재생으로 올리지 못했어요', e); }
-    // API 가 없거나 설정이 먹지 않는 경우를 위해 무음 요소도 함께 튼다
-    keepSilentLoop();
+    // 안드로이드는 이 처리가 필요 없고, 무음 요소를 계속 틀면 알림이 생길 수 있어 iOS 에서만
+    if (isIOS()) keepSilentLoop();
     return playback;
   }
 
