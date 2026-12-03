@@ -2600,7 +2600,14 @@
     }
     var meaningNote = $('#zhMeaningNote');
     if (meaningNote) {
-      var noMeaning = !geminiReady() && (STATIC || FILE_MODE);
+      // 이 책에 이미 문장 뜻이 다 있으면(샘플 책 sentKo) 안내를 띄우지 않는다
+      var missingMeaning = 0;
+      if (!geminiReady() && (STATIC || FILE_MODE)) {
+        splitSentences(book.text, code).forEach(function (sn) {
+          if (!state.sentCache || !state.sentCache[sn]) missingMeaning += 1;
+        });
+      }
+      var noMeaning = !geminiReady() && (STATIC || FILE_MODE) && missingMeaning > 0;
       meaningNote.hidden = !noMeaning;
       meaningNote.textContent = noMeaning
         ? '문장별 한국어 뜻은 위의 Gemini 키를 넣으면 나와요. 지금은 문장 옆 🔊 읽기와 낱말 뜻으로 읽어요.'
