@@ -293,6 +293,8 @@ Netlify 무료 크레딧이 떨어졌을 때 쓰는 두 번째 서버 런타임�
 
 4. 배포가 끝나면 주소 확인 — `https://<프로젝트>.vercel.app/`
 
+> `package.json` 의 `engines.node` 는 `22.x` 입니다. Vercel 은 **22.x · 24.x · 26.x** 만 받고 `20.x`·`>=18` 같은 값은 빌드 첫 줄에서 거부합니다(Netlify 는 `netlify.toml` 의 `NODE_VERSION=20` 이 우선하므로 20 으로 돌아도 코드는 그대로 동작합니다).
+
 ### 배포 확인
 
 ```bash
