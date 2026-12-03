@@ -2095,7 +2095,7 @@
     }
     if (state.sync === 'static') {
       el.classList.add('is-warn');
-      el.textContent = 'GitHub Pages 판이라 기록은 이 브라우저에만 저장돼요. 노션 기록·사진 읽기는 Netlify 버전에서 써요.';
+      el.textContent = 'GitHub Pages 판이라 기록은 이 브라우저에만 저장돼요. 위의 파일로 내보내기로 백업해 두세요. 노션 기록 공유는 Netlify 버전에서 써요.';
       return;
     }
     if (state.sync === 'demo') {

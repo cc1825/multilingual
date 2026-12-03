@@ -2132,8 +2132,9 @@
     if (!canSync()) {
       // 정적 판 — books.json 을 받는 동안과 받은 뒤를 알려 준다
       if (STATIC && !state.bundleLoaded && state.books.length) return '노션 책 목록을 불러오는 중…';
-      return STATIC && state.bundleCount
-        ? '함께 담아 둔 책 ' + state.bundleCount + '권(노션 책 DB + 샘플)을 보여 줘요'
+      var bundled = state.books.filter(function (b) { return b && b.fromBundle; }).length;
+      return STATIC && bundled
+        ? '함께 담아 둔 책 ' + bundled + '권(노션 책 DB + 샘플)을 보여 줘요'
         : '';
     }
     if (state.syncing) return '노션과 맞추는 중…';
