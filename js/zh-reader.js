@@ -48,11 +48,7 @@
   // 이때는 서버를 아예 부르지 않고 이 기기 저장소(localStorage)만 쓴다 → 콘솔 404 0건.
   var STATIC = Boolean(root.__STATIC_MODE__) || /(^|\.)github\.io$/i.test((root.location && root.location.hostname) || '');
   /** 정적 배포본에서 문장 뜻·영어 표현 번역을 하지 않는다는 안내 */
-  function noTranslateNote() {
-    return STATIC
-      ? '위의 Gemini 키를 넣으면 문장 뜻이 나와요'
-      : '미리보기 파일에서는 문장 뜻을 불러오지 않아요.';
-  }
+  function noTranslateNote() { return ''; }
   /** 페이지 기준 상대경로(vendor/…)를 절대 URL 로 — 서브패스(/multilingual/)에서도 같은 파일을 가리킨다 */
   function assetUrl(path) {
     var base = (root.document && root.document.baseURI) || (root.location && root.location.href) || '';
@@ -2602,6 +2598,14 @@
       toggle.hidden = code !== 'zh';
       toggle.textContent = state.showPinyin ? '병음 숨기기' : '병음 보기';
     }
+    var meaningNote = $('#zhMeaningNote');
+    if (meaningNote) {
+      var noMeaning = !geminiReady() && (STATIC || FILE_MODE);
+      meaningNote.hidden = !noMeaning;
+      meaningNote.textContent = noMeaning
+        ? '문장별 한국어 뜻은 위의 Gemini 키를 넣으면 나와요. 지금은 문장 옆 🔊 읽기와 낱말 뜻으로 읽어요.'
+        : '';
+    }
     var box = $('#zhSentences');
     if (box) {
       box.innerHTML = '<div class="empty">' +
@@ -2670,6 +2674,7 @@
     }).join('') || '<div class="empty">읽을 글이 없어요.</div>';
 
     box.classList.toggle('no-pinyin', !state.showPinyin);
+    dropEmptyWordRows();
   }
 
   /** 영어·프랑스어·스페인어·독일어·러시아어 — 문장 + 문장 뜻 + 주요 낱말 뜻 */
@@ -2706,6 +2711,7 @@
       );
     }).join('') || '<div class="empty">읽을 글이 없어요.</div>';
     box.classList.remove('no-pinyin');
+    dropEmptyWordRows();
   }
 
   /** 한글 — 문장별 읽기 + 어려운 낱말 풀이 + 영어 표현 팁 */
@@ -2739,9 +2745,17 @@
       );
     }).join('') || '<div class="empty">읽을 글이 없어요.</div>';
     box.classList.remove('no-pinyin');
+    dropEmptyWordRows();
   }
 
   function tipEls(idx) { return $$('[data-tip="' + idx + '"]'); }
+
+  /** 낱말 카드가 하나도 없는 줄(제목·문장부호만 있는 줄)은 통째로 감춘다 */
+  function dropEmptyWordRows() {
+    $$('.zh-words').forEach(function (row) {
+      if (!row.querySelector('.zh-word')) row.remove();
+    });
+  }
 
   /** 문장 뜻·낱말 뜻·영어 표현을 채운다 (이미 아는 것은 기기에 있는 캐시에서) */
   function translateMissing(book) {
