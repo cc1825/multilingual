@@ -60,7 +60,8 @@ v7에서 달라진 것 — ① 언어별 **오늘의 코스 할 일**을 노션 
 
 | 배포본 | 주소 | 되는 것 |
 | --- | --- | --- |
-| **Netlify 판** (정식) | <https://candy-playground.netlify.app> | 전부 — 노션 자료 실시간 읽기·독서 기록 저장·내 책 노션 동기화·사진 OCR·문장 뜻 번역 |
+| **Vercel 판** (무료 Hobby) | `https://<프로젝트>.vercel.app` | 전부 — `public/` + `api/*.js` (Netlify 함수를 그대로 감싼 어댑터) |
+| **Netlify 판** | <https://candy-playground.netlify.app> | 전부 — 노션 자료 실시간 읽기·독서 기록 저장·내 책 노션 동기화·사진 OCR·문장 뜻 번역 (무료 크레딧 소진 시 배포만 멈춤) |
 | **GitHub Pages 판** (정적) | <https://cc1825.github.io/multilingual/> | 정적 번들 자료로 ① 오늘의 코스 ② 말하기 카드 4개 언어 ③ 내 책 읽기(노션 책 DB 목록 그대로 + 글 붙여넣기·책별 0.5×/0.7×/1× 배속·오른쪽 끝 고정 🔊·아이폰 무음 모드에서도 재생·안드로이드 음성) ④ 라이브러리 216장 ⑤ 독서 기록(이 기기 저장) |
 
 **모드 분기 방식**
@@ -90,7 +91,7 @@ npx netlify link          # 이미 만든 사이트(candy-playground)에 연결
 npx netlify deploy --prod # 함수 + 정적 파일 배포
 ```
 
-`NOTION_TOKEN` 같은 비밀값은 저장소에 넣지 않습니다. `.gitignore`가 `.env`·`node_modules/`·`.netlify/`를 제외하므로, 토큰은 Netlify 사이트의 환경변수로 넣어 주세요(아래 3장). 함수 4개(`library`·`notion-log`·`zh-translate`·`zh-books`)는 Netlify Functions 런타임에서만 실행되므로, 다른 정적 호스팅에 올리면 정적 모드와 같게 동작합니다.
+`NOTION_TOKEN` 같은 비밀값은 저장소에 넣지 않습니다. `.gitignore`가 `.env`·`node_modules/`·`.netlify/`를 제외하므로, 토큰은 사이트의 환경변수로 넣어 주세요(아래 3장·3-1장). 함수 4개(`library`·`notion-log`·`zh-translate`·`zh-books`)는 **Netlify Functions 와 Vercel Functions 두 런타임**에서 돕니다 `netlify/functions/` 가 본체이고 `api/` 는 그것을 감싼 어댑터입니다(3-1장). 그 밖의 정적 호스팅(GitHub Pages 등)에 올리면 정적 모드와 같게 동작합니다.
 
 ---
 
@@ -120,12 +121,18 @@ eunseo-reading-app/
 │  ├─ notion-log.js              # 노션 기록 DB 조회(GET)·저장(POST)
 │  ├─ zh-translate.js            # 중국어 문장·낱말 → 한국어 뜻(무료 번역 + 캐시)
 │  └─ zh-books.js                # 중국어 책 목록·본문 ↔ 노션 '중국어 책 DB' (등록·고치기·지우기)
+├─ api/                          # Vercel 런타임 — netlify/functions 를 감싸는 한 줄짜리 어댑터
+│  ├─ _bridge.js                 # (req,res) ↔ Netlify event/응답 변환
+│  ├─ library.js · notion-log.js · log.js · zh-books.js · zh-translate.js
+├─ vercel.json                   # outputDirectory=public, /.netlify/functions/* → /api/* rewrite, 헤더
 ├─ tools/
 │  ├─ build-preview.py           # 단일 HTML 미리보기 생성
 │  ├─ make-icons.py              # 캔디 아이콘 PNG 3종 + SVG 재생성(원본: tools/icon-source.png)
 │  ├─ build-learning-tables.py   # 말하기 문장·코스 할 일 원본 → library.json + 노션 표 Markdown
 │  ├─ build-notion-library-page.py  # library.json → 노션 페이지 마크다운
 │  ├─ build-books-json.js        # 노션 ‘중국어 책 DB’ → public/data/books.json (정적 판용 책 묶음)
+│  ├─ serve-vercel.js            # Vercel 판 로컬 서버(rewrite 까지 흥내)
+│  ├─ verify-vercel.py           # 배포본/로컬을 3화면으로 열어 보는 확인 스크립트
 │  └─ verify-notion-page.py      # 만든 페이지가 자료를 빠짐없이 담았는지 대조
 ├─ netlify.toml                  # publish=public, functions=netlify/functions
 ├─ package.json
@@ -137,6 +144,7 @@ eunseo-reading-app/
 │  ├─ zh-reader.test.js          # 중국어 읽기 순수 함수 21개(글자 정리·문장 나누기·병음·낱말·공유)
   ├─ zh-books.test.js           # 중국어 책 노션 연동 21개(본문 나누기·등록·고치기·지우기·권한 가드)
 │  ├─ zh-translate.test.js       # 번역 함수 10개(가짜 fetch)
+│  ├─ vercel-api.test.js         # Vercel 어댑터·vercel.json 규칙 17개
 │  ├─ pwa.test.js                # 매니페스트 MIME·start_url·서비스 워커 등록 검사 8개
 │  └─ pages.test.js              # GitHub Pages 호환 11개 — 루트 절대경로 0건·정적 모드 분기·상대경로 매니페스트
 └─ README.md
@@ -252,6 +260,62 @@ curl "https://<사이트주소>/.netlify/functions/notion-log?ping=1"
 - `source:"file"` 이면 노션을 읽지 못해 **내장 `library.json`** 으로 응답한 것입니다. 응답의 `fallback.code` 를 보세요
   (`no_token`, `notion_auth`, `notion_not_found`, `notion_empty`, `notion_network`).
 - `hasToken:false` 면 환경변수가 없습니다. 환경변수를 추가한 뒤 **Deploys → Trigger deploy → Clear cache and deploy site**로 한 번 재배포해 주세요.
+
+---
+
+## 3-1. Vercel 배포 (무료 Hobby 플랜)
+
+Netlify 무료 크레딧이 떨어졌을 때 쓰는 두 번째 서버 런타임입니다. **같은 저장소, 같은 함수 본체**로 돕니다.
+
+| 무엇 | 어디 |
+| --- | --- |
+| 정적 사이트 | `public/` 을 그대로 서빙 (`vercel.json` 의 `outputDirectory`) |
+| 서버 함수 | `api/*.js` — `netlify/functions/*.js` 를 `api/_bridge.js` 로 감싼 얇은 어댑터 |
+| 주소 호환 | `vercel.json` rewrite: `/.netlify/functions/<이름>` → `/api/<이름>` (앱 코드는 그대로) |
+
+함수 본체는 `netlify/functions/` 한 벌만 고치면 Netlify·Vercel 양쪽에 함께 반영됩니다.
+`api/*.js` 는 **모듈을 require 해서 넘기는 한 줄**이므로, `wrap('../netlify/functions/x.js')` 처럼
+경로 문자열을 넘기면 안 됩니다 (Vercel 빌드 ncc 가 require 를 따라가지 못해 배포본에서 깨집니다 — `tests/vercel-api.test.js` 가 지킵니다).
+
+### 배포 순서 (GitHub 연결)
+
+1. Vercel → **Add New → Project** → GitHub 저장소 `cc1825/multilingual` **Import**
+2. Framework Preset `Other`, Root Directory 그대로(`./`) — `vercel.json` 이 나머지를 정합니다
+3. **Environment Variables** 에 다섯 개를 먼저 넣고 Deploy (넣기 전에 배포하면 `hasToken:false` 가 되고, 고친 뒤에는 한 번 더 배포해야 반영됩니다)
+
+   | 이름 | 값 |
+   | --- | --- |
+   | `NOTION_TOKEN` | 노션 Integration 토큰 (`secret_…`/`ntn_…`) |
+   | `NOTION_DATABASE_ID` | `422b91ef-12f0-8086-94fb-efddc4a764ce` (독서 기록 DB) |
+   | `NOTION_LIBRARY_ID` | `422b91ef-12f0-816f-a00f-febc924bff30` (자료 목록 페이지) |
+   | `NOTION_ZH_DB_ID` | `426b91ef-12f0-80f5-8b3c-f2fe3aa31ce8` (중국어 책 DB) |
+   | `NOTION_TZ` | `Asia/Shanghai` (선택, 기본값과 같음) |
+
+4. 배포가 끝나면 주소 확인 — `https://<프로젝트>.vercel.app/`
+
+### 배포 확인
+
+```bash
+curl "https://<주소>/.netlify/functions/library?ping=1"   # 앱이 부르는 주소 그대로
+curl "https://<주소>/api/library?ping=1"                 # Vercel 함수 주소
+curl "https://<주소>/.netlify/functions/notion-log?ping=1"
+```
+
+- `source:"notion"`, `hasToken:true` 이면 정상입니다.
+- Hobby 플랜은 **Deployment Protection**(Vercel 로그인 필요)이 켜져 있으면 외부에서 401 이 됩니다.
+  프로젝트 → Settings → Deployment Protection 에서 끄면 바로 열립니다(재배포 불필요).
+
+### 로컬에서 Vercel 판 확인 (배포 없이)
+
+```bash
+node tools/serve-vercel.js --port 8080 --env .env.vercel.local
+#   → http://localhost:8080  (/.netlify/functions/* 를 /api/* 로 넘기는 rewrite 까지 흉내냅니다)
+python3 tools/verify-vercel.py http://localhost:8080 /workspace/browser/vercel-local
+#   → 모바일 390×844 · 태블릿 1024×768 · 데스크톱 1440×900 에서 콘솔 오류·실패 요청 0건,
+#     노션 자료 216개 · 내 책 5권 · 문장 🔊 오른쪽 정렬 · 사진 OCR 실사용 · 정적 판 분기까지 확인
+```
+
+`.env.vercel.local` 은 `.gitignore`(`.env.*`)에 걸려 있어 저장소에 올라가지 않습니다.
 
 ---
 

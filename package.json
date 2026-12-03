@@ -2,14 +2,15 @@
   "name": "eunseo-reading-app",
   "version": "1.0.0",
   "private": true,
-  "description": "은서의 4개국어(영어·한글·중국어·프랑스어) 독서·학습 웹앱 — Netlify 정적 사이트 + Notion 기록 함수",
+  "description": "은서의 4개국어(영어·한글·중국어·프랑스어) 독서·학습 웹앱 — 정적 사이트(public/) + Notion 서버 함수(Netlify·Vercel 두 런타임)",
   "scripts": {
     "dev": "netlify dev",
+    "dev:vercel": "node tools/serve-vercel.js --port 8080 --env .env.vercel.local",
     "deploy": "netlify deploy --prod",
-    "test": "node tests/notion-log.test.js && node tests/library.test.js && node tests/zh-books.test.js && node tests/app.test.js && node tests/data.test.js && node tests/personalize.test.js && node tests/pwa.test.js && node tests/pages.test.js && node tests/zh-reader.test.js && node tests/books-bundle.test.js && node tests/zh-translate.test.js"
+    "test": "node tests/notion-log.test.js && node tests/library.test.js && node tests/zh-books.test.js && node tests/app.test.js && node tests/data.test.js && node tests/personalize.test.js && node tests/pwa.test.js && node tests/pages.test.js && node tests/zh-reader.test.js && node tests/books-bundle.test.js && node tests/zh-translate.test.js && node tests/vercel-api.test.js"
   },
   "engines": {
-    "node": ">=18"
+    "node": "20.x"
   },
   "devDependencies": {
     "netlify-cli": "^17.38.1"

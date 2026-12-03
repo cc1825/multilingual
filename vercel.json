@@ -1,0 +1,57 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm install --omit=dev --no-package-lock --no-audit --no-fund --loglevel=error",
+  "buildCommand": "echo \"정적 사이트 — 빌드 없이 public/ 을 그대로 올립니다\"",
+  "outputDirectory": "public",
+  "trailingSlash": false,
+  "functions": {
+    "api/library.js": {
+      "maxDuration": 30,
+      "includeFiles": "public/data/library.json"
+    },
+    "api/log.js": { "maxDuration": 30 },
+    "api/notion-log.js": { "maxDuration": 30 },
+    "api/zh-books.js": { "maxDuration": 30 },
+    "api/zh-translate.js": { "maxDuration": 30 }
+  },
+  "rewrites": [
+    { "source": "/.netlify/functions/:name", "destination": "/api/:name" }
+  ],
+  "headers": [
+    {
+      "source": "/data/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=300" }]
+    },
+    {
+      "source": "/index.html",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+    },
+    {
+      "source": "/manifest.webmanifest",
+      "headers": [
+        { "key": "Content-Type", "value": "application/manifest+json; charset=utf-8" },
+        { "key": "Cache-Control", "value": "no-cache" }
+      ]
+    },
+    {
+      "source": "/manifest.json",
+      "headers": [
+        { "key": "Content-Type", "value": "application/manifest+json; charset=utf-8" },
+        { "key": "Cache-Control", "value": "no-cache" }
+      ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" }
+      ]
+    }
+  ]
+}
