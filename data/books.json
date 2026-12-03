@@ -3,9 +3,9 @@
     "title": "내 책 — 노션 책 DB 묶음",
     "source": "노션 ‘중국어 책 DB’ 하위 페이지(앱 📖 내 책 읽기)",
     "parentId": "426b91ef-12f0-80f5-8b3c-f2fe3aa31ce8",
-    "generated": "2026-12-01",
-    "count": 5,
-    "note": "GitHub Pages(정적) 판이 서버 없이도 이미 등록된 책을 바로 열 수 있게 미리 담아 둔 파일입니다. 새 책·고친 책은 Netlify 판에서 노션에 저장되고, 이 파일은 node tools/build-books-json.js 로 다시 만듭니다."
+    "generated": "2026-12-04",
+    "count": 6,
+    "note": "GitHub Pages(정적) 판이 서버 없이도 이미 등록된 책을 바로 열 수 있게 미리 담아 둔 파일입니다. 새 책·고친 책은 Netlify 판에서 노션에 저장되고, 이 파일은 node tools/build-books-json.js 로 다시 만듭니다. 노션에 없는 샘플 책(스페인어 《La estrella que no quería dormir》)은 tools/sample-books/*.json 에서 함께 담습니다 — sentKo 에 문장별 한국어 뜻이 있어 정적 판에서도 해석이 보입니다."
   },
   "books": [
     {
@@ -42,6 +42,31 @@
       "lang": "zh",
       "text": "从前，森林里住着一只小熊。\n今天晚上，天上的月亮又大又圆。\n小熊看着水里的月亮，觉得它真可爱。\n“月亮，你能下来和我一起玩吗？”小熊问。\n月亮没有说话，只是把银色的光洒在草地上。\n小熊抬头一看，原来月亮正在水里微笑呢。",
       "updatedAt": "2026-11-28T18:22:00.000Z"
+    },
+    {
+      "id": "sample-es-0001",
+      "title": "La estrella que no quería dormir",
+      "lang": "es",
+      "text": "La estrella que no quería dormir\nEra una noche de verano.\nUna estrellita brillaba en el cielo.\nSe llamaba Lúa.\nLa luna llamó a Lúa.\nLúa no quería dormir.\nQuería jugar un poco más.\nLúa miró a los niños de la tierra.\nTodos los niños dormían.\nEn el tejado había un gato.\nEl gato miraba la luna.\nLúa preguntó al gato.\nEl gato movió la cola.\nMañana hay otra noche.\nLúa cerró los ojos despacio.\nEl cielo se llenó de estrellas.",
+      "updatedAt": "2026-12-04T00:00:00.000Z",
+      "sentKo": {
+        "La estrella que no quería dormir": "잠자기 싫은 별",
+        "Era una noche de verano.": "여름밤이었어요.",
+        "Una estrellita brillaba en el cielo.": "작은 별 하나가 하늘에서 반짝였어요.",
+        "Se llamaba Lúa.": "별의 이름은 루아였어요.",
+        "La luna llamó a Lúa.": "달이 루아를 불렀어요.",
+        "Lúa no quería dormir.": "루아는 자고 싶지 않았어요.",
+        "Quería jugar un poco más.": "조금 더 놀고 싶었어요.",
+        "Lúa miró a los niños de la tierra.": "루아는 땅 위의 아이들을 내려다보았어요.",
+        "Todos los niños dormían.": "아이들은 모두 자고 있었어요.",
+        "En el tejado había un gato.": "지붕 위에 고양이가 있었어요.",
+        "El gato miraba la luna.": "고양이는 달을 보고 있었어요.",
+        "Lúa preguntó al gato.": "루아가 고양이에게 물었어요.",
+        "El gato movió la cola.": "고양이가 꼬리를 흔들었어요.",
+        "Mañana hay otra noche.": "내일도 또 밤이 온단다.",
+        "Lúa cerró los ojos despacio.": "루아는 천천히 눈을 감았어요.",
+        "El cielo se llenó de estrellas.": "하늘은 별들로 가득 찼어요."
+      }
     }
   ]
 }

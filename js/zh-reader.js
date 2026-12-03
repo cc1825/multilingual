@@ -1,10 +1,11 @@
 /**
- * 은서의 다국어 놀이터 — ③ 내 책 읽기 (한글 · 영어 · 중국어 · 프랑스어)
+ * 은서의 다국어 놀이터 — ③ 내 책 읽기 (한글 · 영어 · 중국어 · 프랑스어 · 스페인어)
  *
- * 책 페이지 사진 → 브라우저 안에서 무료 OCR → 언어 자동 인식(ko·en·zh·fr)
+ * 책 페이지 사진 → 브라우저 안에서 무료 OCR → 언어 자동 인식(ko·en·zh·fr·es)
  *   · zh: 한자 위 병음(pinyin-pro) + 단어/문장 한국어 뜻 + zh-CN 🔊
  *   · en: 문장별 한국어 뜻 + 주요 단어 뜻 + en-US 🔊
  *   · fr: 문장별 한국어 뜻 + 주요 단어 뜻 + fr-FR 🔊
+ *   · es: 문장별 한국어 뜻 + 주요 단어 뜻 + es-ES 🔊 (es-MX 목소리도 같은 es 로 고른다)
  *   · ko: 문장별 읽기 + 어려운 낱말 풀이 + 영어 표현 팁 + ko-KR 🔊
  *
  * 사진은 여러 장을 한 번에 골라도 된다(앨범 input 의 multiple). 고른 순서대로 한 장씩
@@ -70,9 +71,10 @@
     ko: { label: '한글', emoji: '🇰🇷', voice: 'ko-KR', ocr: 'kor', icon: '🇰🇷', rate: 0.9 },
     en: { label: '영어', emoji: '🇬🇧', voice: 'en-US', ocr: 'eng', icon: '🇬🇧', rate: 0.88 },
     zh: { label: '중국어', emoji: '🇨🇳', voice: 'zh-CN', ocr: 'chi_sim', icon: '🇨🇳', rate: 0.82 },
-    fr: { label: '프랑스어', emoji: '🇫🇷', voice: 'fr-FR', ocr: 'fra', icon: '🇫🇷', rate: 0.85 }
+    fr: { label: '프랑스어', emoji: '🇫🇷', voice: 'fr-FR', ocr: 'fra', icon: '🇫🇷', rate: 0.85 },
+    es: { label: '스페인어', emoji: '🇪🇸', voice: 'es-ES', ocr: 'spa', icon: '🇪🇸', rate: 0.85 }
   };
-  var LANG_ORDER = ['ko', 'en', 'zh', 'fr'];
+  var LANG_ORDER = ['ko', 'en', 'zh', 'fr', 'es'];
   /** 예전에 저장한 중국어 책은 언어 표시가 없다 — 중국어로 읽는다 */
   var DEFAULT_LANG = 'zh';
 
@@ -168,12 +170,24 @@
     'my me his her their there this that these those what when where why how not but so do does did can could will would ' +
     'have has had one two three hello thank thanks please sorry yes no good morning name school class teacher book story ' +
     'day today tomorrow yesterday little big red blue yellow green white black').split(' ');
+  /** 스페인어에서 자주 나오는 낱말 — 프랑스어·영어와 겹치지 않는 것 위주로 골랐어요 */
+  var ES_WORDS = (' el la los las una unas y pero porque qué quién cómo cuándo dónde cuánto muy más menos también tampoco hay ' +
+    'es son está están estaba estaban era eran fue fueron tengo tiene tenemos tienen quiero quiere quería dijo dice ' +
+    'mira miraba miró vio vamos voy iba puedo puede podemos hace hizo hacer hola adiós gracias buenos buenas días noches ' +
+    'señor señora niño niña niños niñas casa escuela clase libro cuento amigo amiga amigos familia mamá papá madre padre ' +
+    'hermano hermana abuelo abuela agua leche pan manzana flor árbol pájaro perro gato luna sol estrella cielo noche ' +
+    'verano día mañana tarde hoy ayer pequeño pequeña grande rojo roja azul amarillo verde blanco negro jugar juego ' +
+    'contento triste feliz entiendo comprendo necesito sé hablo vivo llamo llamas llamó tejado cola ojos despacio ' +
+    'cierra cerró llena llenó brillaba movió preguntó dormir duerme dormían tierra pueblo ciudad parque').split(' ');
 
-  /** 로마자 글에서 언어(영어/프랑스어)를 가려냅니다 — 악센트·철자(’ 로 된 생략형)·기본 낱말로 점수를 냅니다. */
+  /** 로마자 글에서 언어(영어/프랑스어/스페인어)를 가려냅니다 — 악센트·철자(’ 생략형)·기본 낱말·어미로 점수를 냅니다. */
   function latinScores(text) {
     var lower = ' ' + String(text || '').toLowerCase().replace(/[’‘]/g, "'") + ' ';
-    var words = lower.match(/[a-zà-öø-ÿœæ']+/g) || [];
-    var accents = (lower.match(/[àâçéèêëîïôùûüÿœæ]/g) || []).length;
+    var words = lower.match(/[a-zà-öø-ÿœæñ']+/g) || [];
+    // 프랑스어에만 쓰는 악센트(à â ç è ê ë î ï ô ù û ÿ œ æ)
+    var accents = (lower.match(/[àâçèêëîïôùûÿœæ]/g) || []).length;
+    // 스페인어에만 쓰는 글자·부호(á í ó ú ñ ¿ ¡) — é·ü 는 프랑스어와 겹쳐 넣지 않았어요
+    var esAccents = (lower.match(/[áíóúñ¿¡]/g) || []).length;
     var elisions = (lower.match(/(^|[^a-z])(l|d|j|qu|n|s|m|t|c)'/g) || []).length;
     function hits(list) {
       var n = 0;
@@ -182,23 +196,29 @@
     }
     var frWords = hits(FR_WORDS);
     var enWords = hits(EN_WORDS);
+    var esWords = hits(ES_WORDS);
     var fr = accents * 2.2 + elisions * 1.4 + frWords * 1.0;
     var en = enWords * 1.0;
-    return { fr: fr, en: en, words: words.length, accents: accents, elisions: elisions };
+    // 스페인어다운 어미(-ción · -dad · -ito/-ita)도 점수에 더해요
+    var es = esAccents * 2.4 + esWords * 1.0;
+    es += (lower.match(/ci[oó]n(es)?\b/g) || []).length * 2;
+    es += (lower.match(/\b[a-záéíóúñ]+dad(es)?\b/g) || []).length * 1.5;
+    es += (lower.match(/\b[a-záéíóúñ]+(ito|ita|itos|itas)\b/g) || []).length * 1.2;
+    return { fr: fr, en: en, es: es, words: words.length, accents: accents, elisions: elisions, esAccents: esAccents };
   }
 
   /**
    * 본문에서 언어를 알아냅니다.
-   *   한글 글자 → ko, 한자 → zh, 로마자 → 악센트·생략형·기본 낱말 점수로 fr / en
+   *   한글 글자 → ko, 한자 → zh, 로마자 → 악센트·생략형·기본 낱말·어미 점수로 fr / es / en
    * 돌려주는 값: { lang, confidence(0~1), scores, letters }
    */
   function detectLang(raw) {
     var text = String(raw == null ? '' : raw);
     var hangul = (text.match(/[가-힣ㄱ-ㅎㅏ-ㅣ]/g) || []).length;
     var han = (text.match(/[\u3400-\u9FFF\uF900-\uFAFF]/g) || []).length;
-    var latin = (text.match(/[A-Za-zÀ-ÖØ-öø-ÿŒœÆæ]/g) || []).length;
+    var latin = (text.match(/[A-Za-zÀ-ÖØ-öø-ÿŒœÆæÑñ]/g) || []).length;
     var letters = hangul + han + latin;
-    var scores = { ko: 0, en: 0, zh: 0, fr: 0 };
+    var scores = { ko: 0, en: 0, zh: 0, fr: 0, es: 0 };
     if (!letters) return { lang: '', confidence: 0, scores: scores, letters: 0 };
     scores.ko = hangul / letters;
     scores.zh = han / letters;
@@ -206,6 +226,7 @@
       var ls = latinScores(text);
       scores.fr = ls.fr;
       scores.en = ls.en;
+      scores.es = ls.es;
     }
     // 한글이 조금이라도 섞여 있으면 한국어 글이다 (영어 낱말이 섞인 한국어 문장 포함)
     if (scores.ko >= 0.12) {
@@ -217,15 +238,16 @@
     if (latin === 0) {
       return { lang: '', confidence: 0, scores: scores, letters: letters };
     }
-    var fr = scores.fr;
-    var en = scores.en;
-    // 악센트가 하나라도 있으면 프랑스어로 본다 (à, ç, é …)
-    if (fr > en) {
-      var conf = fr - en >= 2 ? 0.9 : 0.7;
-      return { lang: 'fr', confidence: conf, scores: scores, letters: letters };
+    // 로마자 글은 가장 점수가 높은 언어로 — 프랑스어·스페인어가 영어보다 높을 때만 그 언어
+    var best = 'en';
+    var ranked = ['fr', 'es'];
+    for (var i = 0; i < ranked.length; i += 1) {
+      if (scores[ranked[i]] > scores[best]) best = ranked[i];
     }
-    var confEn = en - fr >= 2 ? 0.9 : (en > 0 ? 0.7 : 0.55);
-    return { lang: 'en', confidence: confEn, scores: scores, letters: letters };
+    var rest = ['en', 'fr', 'es'].filter(function (c) { return c !== best; });
+    var second = Math.max(scores[rest[0]], scores[rest[1]]);
+    var conf = scores[best] - second >= 2 ? 0.9 : (scores[best] > 0 ? 0.7 : 0.55);
+    return { lang: best, confidence: conf, scores: scores, letters: letters };
   }
 
   function detectLangCode(text) {
@@ -259,7 +281,7 @@
         l = l.replace(/([“‘「『（])\s+/g, '$1');
       } else {
         // 한글·로마자 글이 없는 줄(그림 설명·점수 등)은 버린다
-        if (!/[가-힣A-Za-zÀ-ÖØ-öø-ÿ]/.test(l)) return;
+        if (!/[가-힣A-Za-zÀ-ÖØ-öø-ÿÑñ]/.test(l)) return;
         l = l.replace(/[ \t]{2,}/g, ' ');
         l = l.replace(/\s+([,.!?;:，。！？；：])/g, '$1');
       }
@@ -297,8 +319,8 @@
         }
         return;
       }
-      // 영어·프랑스어 — 앞 줄이 끝나지 않았고 다음 줄이 소문자로 시작하면 이어 붙인다
-      if (cur && prevOpen && /^[a-zà-öø-ÿœæ]/.test(cur) && charset(prev).length >= 12) {
+      // 영어·프랑스어·스페인어 — 앞 줄이 끝나지 않았고 다음 줄이 소문자로 시작하면 이어 붙인다
+      if (cur && prevOpen && /^[a-zà-öø-ÿœæñ]/.test(cur) && charset(prev).length >= 12) {
         out[out.length - 1] = prev + (/-$/.test(prev) ? '' : ' ') + cur;
       } else {
         out.push(cur);
@@ -336,8 +358,9 @@
           buf += chars[i];
         }
         if (next && next !== ' ' && next !== '　' && code !== 'zh') {
-          // 영어·프랑스어는 문장부호 뒤에 띄어쓰기가 있어야 문장이 끝난 것으로 본다
-          if (!/[가-힣]/.test(next) && !/[A-ZÀ-ÖØ-Þ]/.test(next)) continue;
+          // 영어·프랑스어·스페인어는 문장부호 뒤에 띄어쓰기가 있어야 문장이 끝난 것으로 본다
+          // (스페인어는 다음 문장이 ¿ ¡ 로 시작할 수도 있다)
+          if (!/[가-힣]/.test(next) && !/[A-ZÀ-ÖØ-Þ¿¡“"«]/.test(next)) continue;
         }
         var t2 = buf.trim();
         if (t2) out.push(t2);
@@ -614,10 +637,16 @@
     'sans sur sous vers chez ce cette ces cet mon ma mes ton ta tes son sa ses notre votre leur leurs je tu il elle on ' +
     'nous vous ils elles me te se ne pas plus moins très trop aussi bien encore ici là est sont était étaient être avoir ' +
     'a ai as ont avait avait fait fais je j ai c est n y qu').split(' ');
+  var ES_STOP = ('el la los las un una unos unas de del al a en con por para sin sobre entre hasta desde y o pero porque que qué ' +
+    'quien quién como cómo cuando cuándo donde dónde cuanto cuánto muy mas más menos también tampoco ya aún todavia todavía ' +
+    'si sí no ni mi mis tu tus su sus nuestro nuestra nuestros nuestras me te se nos os le les lo la los las es son está están ' +
+    'estaba estaban era eran fue fueron ser estar hay ha han había tenia tenía tiene tengo este esta estos estas ese esa esos ' +
+    'esas esto eso aquel aquella allí aquí ahí nada algo alguien nadie cada cual otro otra otros otras todo toda todos todas ' +
+    'mismo misma también solo sólo sólo cuando porque aunque mientras pues entonces').split(' ');
 
   function isStopWord(word, lang) {
     var w = String(word || '').toLowerCase().replace(/[’']/g, "'");
-    var list = lang === 'fr' ? FR_STOP : EN_STOP;
+    var list = lang === 'fr' ? FR_STOP : (lang === 'es' ? ES_STOP : EN_STOP);
     if (list.indexOf(w) >= 0) return true;
     // 프랑스어 생략형 (l', d', j', qu', c' …) 은 뜻을 따로 달지 않는다
     if (lang === 'fr' && /^(l|d|j|qu|n|s|m|t|c|jusqu|lorsqu|puisqu)'/.test(w)) return true;
@@ -628,15 +657,15 @@
   /** 로마자 문장 → [{ w, type: 'word'|'text', ko }] (띄어쓰기·문장부호는 그대로 보여 준다)
    *  뜻을 다는 낱말은 한 문장에 maxWords 개까지만 — 아이가 한눈에 보는 ‘주요 단어’입니다. */
   function latinTokens(sentence, lang, maxWords) {
-    var code = lang === 'fr' ? 'fr' : 'en';
+    var code = LANG_INFO[lang] && lang !== 'zh' && lang !== 'ko' ? lang : 'en';
     var limit = maxWords === undefined ? 6 : maxWords;
     var words = 0;
     var out = [];
-    var re = /[A-Za-zÀ-ÖØ-öø-ÿŒœÆæ]+(?:[’'-][A-Za-zÀ-ÖØ-öø-ÿŒœÆæ]+)*|[^A-Za-zÀ-ÖØ-öø-ÿŒœÆæ]+/g;
+    var re = /[A-Za-zÀ-ÖØ-öø-ÿŒœÆæÑñ]+(?:[’'-][A-Za-zÀ-ÖØ-öø-ÿŒœÆæÑñ]+)*|[^A-Za-zÀ-ÖØ-öø-ÿŒœÆæÑñ]+/g;
     var m;
     while ((m = re.exec(String(sentence || ''))) !== null) {
       var piece = m[0];
-      if (!/[A-Za-zÀ-ÖØ-öø-ÿŒœÆæ]/.test(piece)) {
+      if (!/[A-Za-zÀ-ÖØ-öø-ÿŒœÆæÑñ]/.test(piece)) {
         out.push({ w: piece, type: 'text' });
         continue;
       }
@@ -667,7 +696,7 @@
       }
       words += 1;
       var cached = state.wordCache ? state.wordCache[code + ':' + key] : '';
-      out.push({ w: piece, type: 'word', key: key, ko: cached || '' });
+      out.push({ w: piece, type: 'word', key: key, ko: cached || (code === 'es' ? ES_GLOSSARY[key] || '' : '') });
     }
     return out;
   }
@@ -758,6 +787,50 @@
     '교훈': '이야기를 통해 배우는 가르침'
   };
 
+  /** 스페인어 그림책·리더스에 자주 나오는 낱말의 한국어 뜻 (정적 판에서도 바로 보이게 앱에 담아 둔다) */
+  var ES_GLOSSARY = {
+    'hola': '안녕', 'adios': '안녕히', 'adiós': '안녕히', 'gracias': '고마워', 'perdón': '미안해요', 'perdon': '미안해요',
+    'favor': '부탁', 'sí': '응', 'si': '만약', 'no': '아니', 'agua': '물', 'leche': '우유', 'pan': '빵', 'manzana': '사과',
+    'flor': '꽃', 'árbol': '나무', 'arbol': '나무', 'pájaro': '새', 'pajaro': '새', 'perro': '개', 'gato': '고양이', 'oso': '곰',
+    'ratón': '쥐', 'raton': '쥐', 'conejo': '토끼', 'elefante': '코끼리', 'cebra': '얼룩말', 'pollo': '닭', 'monstruo': '괴물',
+    'color': '색', 'colores': '색깔', 'día': '날', 'dia': '날', 'tarde': '오후', 'hoy': '오늘', 'ayer': '어제', 'ahora': '지금',
+    'tiempo': '시간', 'juego': '놀이', 'pelota': '공', 'zapato': '신발', 'calcetín': '양말', 'botón': '단추', 'sombrero': '모자',
+    'paraguas': '우산', 'ventana': '창문', 'puerta': '문', 'cama': '침대', 'mesa': '식탁', 'silla': '의자', 'mano': '손', 'pie': '발',
+    'cabeza': '머리', 'boca': '입', 'nariz': '코', 'oreja': '귀', 'pelo': '머리카락', 'corazón': '마음', 'voz': '목소리',
+    'palabra': '낱말', 'historia': '이야기', 'cuento': '동화', 'pregunta': '질문', 'respuesta': '대답', 'trabajo': '공부',
+    'grupo': '모둠', 'ejemplo': '예', 'solución': '해결책', 'problema': '문제', 'idea': '생각', 'lugar': '장소', 'mundo': '세상',
+    'país': '나라', 'ciudad': '도시', 'calle': '길', 'parque': '공원', 'jardín': '정원', 'tienda': '가게', 'tren': '기차',
+    'coche': '자동차', 'barco': '배', 'avión': '비행기', 'camino': '길', 'puente': '다리', 'río': '강', 'lluvia': '비', 'nieve': '눈',
+    'viento': '바람', 'nube': '구름', 'luz': '빛', 'sombra': '그림자', 'casa': '집', 'escuela': '학교', 'clase': '수업',
+    'libro': '책', 'amigo': '친구', 'amiga': '친구', 'amigos': '친구들', 'familia': '가족', 'mamá': '엄마', 'papá': '아빠',
+    'madre': '어머니', 'padre': '아버지', 'hermano': '형제', 'hermana': '자매', 'abuelo': '할아버지', 'abuela': '할머니',
+    'niño': '아이', 'niña': '여자아이', 'niños': '아이들', 'niñas': '아이들', 'señor': '선생님', 'señora': '선생님',
+    'sol': '해', 'mar': '바다', 'playa': '바닷가', 'montaña': '산', 'bosque': '숲', 'animal': '동물', 'comida': '음식',
+    'fruta': '과일', 'sopa': '수프', 'queso': '치즈', 'huevo': '달걀', 'noche': '밤', 'verano': '여름', 'invierno': '겨울',
+    'cielo': '하늘', 'estrella': '별', 'estrellita': '작은 별', 'estrellas': '별들', 'luna': '달', 'tierra': '땅',
+    'tejado': '지붕', 'cola': '꼬리', 'ojos': '눈', 'ojo': '눈', 'feliz': '행복한', 'felices': '행복한', 'triste': '슬픈',
+    'contento': '기쁜', 'cansado': '피곤한', 'grande': '큰', 'pequeño': '작은', 'pequeña': '작은', 'alto': '높은', 'bajo': '낮은',
+    'largo': '긴', 'corto': '짧은', 'nuevo': '새로운', 'viejo': '오래된', 'bonito': '예쁜', 'feo': '못생긴', 'rápido': '빠른',
+    'lento': '느린', 'frío': '추운', 'caliente': '뜨거운', 'dulce': '단', 'salado': '짠', 'suave': '부드러운', 'duro': '딱딱한',
+    'limpio': '깨끗한', 'limpia': '깨끗한', 'sucio': '더러운', 'fácil': '쉬운', 'difícil': '어려운', 'rojo': '빨간', 'roja': '빨간', 'azul': '파란',
+    'amarillo': '노란', 'verde': '초록', 'blanco': '흰', 'negro': '검은', 'gris': '회색', 'naranja': '주황', 'rosa': '분홍',
+    'morado': '보라', 'morada': '보라', 'marrón': '갈색', 'bonita': '예쁜', 'bonitas': '예쁜', 'contenta': '기쁜', 'cansada': '피곤한', 'pequeñita': '작은', 'flores': '꽃들', 'árboles': '나무들', 'pájaros': '새들', 'gatos': '고양이들', 'perros': '개들', 'amigas': '친구들', 'primero': '첫 번째', 'último': '마지막', 'mucho': '많은', 'poco': '적은', 'otro': '다른',
+    'otra': '다른', 'mismo': '같은', 'todo': '모두', 'todos': '모두', 'despacio': '천천히', 'bueno': '좋은',
+    'buena': '좋은', 'malo': '나쁜', 'juntos': '함께', 'solo': '혼자', 'siempre': '언제나', 'nunca': '결코',
+    'es': '~이다', 'son': '~이다', 'era': '~이었다', 'está': '있다', 'estaba': '있었다', 'hay': '있다', 'tiene': '가지고 있다',
+    'tengo': '가지고 있다', 'quiero': '원해요', 'quiere': '원한다', 'quería': '원했다', 'puedo': '할 수 있어요', 'puede': '할 수 있다',
+    'vamos': '가자', 'voy': '가요', 'va': '간다', 'viene': '온다', 'dice': '말한다', 'dijo': '말했다', 'mira': '본다',
+    'miraba': '바라보고 있었다', 'miró': '바라보았다', 'vio': '보았다', 've': '본다', 'habla': '말한다', 'pregunta': '묻는다',
+    'preguntó': '물었다', 'responde': '대답한다', 'come': '먹는다', 'bebe': '마신다', 'duerme': '잔다', 'dormir': '자다',
+    'dormían': '자고 있었다', 'juega': '논다', 'jugar': '놀다', 'juegan': '논다', 'corre': '달린다', 'salta': '뛴다', 'canta': '노래한다',
+    'baila': '춤춘다', 'lee': '읽는다', 'escribe': '쓴다', 'dibuja': '그린다', 'aprende': '배운다', 'sabe': '안다', 'piensa': '생각한다',
+    'cree': '믿는다', 'ayuda': '돕는다', 'busca': '찾는다', 'encuentra': '찾는다', 'abre': '연다', 'cierra': '닫는다',
+    'cerró': '감았다', 'empieza': '시작한다', 'termina': '끝난다', 'camina': '걷는다', 'sube': '올라간다', 'baja': '내려간다',
+    'vive': '산다', 'trabaja': '공부한다', 'brillaba': '반짝였다', 'llamaba': '이름이 ~였다', 'llamó': '불렀다', 'movió': '움직였다',
+    'llenó': '가득 찼다', 'mañana': '아침·내일', 'también': '또한', 'necesito': '필요해요', 'entiendo': '이해해요',
+    'comprendo': '알아들어요', 'hablo': '말해요', 'vivo': '살아요', 'llamo': '이름이 ~예요', 'llamas': '이름이 ~야'
+  };
+
   /* --------------------------------------------------------- 번역 캐시 */
   function loadCaches() {
     if (!state.sentCache) {
@@ -772,6 +845,33 @@
   function saveSentCache() { writeLS(LS.sent, state.sentCache); }
   function saveWordCache() { writeLS(LS.words, state.wordCache); }
   function saveTipCache() { writeLS(LS.tips, state.tipCache); }
+
+  /**
+   * 책에 함께 담아 둔 문장 뜻을 캐시에 심는다.
+   * 스페인어 샘플 책처럼 정적 판(GitHub Pages)에 번역 함수가 없어도
+   * 문장별 한국어 해석이 바로 보이게 하려고 books.json 에 `sentKo` 로 넣어 둔 값을 쓴다.
+   *   - { "원문 문장": "한국어 뜻" } 또는 문장 순서와 같은 배열 둘 다 받는다
+   */
+  function seedSentenceMeanings(book) {
+    if (!book || !book.sentKo) return;
+    loadCaches();
+    var map = book.sentKo;
+    var sentences = splitSentences(book.text || '', bookLang(book));
+    var changed = false;
+    function put(key, value) {
+      if (!key || !value) return;
+      if (state.sentCache[key] !== value) {
+        state.sentCache[key] = value;
+        changed = true;
+      }
+    }
+    if (Array.isArray(map)) {
+      sentences.forEach(function (s, i) { put(s, map[i]); });
+    } else {
+      Object.keys(map).forEach(function (key) { put(key, map[key]); });
+    }
+    if (changed) saveSentCache();
+  }
 
   function callTranslate(payload) {
     // 정적 판·파일 미리보기에서는 번역 함수가 없다 — 부르지 않고 조용히 넘긴다
@@ -1317,7 +1417,9 @@
         updatedAt: raw.updatedAt || '',
         textAt: Date.now(),
         fromBundle: true,
-        bundleCopy: true
+        bundleCopy: true,
+        // 책 파일에 문장 뜻을 함께 담아 두었으면 그대로 가져온다(스펙인어 샘플 책)
+        sentKo: raw.sentKo || null
       });
     });
     // 책 파일에서 빠진 책(노션에서 지운 책)은 이 기기에 담아 둔 사본도 치운다
@@ -1392,7 +1494,7 @@
       // 정적 판 — books.json 을 받는 동안과 받은 뒤를 알려 준다
       if (STATIC && !state.bundleLoaded && state.books.length) return '노션 책 목록을 불러오는 중…';
       return STATIC && state.bundleCount
-        ? '노션 책 DB에서 가져온 책 ' + state.bundleCount + '권을 함께 보여 줘요'
+        ? '함께 담아 둔 책 ' + state.bundleCount + '권(노션 책 DB + 샘플)을 보여 줘요'
         : '';
     }
     if (state.syncing) return '노션과 맞추는 중…';
@@ -1834,6 +1936,7 @@
     state.currentId = id;
     state.currentLang = code;
     loadCaches();
+    seedSentenceMeanings(book);
     renderSpeedChips();
 
     var reader = $('#zhReader');
@@ -2111,7 +2214,7 @@
     var key = chip.getAttribute('data-key') || w;
     var code = chip.getAttribute('data-lang') || state.currentLang || DEFAULT_LANG;
     var cacheKey = code === 'zh' ? key : code + ':' + key;
-    var ko = chip.getAttribute('data-ko') || (state.wordCache && state.wordCache[cacheKey]) || '';
+    var ko = chip.getAttribute('data-ko') || (state.wordCache && state.wordCache[cacheKey]) || (code === 'es' ? ES_GLOSSARY[String(key).toLowerCase()] : '') || '';
     if (!box.hidden && box.getAttribute('data-word') === w) { box.hidden = true; return; }
     box.hidden = false;
     box.setAttribute('data-word', w);

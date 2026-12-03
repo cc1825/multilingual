@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="다국어 놀이터" />
-<meta name="description" content="은서의 4개국어(영어·한글·중국어·프랑스어) 독서·영상 놀이터" />
+<meta name="description" content="은서의 5개국어(영어·한글·중국어·프랑스어·스페인어) 독서·영상 놀이터" />
 <title>은서의 다국어 놀이터 🍬</title>
 <!--
   정적 호스팅(GitHub Pages) 모드 — Netlify 함수를 쓸 수 없는 주소인지 가장 먼저 판별한다.
@@ -86,7 +86,7 @@
           <h2>🗣️ 매일 5분 — 말하기 카드</h2>
           <div class="speak-chips" id="speakChips" role="group" aria-label="말하기 카드 언어 켜고 끄기"></div>
         </div>
-        <p>학교에서 쓰는 말을 4개 언어로 — 아이의 단계에 맞춰 날마다 바꿔요</p>
+        <p>학교에서 쓰는 말을 5개 언어로 — 아이의 단계에 맞춰 날마다 바꿔요</p>
       </div>
       <div id="guideToday" class="today-slot"></div>
       <div class="section-head">
@@ -128,14 +128,14 @@
       <article class="card zh-intro">
         <div class="card-head">
           <h2>📖 내 책 읽기</h2>
-          <span class="badge-soft">한글 · 영어 · 중국어 · 프랑스어</span>
+          <span class="badge-soft">한글 · 영어 · 중국어 · 프랑스어 · 스페인어</span>
         </div>
         <p class="zh-intro-text">
           <span class="netlify-only">책 페이지를 <b>사진으로 찍거나 글을 붙여 넣으면</b> 어떤 언어인지 스스로 알아내요.</span>
           <span class="static-only">책 글을 <b>붙여 넣으면</b> 어떤 언어인지 스스로 알아내요. 사진으로 읽기는 Netlify 버전에서 써요.</span>
           중국어는 한자 위에 병음과 낱말 뜻이, 한글은 어려운 낱말 풀이가 함께 나오고,
           문장마다 🔊로 읽어 줘요.
-          <span class="netlify-only">영어·프랑스어는 문장별 한국어 뜻과 주요 단어 뜻도 함께 나와요.</span>
+          <span class="netlify-only">영어·프랑스어·스페인어는 문장별 한국어 뜻과 주요 단어 뜻도 함께 나와요.</span>
         </p>
         <button type="button" id="zhNewBook" class="primary-btn">＋ 새 책 만들기</button>
         <p class="form-note" id="zhIntroNote"><span class="netlify-only">찍은 글자는 등록 전에 직접 고칠 수 있고, 언어는 언제든 바꿀 수 있어요.</span><span class="static-only">붙여 넣은 글은 등록 전에 직접 고칠 수 있고, 언어는 언제든 바꿀 수 있어요.</span></p>
@@ -183,7 +183,7 @@
         <div id="zhOcrStatus" class="zh-ocr-status" role="status" aria-live="polite" hidden></div>
         <p class="form-note netlify-only">앨범에서는 사진을 <b>여러 장 한 번에</b> 골라도 돼요 — 고른 순서대로 한 장씩 읽어서 본문에 이어 붙여요.</p>
         <p class="form-note netlify-only">처음 한 번은 글자 읽기 엔진(언어별 2~20MB)을 내려받아요. 와이파이에서 한 번만 받으면 다음부터는 바로 읽어요.</p>
-        <p class="form-note static-only">책 글을 붙여 넣고 <b>이 책 등록하기</b>를 누르면 이 기기에 저장되고, 문장마다 병음·낱말 풀이·🔊 읽기가 나와요.</p>
+        <p class="form-note static-only">책 글을 붙여 넣고 <b>이 책 등록하기</b>를 누르면 이 기기에 저장되고, 문장마다 뜻·낱말 풀이·🔊 읽기가 나와요.</p>
         <img id="zhPreview" class="zh-preview" alt="찍은 책 페이지" hidden />
         <label class="field" for="zhText">
           <span class="field-label">책 본문 <span class="field-note">읽어 온 글자를 고쳐도 돼요</span> <span class="zh-lang-hint" id="zhTextLang" hidden></span></span>

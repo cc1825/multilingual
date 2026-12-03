@@ -397,8 +397,12 @@ img { max-width: 100%; display: block; }
   transition: background 0.15s ease, color 0.15s ease;
 }
 .seg.is-on { background: #fff; color: var(--ink); box-shadow: 0 2px 6px rgba(120, 86, 50, 0.12); }
-.lang-seg { display: grid; grid-template-columns: repeat(4, 1fr); }
+.lang-seg { display: grid; grid-template-columns: repeat(5, 1fr); }
 .lang-seg .seg { flex: none; font-size: 13px; padding: 0 4px; }
+/* 책 언어 고르기(자동 + 5개 언어 = 6칸) — 좁은 화면에서는 3칸씩 두 줄 */
+#zhLangSeg { grid-template-columns: repeat(3, 1fr); }
+@media (min-width: 560px) { #zhLangSeg { grid-template-columns: repeat(6, 1fr); } }
+@media (max-width: 400px) { .lang-seg .seg { font-size: 12px; letter-spacing: -0.02em; } }
 
 .book-info {
   border-radius: var(--radius-sm); background: #f8f7ff; border: 1px solid #e6e2ff;
@@ -530,6 +534,7 @@ img { max-width: 100%; display: block; }
 }
 .today-cn { background: linear-gradient(150deg, #fff7f4 0%, #ffffff 62%); border-color: #ffdfd8; }
 .today-fr { background: linear-gradient(150deg, #f6f3ff 0%, #ffffff 62%); border-color: #e3dcff; }
+.today-es { background: linear-gradient(150deg, #fff3ee 0%, #ffffff 62%); border-color: #ffdccc; }
 .tc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .tc-head h3 { font-size: 15.5px; font-weight: 800; letter-spacing: -0.01em; }
 .tc-head span { font-size: 11.5px; color: var(--muted); font-weight: 700; }
@@ -960,6 +965,7 @@ body.has-nl-badge .toast { bottom: calc(var(--tabbar-h) + 92px + env(safe-area-i
 .today-en { background: linear-gradient(150deg, #eef5ff 0%, #ffffff 62%); border-color: #d9e7ff; }
 .today-zh { background: linear-gradient(150deg, #fff7f4 0%, #ffffff 62%); border-color: #ffdfd8; }
 .today-fr { background: linear-gradient(150deg, #f6f3ff 0%, #ffffff 62%); border-color: #e3dcff; }
+.today-es { background: linear-gradient(150deg, #fff3ee 0%, #ffffff 62%); border-color: #ffdccc; }
 .today-card .tc-step {
   font-size: 10.5px; font-weight: 800; color: #8a7563; background: #f6ecdf;
   border-radius: 999px; padding: 2px 7px; white-space: nowrap; vertical-align: middle;
@@ -977,6 +983,7 @@ body.has-nl-badge .toast { bottom: calc(var(--tabbar-h) + 92px + env(safe-area-i
 .si-reading { font-size: 14.5px; font-weight: 800; line-height: 1.35; color: #c0392b; }
 .today-en .si-reading { color: #2358a5; }
 .today-fr .si-reading { color: #6c4fd0; }
+.today-es .si-reading { color: #b54a2e; }
 .today-ko .si-reading { color: #157a5f; }
 .si-ko { font-size: 12.8px; color: #5f5147; line-height: 1.45; }
 .si-tip { font-size: 12px; color: #8a7563; line-height: 1.45; }
@@ -997,6 +1004,7 @@ body.has-nl-badge .toast { bottom: calc(var(--tabbar-h) + 92px + env(safe-area-i
 .zh-lang-badge.lang-en { background: #eaf1ff; color: #2358a5; }
 .zh-lang-badge.lang-zh { background: #fff0ec; color: #b03a1d; }
 .zh-lang-badge.lang-fr { background: #f1edfc; color: #5a3fb0; }
+.zh-lang-badge.lang-es { background: #fff0e8; color: #b0431f; }
 #zhReaderLang[hidden] { display: none; }
 .zh-book-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .zh-lang-hint {
@@ -1008,6 +1016,7 @@ body.has-nl-badge .toast { bottom: calc(var(--tabbar-h) + 92px + env(safe-area-i
 .zh-lang-hint.is-en { background: #eaf1ff; color: #2358a5; }
 .zh-lang-hint.is-zh { background: #fff0ec; color: #b03a1d; }
 .zh-lang-hint.is-fr { background: #f1edfc; color: #5a3fb0; }
+.zh-lang-hint.is-es { background: #fff0e8; color: #b0431f; }
 
 /* ---------- 내 책 읽기 — 영어·프랑스어·한글 문장 ---------- */
 .tr-line {

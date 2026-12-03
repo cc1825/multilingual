@@ -18,23 +18,24 @@
     cache: 'eunseo.records.v1',
     prefs: 'eunseo.prefs.v1',
     profile: 'eunseo.profile.v1',
-    speaking: 'eunseo.speaking.v1'   // 말하기 카드에서 켜 둔 언어(한·영·중·프)
+    speaking: 'eunseo.speaking.v1'   // 말하기 카드에서 켜 둔 언어(한·영·중·프·스)
   };
-  var SPEAK_LANGS = ['ko', 'en', 'zh', 'fr'];
-  var SPEAK_SHORT = { ko: '한', en: '영', zh: '중', fr: '프' };
-  var SPEAK_VOICE = { ko: 'ko-KR', en: 'en-US', zh: 'zh-CN', fr: 'fr-FR' };
+  var SPEAK_LANGS = ['ko', 'en', 'zh', 'fr', 'es'];
+  var SPEAK_SHORT = { ko: '한', en: '영', zh: '중', fr: '프', es: '스' };
+  var SPEAK_VOICE = { ko: 'ko-KR', en: 'en-US', zh: 'zh-CN', fr: 'fr-FR', es: 'es-ES' };
   var SPEAK_PER_CARD = 3;
   var ACTIVITIES = ['스스로 읽기', '집중듣기', '흘려듣기', '영상'];
   var WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
-  var FOCUS_BY_DAY = ['en', 'en', 'en', 'ko', 'zh', 'fr', 'en']; // 일~토
+  var FOCUS_BY_DAY = ['en', 'en', 'en', 'ko', 'zh', 'fr', 'es']; // 일~토
   var FOCUS_NOTE = {
     en: '오늘은 영어 챕터북 읽는 날',
     ko: '오늘은 한글 동화 읽는 날',
     zh: '오늘은 학교 중국어 문장 날',
-    fr: '오늘은 프랑스어 발음 놀이 날'
+    fr: '오늘은 프랑스어 발음 놀이 날',
+    es: '오늘은 스페인어 인사 놀이 날'
   };
 
-  var DEFAULT_PROFILE = { name: '은서', levels: { en: 3, ko: 3, zh: 1, fr: 1 } };
+  var DEFAULT_PROFILE = { name: '은서', levels: { en: 3, ko: 3, zh: 1, fr: 1, es: 1 } };
 
   var state = {
     data: null,
@@ -51,9 +52,9 @@
     lastGuess: '',
     saving: false,
     dataSource: '',
-    speakOffset: { ko: 0, en: 0, zh: 0, fr: 0 },
-    speakOn: { ko: true, en: true, zh: true, fr: true },
-    profile: { name: '은서', levels: { en: 3, ko: 3, zh: 1, fr: 1 } },
+    speakOffset: { ko: 0, en: 0, zh: 0, fr: 0, es: 0 },
+    speakOn: { ko: true, en: true, zh: true, fr: true, es: true },
+    profile: { name: '은서', levels: { en: 3, ko: 3, zh: 1, fr: 1, es: 1 } },
     levelOnly: false,
     kidDraft: null,
     kidMode: {}
@@ -196,7 +197,8 @@
         en: Number(base.levels.en) || 3,
         ko: Number(base.levels.ko) || 3,
         zh: Number(base.levels.zh) || 1,
-        fr: Number(base.levels.fr) || 1
+        fr: Number(base.levels.fr) || 1,
+        es: Number(base.levels.es) || 1
       }
     };
   }
@@ -206,7 +208,7 @@
     if (!raw || typeof raw !== 'object') return base;
     var name = String(raw.name || '').trim().slice(0, 12);
     var out = { name: name || base.name, levels: {} };
-    ['en', 'ko', 'zh', 'fr'].forEach(function (code) {
+    ['en', 'ko', 'zh', 'fr', 'es'].forEach(function (code) {
       var v = Number(raw.levels && raw.levels[code]);
       out.levels[code] = v >= 1 && v <= 4 ? v : base.levels[code];
     });
@@ -277,7 +279,7 @@
       document.title = name + '의 다국어 놀이터 🍬';
       var desc = document.querySelector ? document.querySelector('meta[name="description"]') : null;
       if (desc && desc.setAttribute) {
-        desc.setAttribute('content', name + '의 4개국어(영어·한글·중국어·프랑스어) 독서·영상 놀이터');
+        desc.setAttribute('content', name + '의 5개국어(영어·한글·중국어·프랑스어·스페인어) 독서·영상 놀이터');
       }
     }
   }
@@ -746,7 +748,7 @@
       .map(speakCardHtml)
       .join('');
     if (!html) {
-      box.innerHTML = '<div class="empty">말하기 카드를 모두 껐어요. 제목 옆 <b>한·영·중·프</b> 칩을 눌러 다시 켜 보세요.</div>';
+      box.innerHTML = '<div class="empty">말하기 카드를 모두 껐어요. 제목 옆 <b>한·영·중·프·스</b> 칩을 눌러 다시 켜 보세요.</div>';
       return;
     }
     box.innerHTML = html;
@@ -1635,6 +1637,7 @@
     }
     if (lang === 'zh') return { label: 'YCT 이전 · 입문 (듣기→병음)', source: 'default' };
     if (lang === 'fr') return { label: 'Pre-A1 · 파닉스 입문 (GS~CP)', source: 'default' };
+    if (lang === 'es') return { label: 'Pre-A1 · 인사·모음 입문', source: 'default' };
     if (pages && pages <= 40) return { label: '그림책 추정 · ' + pages + '쪽 · 아주 쉬움', source: 'pages' };
     if (pages && pages <= 100) return { label: '동화 추정 · ' + pages + '쪽 · 쉬움', source: 'pages' };
     if (pages) return { label: '중학년 추정 · ' + pages + '쪽 · 중간', source: 'pages' };

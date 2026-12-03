@@ -2,22 +2,23 @@
   "meta": {
     "title": "은서의 다국어 놀이터",
     "child": "은서 (Candy)",
-    "version": 7,
-    "updated": "2026-11-29",
-    "source": "노션 '📚 은서의 다국어 놀이터 — 자료 목록' 페이지(실시간 연동) + 내장 스냅샷(2026-11-29, v6 — 4개 언어 × Step 1~4, 링크 전수 검증)",
+    "version": 9,
+    "updated": "2026-12-04",
+    "source": "노션 '📚 은서의 다국어 놀이터 — 자료 목록' 페이지(실시간 연동) + 내장 스냅샷(2026-12-04, v8 — 5개 언어 × Step 1~4, 링크 전수 검증)",
     "disclaimer": "AR·Lexile 수치는 대표 판본 기준의 대략치예요. 사려는 책의 ISBN으로 AR BookFinder에서 한 번 더 확인하면 정확해요.",
-    "levelNote": "아이 맞춤 설정(이름·언어별 Step)에 따라 오늘의 가이드와 라이브러리가 달라져요. 기본값은 은서 현재 레벨 — 한글 Step 3 · 영어 Step 3 · 중국어 Step 1 · 프랑스어 Step 1",
+    "levelNote": "아이 맞춤 설정(이름·언어별 Step)에 따라 오늘의 가이드와 라이브러리가 달라져요. 기본값은 은서 현재 레벨 — 한글 Step 3 · 영어 Step 3 · 중국어 Step 1 · 프랑스어 Step 1 · 스페인어 Step 1",
     "defaultProfile": {
       "name": "은서",
       "levels": {
         "en": 3,
         "ko": 3,
         "zh": 1,
-        "fr": 1
+        "fr": 1,
+        "es": 1
       }
     },
-    "speakingCount": 136,
-    "courseTaskCount": 48
+    "speakingCount": 168,
+    "courseTaskCount": 60
   },
   "languages": [
     {
@@ -51,6 +52,14 @@
       "color": "#7c5cff",
       "soft": "#f1ecff",
       "focus": "알파벳·발음부터"
+    },
+    {
+      "code": "es",
+      "label": "스페인어",
+      "emoji": "🇪🇸",
+      "color": "#c1442e",
+      "soft": "#fff0ea",
+      "focus": "인사·모음부터 (그림책 10분)"
     }
   ],
   "levels": {
@@ -321,6 +330,73 @@
           }
         ]
       }
+    },
+    "es": {
+      "code": "es",
+      "label": "스페인어",
+      "steps": [
+        {
+          "tier": 1,
+          "short": "Step 1",
+          "standard": "Pre-A1 입문·소리",
+          "detail": "모음·인사·짧은 그림책",
+          "label": "Step 1: Pre-A1 입문·소리",
+          "books": 6,
+          "videos": 4
+        },
+        {
+          "tier": 2,
+          "short": "Step 2",
+          "standard": "A1 기초",
+          "detail": "짧은 문장·생활 낱말",
+          "label": "Step 2: A1 기초",
+          "books": 5,
+          "videos": 3
+        },
+        {
+          "tier": 3,
+          "short": "Step 3",
+          "standard": "A1+~A2 초중급",
+          "detail": "이야기 읽기·문단",
+          "label": "Step 3: A1+~A2 초중급",
+          "books": 5,
+          "videos": 3
+        },
+        {
+          "tier": 4,
+          "short": "Step 4",
+          "standard": "A2+~B1 중급",
+          "detail": "장편·설명문·영상",
+          "label": "Step 4: A2+~B1 중급",
+          "books": 5,
+          "videos": 2
+        }
+      ],
+      "survey": {
+        "question": "스페인어 책을 볼 때 어떤 수준인가요?",
+        "options": [
+          {
+            "tier": 1,
+            "text": "인사와 모음 소리를 배우는 중이에요 (Pre-A1)",
+            "hint": "같은 단계 그림책을 여러 권 읽으며 소리를 익혀요"
+          },
+          {
+            "tier": 2,
+            "text": "짧은 문장을 읽어요 (A1)",
+            "hint": "한 단계 쉬운 책을 많이 읽는 게 가장 좋아요"
+          },
+          {
+            "tier": 3,
+            "text": "이야기를 읽고 줄거리를 말해요 (A1+~A2)",
+            "hint": "한 챕터씩, 모르는 낱말은 표시만 해요"
+          },
+          {
+            "tier": 4,
+            "text": "장편·설명문을 읽어요 (A2+~B1)",
+            "hint": "줄거리를 말로 정리하며 읽어요"
+          }
+        ]
+      }
     }
   },
   "roadmap": {
@@ -466,6 +542,42 @@
         "Step 4"
       ],
       "stage": "Step 1 · Pré-A1 입문·파닉스",
+      "defaultTier": 1
+    },
+    "es": {
+      "headline": "인사와 모음 소리부터 (읽는 법 기초)",
+      "weekly": "주 3일 · 하루 10분",
+      "steps": [
+        {
+          "key": "hola",
+          "label": "모음·인사 노래 3분",
+          "hint": "a e i o u 소리와 ¡Hola! 부터"
+        },
+        {
+          "key": "phonics",
+          "label": "Rockalingua 영상 1편",
+          "hint": "노래로 철자와 소리를 연결해요"
+        },
+        {
+          "key": "word",
+          "label": "기초 낱말 4개 따라 읽기",
+          "hint": "오늘의 가이드 카드의 🔊 버튼으로"
+        }
+      ],
+      "tips": [
+        "스페인어는 학년이 아니라 「읽기 시작 단계」로 봐요. 8세라도 인사·모음부터 시작해요.",
+        "스페인어는 철자대로 읽으면 소리가 거의 그대로 나요. rr·ñ·j 소리만 따로 익혀요.",
+        "영어·프랑스어와 섞이지 않게 시간대를 분리해 주세요."
+      ],
+      "next": "다음 목표: 인사 3문장을 말하고, 두 음절 낱말 읽기",
+      "focus": "인사·모음부터",
+      "stages": [
+        "Step 1",
+        "Step 2",
+        "Step 3",
+        "Step 4"
+      ],
+      "stage": "Step 1 · Pre-A1 입문·소리",
       "defaultTier": 1
     }
   },
@@ -623,6 +735,30 @@
       "what": "무료 프랑스어 동화 + 오디오",
       "ages": "3~9세",
       "tip": "짧은 동화 1편을 듣고 따라 읽기"
+    },
+    {
+      "lang": "es",
+      "name": "StoryPlace (Español)",
+      "url": "https://www.storyplace.org/es",
+      "what": "도서관이 만든 무료 스페인어 동화·노래",
+      "ages": "2~8세",
+      "tip": "짧은 동화를 듣고 한 문장씩 따라 읽기"
+    },
+    {
+      "lang": "es",
+      "name": "Mundo Primaria",
+      "url": "https://www.mundoprimaria.com/cuentos-infantiles-cortos",
+      "what": "무료 스페인어 동화(읽기·듣기)와 학습 게임",
+      "ages": "3~10세",
+      "tip": "동화 한 편을 읽고, 같은 이야기를 소리로도 들어요"
+    },
+    {
+      "lang": "es",
+      "name": "Cuentos Infantiles",
+      "url": "https://www.cuentosinfantiles.net/",
+      "what": "고전 동화와 짧은 오디오 이야기",
+      "ages": "3~9세",
+      "tip": "아는 이야기를 스페인어로 다시 읽으면 낱말이 빨리 늘어요"
     }
   ],
   "references": [
@@ -936,6 +1072,50 @@
         "why?"
       ],
       "label": "학습만화 · 쉬움 (입구용)"
+    },
+    {
+      "lang": "es",
+      "match": [
+        "la oruga muy hambrienta",
+        "el monstruo de colores",
+        "oso pardo",
+        "el pollo pepe",
+        "cebra camila",
+        "adivina cuánto"
+      ],
+      "label": "그림책 · 아주 쉬움 (Pre-A1)"
+    },
+    {
+      "lang": "es",
+      "match": [
+        "sapo y sepo",
+        "elefante y cerdita",
+        "pete el gato",
+        "elmer"
+      ],
+      "label": "리더스 · 쉬움 (A1)"
+    },
+    {
+      "lang": "es",
+      "match": [
+        "el principito",
+        "manolito gafotas",
+        "fray perico",
+        "cuentos de la selva",
+        "mago de oz"
+      ],
+      "label": "첫 챕터북 · 중간 (A2)"
+    },
+    {
+      "lang": "es",
+      "match": [
+        "charlie",
+        "matilda",
+        "platero",
+        "harry potter",
+        "alicia en el país"
+      ],
+      "label": "장편 · 어려움 (B1)"
     }
   ],
   "items": [
@@ -4417,6 +4597,489 @@
       "url": "https://www.youtube.com/watch?v=qp7Wva3SeFI",
       "site": "youtube.com",
       "searchQ": "C’est pas sorcier"
+    },
+    {
+      "lang": "es",
+      "type": "book",
+      "title": "La oruga muy hambrienta",
+      "subtitle": "그림책 고전",
+      "level": "Pre-A1 · 그림책",
+      "note": "요일과 음식 낱말이 반복돼 처음 읽기 좋아요",
+      "readAloudUrl": "https://www.youtube.com/watch?v=IstF0yg3GSM",
+      "readAloudChannel": "Vitamina - Salas Cuna y Jardines Infantiles",
+      "sourceLabel": "낭독: Vitamina - Salas Cuna y Jardines Infantiles",
+      "searchQ": "La oruga muy hambrienta cuento en español",
+      "id": "es-b-1",
+      "stage": "Step 1",
+      "tier": 1
+    },
+    {
+      "lang": "es",
+      "type": "book",
+      "title": "El monstruo de colores",
+      "subtitle": "감정 그림책",
+      "level": "Pre-A1 · 그림책",
+      "note": "색깔과 감정 낱말을 함께 익혀요",
+      "readAloudUrl": "https://www.youtube.com/watch?v=BWssq6Mraus",
+      "readAloudChannel": "Doctora Emociones",
+      "sourceLabel": "낭독: Doctora Emociones",
+      "searchQ": "El monstruo de colores cuento en español",
+      "id": "es-b-2",
+      "stage": "Step 1",
+      "tier": 1
+    },
+    {
+      "lang": "es",
+      "type": "book",
+      "title": "Oso pardo, oso pardo, ¿qué ves ahí?",
+      "subtitle": "반복 문장 그림책",
+      "level": "Pre-A1 · 그림책",
+      "note": "같은 질문이 되풀이돼 따라 읽기 좋아요",
+      "readAloudUrl": "https://www.youtube.com/watch?v=SGHAbtJHU9A",
+      "readAloudChannel": "La Fuerza de Familias Latinas",
+      "sourceLabel": "낭독: La Fuerza de Familias Latinas",
+      "searchQ": "Oso pardo, oso pardo, ¿qué ves ahí? cuento en español",
+      "id": "es-b-3",
+      "stage": "Step 1",
+      "tier": 1
+    },
+    {
+      "lang": "es",
+      "type": "book",
+      "title": "El pollo Pepe",
+      "subtitle": "아기 그림책",
+      "level": "Pre-A1 · 0~4세",
+      "note": "짧은 문장과 큰 그림으로 유명한 스페인 아기책",
+      "readAloudUrl": "https://www.youtube.com/watch?v=A90z130nGRQ",
+      "readAloudChannel": "con c de cuentacuentos",
+      "sourceLabel": "낭독: con c de cuentacuentos",
+      "searchQ": "El pollo Pepe cuento en español",
+      "id": "es-b-4",
+      "stage": "Step 1",
+      "tier": 1
+    },
+    {
+      "lang": "es",
+      "type": "book",
+      "title": "La cebra Camila",
+      "subtitle": "Kalandraka 그림책",
+      "level": "Pre-A1 · 그림책",
+      "note": "몸과 옷 낱말이 나오는 리듬 이야기",
+      "readAloudUrl": "https://www.youtube.com/watch?v=2FFsfo5wDGI",
+      "readAloudChannel": "Cuentacuentos Beatriz Montero",
+      "sourceLabel": "낭독: Cuentacuentos Beatriz Montero",
+      "searchQ": "La cebra Camila cuento en español",
+      "id": "es-b-5",
+      "stage": "Step 1",
+      "tier": 1
+    },
+    {
+      "lang": "es",
+      "type": "book",
+      "title": "Adivina cuánto te quiero",
+      "subtitle": "가족 그림책",
+      "level": "Pre-A1 · 그림책",
+      "note": "가족과 크기를 견주는 낱말을 익혀요",
+      "readAloudUrl": "https://www.youtube.com/watch?v=poLq9DlTA4A",
+      "readAloudChannel": "con c de cuentacuentos",
+      "sourceLabel": "낭독: con c de cuentacuentos",
+      "searchQ": "Adivina cuánto te quiero cuento en español",
+      "id": "es-b-6",
+      "stage": "Step 1",
+      "tier": 1
+    },
+    {
+      "lang": "es",
+      "type": "video",
+      "title": "¡Hola! (canción)",
+      "subtitle": "인사 노래",
+      "level": "입문 · 1분",
+      "note": "Hola·adiós를 노래로 익혀요",
+      "url": "https://www.youtube.com/watch?v=4deUxsQOGps",
+      "site": "youtube.com",
+      "searchQ": "¡Hola! (canción)",
+      "id": "es-v-1",
+      "stage": "Step 1",
+      "tier": 1
+    },
+    {
+      "lang": "es",
+      "type": "video",
+      "title": "El abecedario (Rockalingua)",
+      "subtitle": "알파벳 송",
+      "level": "입문 · 2분",
+      "note": "스페인어 알파벳 27자 이름",
+      "url": "https://www.youtube.com/watch?v=_eC3pqpRQRg",
+      "site": "youtube.com",
+      "searchQ": "El abecedario (Rockalingua)",
+      "id": "es-v-2",
+      "stage": "Step 1",
+      "tier": 1
+    },
+    {
+      "lang": "es",
+      "type": "video",
+      "title": "Los números (Rockalingua)",
+      "subtitle": "숫자 노래",
+      "level": "입문 · 4분",
+      "note": "1부터 10까지 세기",
+      "url": "https://www.youtube.com/watch?v=oUvyhStbFy8",
+      "site": "youtube.com",
+      "searchQ": "Los números (Rockalingua)",
+      "id": "es-v-3",
+      "stage": "Step 1",
+      "tier": 1
+    },
+    {
+      "lang": "es",
+      "type": "video",
+      "title": "Sílabas ma me mi mo mu",
+      "subtitle": "음절 읽기",
+      "level": "입문 · 8분",
+      "note": "m 음절로 첫 낱말을 읽어요",
+      "url": "https://www.youtube.com/watch?v=bO23pUTXyA4",
+      "site": "youtube.com",
+      "searchQ": "Sílabas ma me mi mo mu",
+      "id": "es-v-4",
+      "stage": "Step 1",
+      "tier": 1
+    },
+    {
+      "lang": "es",
+      "type": "book",
+      "title": "Sapo y Sepo son amigos",
+      "subtitle": "리더스 고전",
+      "level": "A1 · 짧은 이야기",
+      "note": "한 장에 몇 문장, 우정 이야기 다섯 편",
+      "readAloudUrl": "https://www.youtube.com/watch?v=jY8zeG3w1vg",
+      "readAloudChannel": "Audiolibros en Español",
+      "sourceLabel": "낭독: Audiolibros en Español",
+      "searchQ": "Sapo y Sepo son amigos cuento en español",
+      "id": "es-b-1",
+      "stage": "Step 2",
+      "tier": 2
+    },
+    {
+      "lang": "es",
+      "type": "book",
+      "title": "¡Hoy volaré! (Elefante y Cerdita)",
+      "subtitle": "말풍선 리더스",
+      "level": "A1 · 대화문",
+      "note": "말풍선 대화로 읽는 연습을 해요",
+      "readAloudUrl": "https://www.youtube.com/watch?v=53L2NEu6gfs",
+      "readAloudChannel": "Tiempo De Leer",
+      "sourceLabel": "낭독: Tiempo De Leer",
+      "searchQ": "¡Hoy volaré! (Elefante y Cerdita) cuento en español",
+      "id": "es-b-2",
+      "stage": "Step 2",
+      "tier": 2
+    },
+    {
+      "lang": "es",
+      "type": "book",
+      "title": "Pete el Gato: I love my white shoes",
+      "subtitle": "노래 리더스",
+      "level": "A1 · 리더스",
+      "note": "반복 문장과 색깔 낱말이 나와요",
+      "readAloudUrl": "https://www.youtube.com/watch?v=suC94T8Ygus",
+      "readAloudChannel": "Amigos Bilingües Company",
+      "sourceLabel": "낭독: Amigos Bilingües Company",
+      "searchQ": "Pete el Gato: I love my white shoes cuento en español",
+      "id": "es-b-3",
+      "stage": "Step 2",
+      "tier": 2
+    },
+    {
+      "lang": "es",
+      "type": "book",
+      "title": "Elmer",
+      "subtitle": "그림책",
+      "level": "A1 · 그림책",
+      "note": "서로 다름을 다루는 오래된 그림책",
+      "readAloudUrl": "https://www.youtube.com/watch?v=zIKZd6p8Bgk",
+      "readAloudChannel": "untoqueespecial",
+      "sourceLabel": "낭독: untoqueespecial",
+      "searchQ": "Elmer cuento en español",
+      "id": "es-b-4",
+      "stage": "Step 2",
+      "tier": 2
+    },
+    {
+      "lang": "es",
+      "type": "book",
+      "title": "Sapo y Sepo Inseparables",
+      "subtitle": "리더스",
+      "level": "A1 · 짧은 이야기",
+      "note": "Sapo y Sepo 두 번째 권, 같은 난이도",
+      "readAloudUrl": "https://www.youtube.com/watch?v=jJJLhGShQbY",
+      "readAloudChannel": "Profesora Franchesca",
+      "sourceLabel": "낭독: Profesora Franchesca",
+      "searchQ": "Sapo y Sepo Inseparables cuento en español",
+      "id": "es-b-5",
+      "stage": "Step 2",
+      "tier": 2
+    },
+    {
+      "lang": "es",
+      "type": "video",
+      "title": "¡Buenos días! (Rockalingua)",
+      "subtitle": "아침 인사 노래",
+      "level": "기초 · 3분",
+      "note": "하루 일과와 인사말",
+      "url": "https://www.youtube.com/watch?v=kdDu8pFbnRc",
+      "site": "youtube.com",
+      "searchQ": "¡Buenos días! (Rockalingua)",
+      "id": "es-v-1",
+      "stage": "Step 2",
+      "tier": 2
+    },
+    {
+      "lang": "es",
+      "type": "video",
+      "title": "¿Cómo te llamas? (Rockalingua)",
+      "subtitle": "이름 묻기 노래",
+      "level": "기초 · 1분",
+      "note": "이름을 묻고 답하기",
+      "url": "https://www.youtube.com/watch?v=wmKr1rIbrHQ",
+      "site": "youtube.com",
+      "searchQ": "¿Cómo te llamas? (Rockalingua)",
+      "id": "es-v-2",
+      "stage": "Step 2",
+      "tier": 2
+    },
+    {
+      "lang": "es",
+      "type": "video",
+      "title": "Los colores (BASHO & FRIENDS)",
+      "subtitle": "색깔 노래",
+      "level": "기초 · 3분",
+      "note": "색깔 열 가지를 노래로",
+      "url": "https://www.youtube.com/watch?v=-jf5WnqcePQ",
+      "site": "youtube.com",
+      "searchQ": "Los colores (BASHO & FRIENDS)",
+      "id": "es-v-3",
+      "stage": "Step 2",
+      "tier": 2
+    },
+    {
+      "lang": "es",
+      "type": "book",
+      "title": "El Principito (cap. 1–5)",
+      "subtitle": "고전 동화",
+      "level": "A2 · 챕터",
+      "note": "짧은 장으로 시작하는 첫 챕터북",
+      "readAloudUrl": "https://www.youtube.com/watch?v=YAF0qTjmVKI",
+      "readAloudChannel": "Un Capítulo más Audiolibros",
+      "sourceLabel": "낭독: Un Capítulo más Audiolibros",
+      "searchQ": "El Principito (cap. 1–5) cuento en español",
+      "id": "es-b-1",
+      "stage": "Step 3",
+      "tier": 3
+    },
+    {
+      "lang": "es",
+      "type": "book",
+      "title": "Manolito Gafotas",
+      "subtitle": "스페인 아동소설",
+      "level": "A2 · 챕터북",
+      "note": "말맛 좋은 스페인 일상 이야기",
+      "readAloudUrl": "https://www.youtube.com/watch?v=hNaOl1aa7m4",
+      "readAloudChannel": "Mirta Jakubowicz. Dale que te Leo?",
+      "sourceLabel": "낭독: Mirta Jakubowicz. Dale que te Leo?",
+      "searchQ": "Manolito Gafotas cuento en español",
+      "id": "es-b-2",
+      "stage": "Step 3",
+      "tier": 3
+    },
+    {
+      "lang": "es",
+      "type": "book",
+      "title": "Fray Perico y su borrico",
+      "subtitle": "스페인 고전",
+      "level": "A2 · 챕터북",
+      "note": "수도원 당나귀 이야기, 유머가 많아요",
+      "readAloudUrl": "https://www.youtube.com/watch?v=nKE_yyJZZDY",
+      "readAloudChannel": "La Biblioteca de Francia",
+      "sourceLabel": "낭독: La Biblioteca de Francia",
+      "searchQ": "Fray Perico y su borrico cuento en español",
+      "id": "es-b-3",
+      "stage": "Step 3",
+      "tier": 3
+    },
+    {
+      "lang": "es",
+      "type": "book",
+      "title": "Cuentos de la selva",
+      "subtitle": "라틴아메리카 동물 우화",
+      "level": "A2 · 단편집",
+      "note": "정글 동물 이야기 여덟 편",
+      "readAloudUrl": "https://www.youtube.com/watch?v=7olk5l8C8oE",
+      "readAloudChannel": "La Voz de los Libros",
+      "sourceLabel": "낭독: La Voz de los Libros",
+      "searchQ": "Cuentos de la selva cuento en español",
+      "id": "es-b-4",
+      "stage": "Step 3",
+      "tier": 3
+    },
+    {
+      "lang": "es",
+      "type": "book",
+      "title": "El mago de Oz",
+      "subtitle": "고전 동화",
+      "level": "A2 · 챕터북",
+      "note": "익숙한 줄거리로 읽기 속도를 올려요",
+      "readAloudUrl": "https://www.youtube.com/watch?v=UEVWqWT9f2U",
+      "readAloudChannel": "Leer Ngaire",
+      "sourceLabel": "낭독: Leer Ngaire",
+      "searchQ": "El mago de Oz cuento en español",
+      "id": "es-b-5",
+      "stage": "Step 3",
+      "tier": 3
+    },
+    {
+      "lang": "es",
+      "type": "video",
+      "title": "El Sistema Solar para niños (Smile and Learn)",
+      "subtitle": "과학 영상",
+      "level": "A2 · 18분",
+      "note": "행성 이름과 순서를 스페인어로",
+      "url": "https://www.youtube.com/watch?v=pS7p6FfU4bE",
+      "site": "youtube.com",
+      "searchQ": "El Sistema Solar para niños (Smile and Learn)",
+      "id": "es-v-1",
+      "stage": "Step 3",
+      "tier": 3
+    },
+    {
+      "lang": "es",
+      "type": "video",
+      "title": "El ciclo del agua (Happy Learning)",
+      "subtitle": "과학 영상",
+      "level": "A2 · 4분",
+      "note": "물의 순환 설명문 듣기",
+      "url": "https://www.youtube.com/watch?v=QDCohXW6blg",
+      "site": "youtube.com",
+      "searchQ": "El ciclo del agua (Happy Learning)",
+      "id": "es-v-2",
+      "stage": "Step 3",
+      "tier": 3
+    },
+    {
+      "lang": "es",
+      "type": "video",
+      "title": "La fotosíntesis (Happy Learning)",
+      "subtitle": "과학 영상",
+      "level": "A2 · 2분",
+      "note": "식물이 먹이를 만드는 과정",
+      "url": "https://www.youtube.com/watch?v=tdDg1uSKyns",
+      "site": "youtube.com",
+      "searchQ": "La fotosíntesis (Happy Learning)",
+      "id": "es-v-3",
+      "stage": "Step 3",
+      "tier": 3
+    },
+    {
+      "lang": "es",
+      "type": "book",
+      "title": "Charlie y la fábrica de chocolate",
+      "subtitle": "로알드 달",
+      "level": "B1 · 장편",
+      "note": "챕터 1부터 열한 장까지 이어서",
+      "readAloudUrl": "https://www.youtube.com/watch?v=8_rU4Vn7DcE",
+      "readAloudChannel": "Diego's Toy Box",
+      "sourceLabel": "낭독: Diego's Toy Box",
+      "searchQ": "Charlie y la fábrica de chocolate cuento en español",
+      "id": "es-b-1",
+      "stage": "Step 4",
+      "tier": 4
+    },
+    {
+      "lang": "es",
+      "type": "book",
+      "title": "Matilda",
+      "subtitle": "로알드 달",
+      "level": "B1 · 장편",
+      "note": "긴 문장과 유머를 함께 읽어요",
+      "readAloudUrl": "https://www.youtube.com/watch?v=Hxxk_Yo2YZY",
+      "readAloudChannel": "AUDIOLIBRO A LAS NUEVE Y MEDIA",
+      "sourceLabel": "낭독: AUDIOLIBRO A LAS NUEVE Y MEDIA",
+      "searchQ": "Matilda cuento en español",
+      "id": "es-b-2",
+      "stage": "Step 4",
+      "tier": 4
+    },
+    {
+      "lang": "es",
+      "type": "book",
+      "title": "Platero y yo",
+      "subtitle": "산문시",
+      "level": "B1 · 산문",
+      "note": "짧은 산문으로 문어체를 익혀요",
+      "readAloudUrl": "https://www.youtube.com/watch?v=NxeMiNMzHuM",
+      "readAloudChannel": "Acústica Literaria",
+      "sourceLabel": "낭독: Acústica Literaria",
+      "searchQ": "Platero y yo cuento en español",
+      "id": "es-b-3",
+      "stage": "Step 4",
+      "tier": 4
+    },
+    {
+      "lang": "es",
+      "type": "book",
+      "title": "Harry Potter y la piedra filosofal",
+      "subtitle": "판타지 장편",
+      "level": "B1+ · 장편",
+      "note": "1장부터 천천히, 모르는 낱말은 표시만",
+      "readAloudUrl": "https://www.youtube.com/watch?v=2p44udRjOyY",
+      "readAloudChannel": "Juan Leal",
+      "sourceLabel": "낭독: Juan Leal",
+      "searchQ": "Harry Potter y la piedra filosofal cuento en español",
+      "id": "es-b-4",
+      "stage": "Step 4",
+      "tier": 4
+    },
+    {
+      "lang": "es",
+      "type": "book",
+      "title": "Alicia en el país de las maravillas",
+      "subtitle": "고전 판타지",
+      "level": "B1 · 장편",
+      "note": "대화와 말장난이 많은 고전",
+      "readAloudUrl": "https://www.youtube.com/watch?v=a6c0TgpWkOo",
+      "readAloudChannel": "Los Libros Nos Hacen Libres",
+      "sourceLabel": "낭독: Los Libros Nos Hacen Libres",
+      "searchQ": "Alicia en el país de las maravillas cuento en español",
+      "id": "es-b-5",
+      "stage": "Step 4",
+      "tier": 4
+    },
+    {
+      "lang": "es",
+      "type": "video",
+      "title": "El Sistema Solar (Happy Learning)",
+      "subtitle": "과학 영상",
+      "level": "B1 · 3분",
+      "note": "짧은 설명문으로 듣기 연습",
+      "url": "https://www.youtube.com/watch?v=ZykXgSqet6A",
+      "site": "youtube.com",
+      "searchQ": "El Sistema Solar (Happy Learning)",
+      "id": "es-v-1",
+      "stage": "Step 4",
+      "tier": 4
+    },
+    {
+      "lang": "es",
+      "type": "video",
+      "title": "Las partes del cuerpo humano (Smile and Learn)",
+      "subtitle": "과학 영상",
+      "level": "B1 · 4분",
+      "note": "몸과 기관 이름 익히기",
+      "url": "https://www.youtube.com/watch?v=ppUnmAvLhwE",
+      "site": "youtube.com",
+      "searchQ": "Las partes del cuerpo humano (Smile and Learn)",
+      "id": "es-v-2",
+      "stage": "Step 4",
+      "tier": 4
     }
   ],
   "chineseSentences": [
@@ -6903,6 +7566,326 @@
       "reading": "노트르 레퐁스 에 디페랑트, 옹 푸 엑스플리케 푸르쿠아",
       "ko": "우리 답이 달라요, 이유를 설명해도 돼요",
       "tip": "différent 는 다르다는 뜻이에요."
+    },
+    {
+      "lang": "es",
+      "tier": 1,
+      "no": 1,
+      "situation": "인사",
+      "text": "¡Hola! Me llamo Candy.",
+      "reading": "올라! 메 야모 캔디",
+      "ko": "안녕! 내 이름은 캔디야",
+      "tip": "Me llamo 는 ‘내 이름은 ~야’예요."
+    },
+    {
+      "lang": "es",
+      "tier": 1,
+      "no": 2,
+      "situation": "고마움",
+      "text": "¡Muchas gracias!",
+      "reading": "무차스 그라시아스",
+      "ko": "정말 고마워",
+      "tip": "천만에요는 De nada 예요."
+    },
+    {
+      "lang": "es",
+      "tier": 1,
+      "no": 3,
+      "situation": "사과",
+      "text": "Perdón, señora.",
+      "reading": "페르돈, 세뇨라",
+      "ko": "선생님, 죄송해요",
+      "tip": "남자 선생님은 señor (세뇨르)예요."
+    },
+    {
+      "lang": "es",
+      "tier": 1,
+      "no": 4,
+      "situation": "부탁",
+      "text": "Un vaso de agua, por favor.",
+      "reading": "운 바소 데 아과, 포르 파보르",
+      "ko": "물 한 잔 주세요",
+      "tip": "por favor 는 ‘부탁해요’예요."
+    },
+    {
+      "lang": "es",
+      "tier": 1,
+      "no": 5,
+      "situation": "알림",
+      "text": "No entiendo.",
+      "reading": "노 엔티엔도",
+      "ko": "못 알아들었어요",
+      "tip": "entiendo 는 ‘이해해요’예요."
+    },
+    {
+      "lang": "es",
+      "tier": 1,
+      "no": 6,
+      "situation": "인사",
+      "text": "¡Adiós!",
+      "reading": "아디오스",
+      "ko": "안녕히 계세요",
+      "tip": "헤어질 때 쓰는 인사예요."
+    },
+    {
+      "lang": "es",
+      "tier": 1,
+      "no": 7,
+      "situation": "질문",
+      "text": "¿Cómo te llamas?",
+      "reading": "꼬모 테 야마스",
+      "ko": "이름이 뭐야?",
+      "tip": "친구에게는 tú, 어른께는 usted 를 써요."
+    },
+    {
+      "lang": "es",
+      "tier": 1,
+      "no": 8,
+      "situation": "친구",
+      "text": "¿Jugamos juntos?",
+      "reading": "후가모스 훈토스",
+      "ko": "같이 놀래?",
+      "tip": "jugamos 는 ‘우리 놀자’예요."
+    },
+    {
+      "lang": "es",
+      "tier": 2,
+      "no": 1,
+      "situation": "질문",
+      "text": "¿Dónde está el baño?",
+      "reading": "돈데 에스타 엘 바뇨",
+      "ko": "화장실이 어디예요?",
+      "tip": "¿Dónde está ~? 는 ‘~이 어디예요?’예요."
+    },
+    {
+      "lang": "es",
+      "tier": 2,
+      "no": 2,
+      "situation": "부탁",
+      "text": "¿Puedo ir al baño?",
+      "reading": "푸에도 이르 알 바뇨",
+      "ko": "화장실에 가도 돼요?",
+      "tip": "¿Puedo ~? 는 허락을 구하는 말이에요."
+    },
+    {
+      "lang": "es",
+      "tier": 2,
+      "no": 3,
+      "situation": "부탁",
+      "text": "¿Me ayudas, por favor?",
+      "reading": "메 아유다스, 포르 파보르",
+      "ko": "도와줄 수 있어?",
+      "tip": "me ayudas 는 ‘나를 도와줄래?’예요."
+    },
+    {
+      "lang": "es",
+      "tier": 2,
+      "no": 4,
+      "situation": "알림",
+      "text": "Olvidé mi tarea.",
+      "reading": "올비데 미 타레아",
+      "ko": "숙제를 잊어버렸어요",
+      "tip": "la tarea 는 숙제예요."
+    },
+    {
+      "lang": "es",
+      "tier": 2,
+      "no": 5,
+      "situation": "질문",
+      "text": "¿Qué página?",
+      "reading": "께 파히나",
+      "ko": "몇 쪽이에요?",
+      "tip": "la página 는 쪽이에요."
+    },
+    {
+      "lang": "es",
+      "tier": 2,
+      "no": 6,
+      "situation": "확인",
+      "text": "¡Ya terminé!",
+      "reading": "야 테르미네",
+      "ko": "다 했어요!",
+      "tip": "terminar 는 끝내다예요."
+    },
+    {
+      "lang": "es",
+      "tier": 2,
+      "no": 7,
+      "situation": "부탁",
+      "text": "¿Puedo ir a la enfermería?",
+      "reading": "푸에도 이르 아 라 엔페르메리아",
+      "ko": "보건실에 가도 돼요?",
+      "tip": "la enfermería 는 보건실이에요."
+    },
+    {
+      "lang": "es",
+      "tier": 2,
+      "no": 8,
+      "situation": "확인",
+      "text": "¿Está bien así?",
+      "reading": "에스타 비엔 아시",
+      "ko": "이렇게 하면 맞아요?",
+      "tip": "así 는 ‘이렇게’예요."
+    },
+    {
+      "lang": "es",
+      "tier": 3,
+      "no": 1,
+      "situation": "부탁",
+      "text": "¿Puede repetirlo, por favor?",
+      "reading": "푸에데 레페티를로, 포르 파보르",
+      "ko": "다시 말씀해 주시겠어요?",
+      "tip": "선생님께는 usted 로 말해요."
+    },
+    {
+      "lang": "es",
+      "tier": 3,
+      "no": 2,
+      "situation": "의견",
+      "text": "Creo que es correcto porque el cuento lo dice.",
+      "reading": "크레오 께 에스 꼬레크토 뽀르께 엘 꾸엔토 로 디세",
+      "ko": "이야기에 그렇게 나와서 이게 맞는 것 같아요",
+      "tip": "porque 는 ‘왜냐하면’이에요."
+    },
+    {
+      "lang": "es",
+      "tier": 3,
+      "no": 3,
+      "situation": "질문",
+      "text": "¿Qué significa esto?",
+      "reading": "께 시그니피카 에스토",
+      "ko": "이게 무슨 뜻이에요?",
+      "tip": "significa 는 ‘~라는 뜻이에요’예요."
+    },
+    {
+      "lang": "es",
+      "tier": 3,
+      "no": 4,
+      "situation": "부탁",
+      "text": "¿Puedo trabajar con un amigo?",
+      "reading": "푸에도 트라바하르 꼰 운 아미고",
+      "ko": "친구랑 같이 해도 돼요?",
+      "tip": "trabajar 는 공부하다·일하다예요."
+    },
+    {
+      "lang": "es",
+      "tier": 3,
+      "no": 5,
+      "situation": "알림",
+      "text": "Necesito más tiempo.",
+      "reading": "네세시토 마스 티엠포",
+      "ko": "시간이 더 필요해요",
+      "tip": "necesitar 는 ‘필요하다’예요."
+    },
+    {
+      "lang": "es",
+      "tier": 3,
+      "no": 6,
+      "situation": "부탁",
+      "text": "¿Puedo ser el jefe del grupo?",
+      "reading": "푸에도 세르 엘 헤페 델 그루포",
+      "ko": "제가 모둠장 해도 될까요?",
+      "tip": "el jefe del grupo 는 모둠장이에요."
+    },
+    {
+      "lang": "es",
+      "tier": 3,
+      "no": 7,
+      "situation": "부탁",
+      "text": "¿Puedo leer en voz alta?",
+      "reading": "푸에도 레에르 엔 보스 알타",
+      "ko": "소리 내어 읽어도 돼요?",
+      "tip": "en voz alta 는 ‘소리 내어’예요."
+    },
+    {
+      "lang": "es",
+      "tier": 3,
+      "no": 8,
+      "situation": "질문",
+      "text": "¿Cuánto tiempo queda?",
+      "reading": "꽌토 티엠포 께다",
+      "ko": "시간 얼마나 남았어요?",
+      "tip": "queda 는 ‘남아 있다’예요."
+    },
+    {
+      "lang": "es",
+      "tier": 4,
+      "no": 1,
+      "situation": "부탁",
+      "text": "¿Puede darme un ejemplo?",
+      "reading": "푸에데 다르메 운 에헴플로",
+      "ko": "예를 하나 들어 주시겠어요?",
+      "tip": "un ejemplo 는 예예요."
+    },
+    {
+      "lang": "es",
+      "tier": 4,
+      "no": 2,
+      "situation": "의견",
+      "text": "Estoy de acuerdo, pero añadiría un punto.",
+      "reading": "에스토이 데 아궈르도, 페로 아냐디리아 운 뿐토",
+      "ko": "동의해요, 다만 하나 덧붙이고 싶어요",
+      "tip": "estar de acuerdo 는 동의하다예요."
+    },
+    {
+      "lang": "es",
+      "tier": 4,
+      "no": 3,
+      "situation": "제안",
+      "text": "Podemos repartir el trabajo.",
+      "reading": "포데모스 레파르티르 엘 트라바호",
+      "ko": "역할을 나눠서 해요",
+      "tip": "repartir 는 나누다예요."
+    },
+    {
+      "lang": "es",
+      "tier": 4,
+      "no": 4,
+      "situation": "사과",
+      "text": "Perdón por interrumpir.",
+      "reading": "페르돈 포르 인테룸피르",
+      "ko": "끼어들어 죄송해요",
+      "tip": "interrumpir 는 말을 끊다예요."
+    },
+    {
+      "lang": "es",
+      "tier": 4,
+      "no": 5,
+      "situation": "발표",
+      "text": "Según mi investigación, hay tres soluciones.",
+      "reading": "세군 미 인베스티가시온, 아이 트레스 솔루시오네스",
+      "ko": "제가 찾아보니 세 가지 해결책이 있어요",
+      "tip": "según 은 ‘~에 따르면’이에요."
+    },
+    {
+      "lang": "es",
+      "tier": 4,
+      "no": 6,
+      "situation": "정리",
+      "text": "Se acabó el tiempo, seguimos la próxima vez.",
+      "reading": "세 아카보 엘 티엠포, 세기모스 라 프로크시마 베스",
+      "ko": "시간이 다 됐어요, 다음에 이어서 해요",
+      "tip": "la próxima vez 는 다음 번이에요."
+    },
+    {
+      "lang": "es",
+      "tier": 4,
+      "no": 7,
+      "situation": "발표",
+      "text": "¿Puedo empezar yo hoy?",
+      "reading": "푸에도 엠페사르 요 오이",
+      "ko": "오늘 제가 먼저 시작해도 돼요?",
+      "tip": "empezar 는 시작하다예요."
+    },
+    {
+      "lang": "es",
+      "tier": 4,
+      "no": 8,
+      "situation": "의견",
+      "text": "Nuestra respuesta es distinta, podemos explicar por qué.",
+      "reading": "누에스트라 레스푸에스타 에스 디스틴타, 포데모스 엑스플리카르 포르 께",
+      "ko": "우리 답이 달라요, 이유를 설명해도 돼요",
+      "tip": "distinto 는 다르다는 뜻이에요."
     }
   ],
   "courseTasks": [
@@ -7237,6 +8220,90 @@
     },
     {
       "lang": "fr",
+      "tier": 4,
+      "no": 3,
+      "task": "새 낱말 5개로 짧은 문장을 만들어 공책에 쓰기",
+      "hint": "쓴 문장은 소리 내어 읽고 뜻을 말해요"
+    },
+    {
+      "lang": "es",
+      "tier": 1,
+      "no": 1,
+      "task": "스페인어 모음 5개(a·e·i·o·u)를 소리 내어 세 번씩 따라 하기",
+      "hint": "모음은 영어와 달리 늘 짧고 또렷해요"
+    },
+    {
+      "lang": "es",
+      "tier": 1,
+      "no": 2,
+      "task": "¡Hola! · Gracias · Adiós 인사말을 상황에 맞춰 하루 세 번 말하기",
+      "hint": "아침·고마울 때·헤어질 때로 나눠 써요"
+    },
+    {
+      "lang": "es",
+      "tier": 1,
+      "no": 3,
+      "task": "색깔 낱말 4개(rojo, azul, amarillo, verde)로 방 안 물건 말하기",
+      "hint": "물건을 가리키며 Es rojo. 라고 말해요"
+    },
+    {
+      "lang": "es",
+      "tier": 2,
+      "no": 1,
+      "task": "한 페이지에 한 문장인 그림책을 소리 내어 읽기",
+      "hint": "모르는 낱말은 뜻보다 소리부터 익혀요"
+    },
+    {
+      "lang": "es",
+      "tier": 2,
+      "no": 2,
+      "task": "오늘의 학교 문장 8개 중 4개를 골라 따라 읽고 뜻 확인하기",
+      "hint": "발음 칸의 한글 발음을 먼저 읽고 스페인어로 읽어요"
+    },
+    {
+      "lang": "es",
+      "tier": 2,
+      "no": 3,
+      "task": "Me llamo … / Tengo … años. 로 자기소개 3문장 말하기",
+      "hint": "이름과 나이를 넣어 실제로 말해 보게 해요"
+    },
+    {
+      "lang": "es",
+      "tier": 3,
+      "no": 1,
+      "task": "짧은 이야기 한 편을 읽고 아는 낱말에 동그라미 치기",
+      "hint": "동그라미가 늘어나는 걸 눈으로 확인해요"
+    },
+    {
+      "lang": "es",
+      "tier": 3,
+      "no": 2,
+      "task": "모르는 낱말 3개를 골라 뜻을 찾고 소리 내어 3번 읽기",
+      "hint": "낱말을 문장에 넣어 말해 보면 더 좋아요"
+    },
+    {
+      "lang": "es",
+      "tier": 3,
+      "no": 3,
+      "task": "오늘의 문장으로 선생님께 묻는 상황극 하기",
+      "hint": "질문과 대답을 번갈아 해 보세요"
+    },
+    {
+      "lang": "es",
+      "tier": 4,
+      "no": 1,
+      "task": "100단어 정도의 글을 읽고 한국어로 3문장 요약하기",
+      "hint": "누가·무엇을·왜 로 나눠 요약해요"
+    },
+    {
+      "lang": "es",
+      "tier": 4,
+      "no": 2,
+      "task": "porque · pero · por eso 를 넣어 내 의견 3문장 말하기",
+      "hint": "접속사마다 손가락을 하나씩 접어 가며 말해요"
+    },
+    {
+      "lang": "es",
       "tier": 4,
       "no": 3,
       "task": "새 낱말 5개로 짧은 문장을 만들어 공책에 쓰기",
