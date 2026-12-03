@@ -160,8 +160,8 @@ img { max-width: 100%; display: block; }
   padding: 16px;
   box-shadow: var(--shadow);
 }
-.pick-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
-.pick-head h2 { font-size: 16px; font-weight: 800; }
+.pick-head { display: flex; align-items: center; justify-content: space-between; gap: 6px 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.pick-head h2 { font-size: 16px; font-weight: 800; white-space: nowrap; }
 .pick-head span { font-size: 12px; color: #5c6b8a; font-weight: 700; }
 .pick-grid { display: grid; gap: 10px; }
 @media (min-width: 620px) { .pick-grid { grid-template-columns: 1fr 1fr; } }
