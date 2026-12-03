@@ -397,11 +397,12 @@ img { max-width: 100%; display: block; }
   transition: background 0.15s ease, color 0.15s ease;
 }
 .seg.is-on { background: #fff; color: var(--ink); box-shadow: 0 2px 6px rgba(120, 86, 50, 0.12); }
-.lang-seg { display: grid; grid-template-columns: repeat(5, 1fr); }
+.lang-seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .lang-seg .seg { flex: none; font-size: 13px; padding: 0 4px; }
-/* 책 언어 고르기(자동 + 5개 언어 = 6칸) — 좁은 화면에서는 3칸씩 두 줄 */
-#zhLangSeg { grid-template-columns: repeat(3, 1fr); }
-@media (min-width: 560px) { #zhLangSeg { grid-template-columns: repeat(6, 1fr); } }
+@media (min-width: 560px) { .lang-seg { grid-template-columns: repeat(7, 1fr); } }
+/* 책 언어 고르기(자동 + 7개 언어 = 8칸) — 좁은 화면에서는 4칸씩 두 줄 */
+#zhLangSeg { grid-template-columns: repeat(4, 1fr); }
+@media (min-width: 560px) { #zhLangSeg { grid-template-columns: repeat(8, 1fr); } }
 @media (max-width: 400px) { .lang-seg .seg { font-size: 12px; letter-spacing: -0.02em; } }
 
 .book-info {
@@ -941,11 +942,12 @@ body.has-nl-badge .toast { bottom: calc(var(--tabbar-h) + 92px + env(safe-area-i
 
 /* ---------- 말하기 카드 제목 옆 언어 칩 ---------- */
 .speak-head-line {
-  display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   justify-content: space-between;
 }
 .speak-head-line h2 { font-size: 16.5px; white-space: nowrap; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
-.speak-chips { display: inline-flex; gap: 4px; flex: 0 0 auto; }
+.speak-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; flex: 0 1 auto; }
+@media (min-width: 620px) { .speak-head-line { flex-wrap: nowrap; } .speak-chips { flex: 0 0 auto; flex-wrap: nowrap; } }
 .speak-chip {
   display: inline-flex; align-items: center; gap: 3px;
   min-height: 32px; padding: 4px 7px; border-radius: 999px;
@@ -962,6 +964,8 @@ body.has-nl-badge .toast { bottom: calc(var(--tabbar-h) + 92px + env(safe-area-i
 
 /* ---------- 언어별 말하기 카드 ---------- */
 .today-ko { background: linear-gradient(150deg, #fff9ef 0%, #ffffff 62%); border-color: #f3e6ca; }
+.today-de { background: linear-gradient(150deg, #fff7e0 0%, #ffffff 62%); border-color: #f2e3bb; }
+.today-ru { background: linear-gradient(150deg, #eff3ff 0%, #ffffff 62%); border-color: #dde3ff; }
 .today-en { background: linear-gradient(150deg, #eef5ff 0%, #ffffff 62%); border-color: #d9e7ff; }
 .today-zh { background: linear-gradient(150deg, #fff7f4 0%, #ffffff 62%); border-color: #ffdfd8; }
 .today-fr { background: linear-gradient(150deg, #f6f3ff 0%, #ffffff 62%); border-color: #e3dcff; }
@@ -1105,3 +1109,25 @@ html.static-mode .netlify-only { display: none !important; }
 html:not(.static-mode) .static-only { display: none !important; }
 /* 숨긴 자식이 남긴 빈 여백 정리 */
 html.static-mode .zh-capture { gap: 10px; }
+
+/* 사진 읽기 도우미 (Gemini) — 내 책 읽기 안의 작은 설정 카드 */
+.gemini-card { display: grid; gap: 10px; border: 1px solid #ffe3bd; background: linear-gradient(180deg, #fffdf7, #fff8ec); }
+.gemini-card .card-head h2 { font-size: 17px; }
+.gemini-lead { font-size: 13px; line-height: 1.6; color: #6b5847; }
+.gemini-lead b { color: var(--accent-ink); }
+.gemini-grid { display: grid; gap: 8px; }
+.gemini-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.gemini-actions .primary-btn { min-height: 40px; padding: 0 14px; font-size: 14px; }
+.gemini-actions a.mini-btn { text-decoration: none; }
+#geminiKey, #geminiModel { font-size: 14px; }
+#geminiState.is-on { background: #e8f8ef; color: #157a5f; }
+@media (min-width: 700px) {
+  .gemini-grid { grid-template-columns: 1.4fr 1fr; align-items: end; }
+}
+.log-io { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.log-io .mini-btn { flex: 1 1 auto; justify-content: center; }
+
+/* 라이브러리 언어 칩 8개(전체+7) — 좁은 화면에서는 두 줄로 접어 잘린 칩이 보이지 않게 */
+@media (max-width: 560px) {
+  #langFilter { flex-wrap: wrap; overflow: visible; row-gap: 8px; }
+}

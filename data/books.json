@@ -4,8 +4,8 @@
     "source": "노션 ‘중국어 책 DB’ 하위 페이지(앱 📖 내 책 읽기)",
     "parentId": "426b91ef-12f0-80f5-8b3c-f2fe3aa31ce8",
     "generated": "2026-12-04",
-    "count": 6,
-    "note": "GitHub Pages(정적) 판이 서버 없이도 이미 등록된 책을 바로 열 수 있게 미리 담아 둔 파일입니다. 새 책·고친 책은 Netlify 판에서 노션에 저장되고, 이 파일은 node tools/build-books-json.js 로 다시 만듭니다. 노션에 없는 샘플 책(스페인어 《La estrella que no quería dormir》)은 tools/sample-books/*.json 에서 함께 담습니다 — sentKo 에 문장별 한국어 뜻이 있어 정적 판에서도 해석이 보입니다."
+    "count": 8,
+    "note": "GitHub Pages(정적) 판이 서버 없이도 이미 등록된 책을 바로 열 수 있게 미리 담아 둔 파일입니다. 새 책·고친 책은 Netlify 판에서 노션에 저장되고, 이 파일은 node tools/build-books-json.js 로 다시 만듭니다."
   },
   "books": [
     {
@@ -44,6 +44,31 @@
       "updatedAt": "2026-11-28T18:22:00.000Z"
     },
     {
+      "id": "sample-de-0001",
+      "title": "Der kleine Stern, der nicht schlafen wollte",
+      "lang": "de",
+      "text": "Der kleine Stern heißt Luna.\nLuna wohnt hoch am Himmel.\nAm Abend ist der Himmel dunkel.\nLuna leuchtet hell.\nDie anderen Sterne schlafen schon.\nLuna möchte noch spielen.\nSie sieht die Kinder auf der Erde.\nAlle Kinder schlafen.\nAuf dem Dach sitzt eine Katze.\nDie Katze schaut zum Mond.\nLuna fragt die Katze, ob sie spielen will.\nDie Katze bewegt den Schwanz.\nMorgen ist wieder Nacht.\nLuna schließt langsam die Augen.\nDer Himmel ist voller Sterne.\nGute Nacht, Luna!",
+      "updatedAt": "2026-12-04T00:00:00.000Z",
+      "sentKo": {
+        "Der kleine Stern heißt Luna.": "작은 별의 이름은 루나예요.",
+        "Luna wohnt hoch am Himmel.": "루나는 하늘 높이 살아요.",
+        "Am Abend ist der Himmel dunkel.": "저녁이 되면 하늘이 어두워져요.",
+        "Luna leuchtet hell.": "루나는 밝게 빛나요.",
+        "Die anderen Sterne schlafen schon.": "다른 별들은 벌써 자고 있어요.",
+        "Luna möchte noch spielen.": "루나는 조금 더 놀고 싶어요.",
+        "Sie sieht die Kinder auf der Erde.": "루나는 땅 위의 아이들을 내려다봐요.",
+        "Alle Kinder schlafen.": "아이들은 모두 자고 있어요.",
+        "Auf dem Dach sitzt eine Katze.": "지붕 위에 고양이가 앉아 있어요.",
+        "Die Katze schaut zum Mond.": "고양이는 달을 보고 있어요.",
+        "Luna fragt die Katze, ob sie spielen will.": "루나가 고양이에게 같이 놀자고 물었어요.",
+        "Die Katze bewegt den Schwanz.": "고양이가 꼬리를 흔들었어요.",
+        "Morgen ist wieder Nacht.": "내일도 다시 밤이 와요.",
+        "Luna schließt langsam die Augen.": "루나는 천천히 눈을 감았어요.",
+        "Der Himmel ist voller Sterne.": "하늘은 별들로 가득해요.",
+        "Gute Nacht, Luna!": "잘 자, 루나!"
+      }
+    },
+    {
       "id": "sample-es-0001",
       "title": "La estrella que no quería dormir",
       "lang": "es",
@@ -66,6 +91,32 @@
         "Mañana hay otra noche.": "내일도 또 밤이 온단다.",
         "Lúa cerró los ojos despacio.": "루아는 천천히 눈을 감았어요.",
         "El cielo se llenó de estrellas.": "하늘은 별들로 가득 찼어요."
+      }
+    },
+    {
+      "id": "sample-ru-0001",
+      "title": "Звёздочка, которая не хотела спать",
+      "lang": "ru",
+      "text": "Жила-была маленькая звёздочка.\nЕё звали Мила.\nМила жила высоко в небе.\nВечером небо стало тёмным.\nМила светила ярко.\nДругие звёзды уже спали.\nМиле хотелось ещё играть.\nОна смотрела на детей внизу.\nВсе дети спали.\nНа крыше сидел кот.\nКот смотрел на луну.\nМила спросила кота, хочет ли он играть.\nКот помахал хвостом.\nЗавтра будет новая ночь.\nМила медленно закрыла глаза.\nНебо наполнилось звёздами.\nСпокойной ночи, Мила!",
+      "updatedAt": "2026-12-04T00:00:00.000Z",
+      "sentKo": {
+        "Жила-была маленькая звёздочка.": "작은 별 하나가 살았어요.",
+        "Её звали Мила.": "별의 이름은 밀라였어요.",
+        "Мила жила высоко в небе.": "밀라는 하늘 높이 살았어요.",
+        "Вечером небо стало тёмным.": "저녁이 되자 하늘이 어두워졌어요.",
+        "Мила светила ярко.": "밀라는 밝게 빛났어요.",
+        "Другие звёзды уже спали.": "다른 별들은 벌써 자고 있었어요.",
+        "Миле хотелось ещё играть.": "밀라는 조금 더 놀고 싶었어요.",
+        "Она смотрела на детей внизу.": "밀라는 아래에 있는 아이들을 내려다봤어요.",
+        "Все дети спали.": "아이들은 모두 자고 있었어요.",
+        "На крыше сидел кот.": "지붕 위에 고양이가 앉아 있었어요.",
+        "Кот смотрел на луну.": "고양이는 달을 보고 있었어요.",
+        "Мила спросила кота, хочет ли он играть.": "밀라가 고양이에게 같이 놀고 싶은지 물었어요.",
+        "Кот помахал хвостом.": "고양이가 꼬리를 흔들었어요.",
+        "Завтра будет новая ночь.": "내일도 새로운 밤이 와요.",
+        "Мила медленно закрыла глаза.": "밀라는 천천히 눈을 감았어요.",
+        "Небо наполнилось звёздами.": "하늘은 별들로 가득 찼어요.",
+        "Спокойной ночи, Мила!": "잘 자, 밀라!"
       }
     }
   ]

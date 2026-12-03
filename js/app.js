@@ -20,22 +20,24 @@
     profile: 'eunseo.profile.v1',
     speaking: 'eunseo.speaking.v1'   // 말하기 카드에서 켜 둔 언어(한·영·중·프·스)
   };
-  var SPEAK_LANGS = ['ko', 'en', 'zh', 'fr', 'es'];
-  var SPEAK_SHORT = { ko: '한', en: '영', zh: '중', fr: '프', es: '스' };
-  var SPEAK_VOICE = { ko: 'ko-KR', en: 'en-US', zh: 'zh-CN', fr: 'fr-FR', es: 'es-ES' };
+  var SPEAK_LANGS = ['ko', 'en', 'zh', 'fr', 'es', 'de', 'ru'];
+  var SPEAK_SHORT = { ko: '한', en: '영', zh: '중', fr: '프', es: '스', de: '독', ru: '러' };
+  var SPEAK_VOICE = { ko: 'ko-KR', en: 'en-US', zh: 'zh-CN', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', ru: 'ru-RU' };
   var SPEAK_PER_CARD = 3;
   var ACTIVITIES = ['스스로 읽기', '집중듣기', '흘려듣기', '영상'];
   var WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
-  var FOCUS_BY_DAY = ['en', 'en', 'en', 'ko', 'zh', 'fr', 'es']; // 일~토
+  var FOCUS_BY_DAY = ['en', 'de', 'en', 'ko', 'zh', 'fr', 'ru']; // 일~토
   var FOCUS_NOTE = {
     en: '오늘은 영어 챕터북 읽는 날',
     ko: '오늘은 한글 동화 읽는 날',
     zh: '오늘은 학교 중국어 문장 날',
     fr: '오늘은 프랑스어 발음 놀이 날',
-    es: '오늘은 스페인어 인사 놀이 날'
+    es: '오늘은 스페인어 인사 놀이 날',
+    de: '오늘은 독일어 알파벳 놀이 날',
+    ru: '오늘은 러시아어 키릴 문자 놀이 날'
   };
 
-  var DEFAULT_PROFILE = { name: '은서', levels: { en: 3, ko: 3, zh: 1, fr: 1, es: 1 } };
+  var DEFAULT_PROFILE = { name: '은서', levels: { en: 3, ko: 3, zh: 1, fr: 1, es: 1, de: 1, ru: 1 } };
 
   var state = {
     data: null,
@@ -52,9 +54,9 @@
     lastGuess: '',
     saving: false,
     dataSource: '',
-    speakOffset: { ko: 0, en: 0, zh: 0, fr: 0, es: 0 },
-    speakOn: { ko: true, en: true, zh: true, fr: true, es: true },
-    profile: { name: '은서', levels: { en: 3, ko: 3, zh: 1, fr: 1, es: 1 } },
+    speakOffset: { ko: 0, en: 0, zh: 0, fr: 0, es: 0, de: 0, ru: 0 },
+    speakOn: { ko: true, en: true, zh: true, fr: true, es: true, de: true, ru: true },
+    profile: { name: '은서', levels: { en: 3, ko: 3, zh: 1, fr: 1, es: 1, de: 1, ru: 1 } },
     levelOnly: false,
     kidDraft: null,
     kidMode: {}
@@ -198,7 +200,9 @@
         ko: Number(base.levels.ko) || 3,
         zh: Number(base.levels.zh) || 1,
         fr: Number(base.levels.fr) || 1,
-        es: Number(base.levels.es) || 1
+        es: Number(base.levels.es) || 1,
+        de: Number(base.levels.de) || 1,
+        ru: Number(base.levels.ru) || 1
       }
     };
   }
@@ -208,7 +212,7 @@
     if (!raw || typeof raw !== 'object') return base;
     var name = String(raw.name || '').trim().slice(0, 12);
     var out = { name: name || base.name, levels: {} };
-    ['en', 'ko', 'zh', 'fr', 'es'].forEach(function (code) {
+    ['en', 'ko', 'zh', 'fr', 'es', 'de', 'ru'].forEach(function (code) {
       var v = Number(raw.levels && raw.levels[code]);
       out.levels[code] = v >= 1 && v <= 4 ? v : base.levels[code];
     });
@@ -279,7 +283,7 @@
       document.title = name + '의 다국어 놀이터 🍬';
       var desc = document.querySelector ? document.querySelector('meta[name="description"]') : null;
       if (desc && desc.setAttribute) {
-        desc.setAttribute('content', name + '의 5개국어(영어·한글·중국어·프랑스어·스페인어) 독서·영상 놀이터');
+        desc.setAttribute('content', name + '의 7개국어(영어·한글·중국어·프랑스어·스페인어·독일어·러시아어) 독서·영상 놀이터');
       }
     }
   }
@@ -748,7 +752,7 @@
       .map(speakCardHtml)
       .join('');
     if (!html) {
-      box.innerHTML = '<div class="empty">말하기 카드를 모두 껐어요. 제목 옆 <b>한·영·중·프·스</b> 칩을 눌러 다시 켜 보세요.</div>';
+      box.innerHTML = '<div class="empty">말하기 카드를 모두 껐어요. 제목 옆 <b>한·영·중·프·스·독·러</b> 칩을 눌러 다시 켜 보세요.</div>';
       return;
     }
     box.innerHTML = html;
@@ -1344,6 +1348,16 @@
 
     var refresh = $('#btnRefresh');
     if (refresh) refresh.addEventListener('click', function () { loadRecords(true); });
+
+    var logExport = $('#logExport');
+    if (logExport) logExport.addEventListener('click', exportRecords);
+    var logImport = $('#logImport');
+    if (logImport) {
+      logImport.addEventListener('change', function () {
+        importRecords(logImport.files && logImport.files[0]);
+        logImport.value = '';
+      });
+    }
   }
 
   function setLevel(guess) {
@@ -1638,6 +1652,8 @@
     if (lang === 'zh') return { label: 'YCT 이전 · 입문 (듣기→병음)', source: 'default' };
     if (lang === 'fr') return { label: 'Pre-A1 · 파닉스 입문 (GS~CP)', source: 'default' };
     if (lang === 'es') return { label: 'Pre-A1 · 인사·모음 입문', source: 'default' };
+    if (lang === 'de') return { label: 'Pre-A1 · 알파벳·인사 입문', source: 'default' };
+    if (lang === 'ru') return { label: 'Pre-A1 · 키릴 문자·인사 입문', source: 'default' };
     if (pages && pages <= 40) return { label: '그림책 추정 · ' + pages + '쪽 · 아주 쉬움', source: 'pages' };
     if (pages && pages <= 100) return { label: '동화 추정 · ' + pages + '쪽 · 쉬움', source: 'pages' };
     if (pages) return { label: '중학년 추정 · ' + pages + '쪽 · 중간', source: 'pages' };
@@ -1806,6 +1822,120 @@
     var dateEl = $('#fDate');
     if (dateEl) dateEl.value = state.today;
     state.lastGuess = '';
+  }
+
+  /* ------------------------------------------- 독서 기록 파일 내보내기·가져오기 */
+  /** 같은 기록인지 보는 열쇠 — 날짜·제목·언어·ISBN 이 모두 같으면 같은 기록 */
+  function recordKey(r) {
+    return [r && r.date, r && r.title, r && r.language, r && r.isbn].join('|');
+  }
+
+  /** 화면에 있는 기록 전체를 JSON 파일로 내보낸다(이 기기 + 노션에서 받아 온 기록). */
+  function exportRecords() {
+    var list = (state.records || []).filter(function (r) { return r && r.title; });
+    if (!list.length) { toast('내보낼 기록이 없어요', true); return; }
+    var rows = list.map(function (r) {
+      return {
+        title: r.title,
+        language: r.language || '',
+        type: r.type || '',
+        date: r.date || '',
+        level: r.level || '',
+        activity: r.activity || '',
+        review: r.review || '',
+        isbn: r.isbn || '',
+        createdTime: r.createdTime || '',
+        source: r.source || 'local'
+      };
+    });
+    var payload = {
+      app: 'eunseo-reading-log',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      count: rows.length,
+      records: rows
+    };
+    try {
+      var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'eunseo-reading-log-' + state.today + '.json';
+      document.body.appendChild(a);
+      a.click();
+      window.setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+      var note = $('#logIoNote');
+      if (note) { note.textContent = '기록 ' + rows.length + '개를 파일로 내보냈어요. 다른 기기·브라우저에서 가져오면 그대로 되살아나요.'; note.className = 'form-note is-ok'; }
+      toast('기록 ' + rows.length + '개를 파일로 내보냈어요');
+    } catch (err) {
+      toast('파일을 만들지 못했어요', true);
+    }
+  }
+
+  /** 내보낸 JSON 파일을 읽어 지금 기록에 합친다(같은 기록은 한 번만). */
+  function importRecords(file) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var list;
+      try {
+        var json = JSON.parse(String(reader.result || '{}'));
+        list = Array.isArray(json) ? json : json.records;
+      } catch (err) {
+        toast('파일을 읽지 못했어요. 내보낸 JSON 파일인지 확인해 주세요.', true);
+        return;
+      }
+      if (!Array.isArray(list)) {
+        toast('이 파일에는 독서 기록이 없어요.', true);
+        return;
+      }
+      var known = {};
+      var merged = [];
+      (state.records || []).forEach(function (r) { if (r && r.title) { known[recordKey(r)] = true; merged.push(r); } });
+      var local = readLS(LS.logs, []) || [];
+      var localKeys = {};
+      local.forEach(function (r) { if (r && r.title) localKeys[recordKey(r)] = true; });
+      var added = 0;
+      var skipped = 0;
+      list.forEach(function (raw) {
+        if (!raw || !raw.title) { skipped += 1; return; }
+        var rec = {
+          id: raw.id || ('local-import-' + Date.now() + '-' + added),
+          title: String(raw.title).slice(0, 200),
+          language: String(raw.language || ''),
+          type: String(raw.type || ''),
+          date: String(raw.date || state.today),
+          level: String(raw.level || ''),
+          activity: String(raw.activity || ''),
+          review: String(raw.review || ''),
+          isbn: String(raw.isbn || ''),
+          source: 'local',
+          imported: true,
+          createdTime: raw.createdTime || new Date().toISOString()
+        };
+        var key = recordKey(rec);
+        if (known[key]) { skipped += 1; return; }
+        known[key] = true;
+        merged.unshift(rec);
+        if (!localKeys[key]) { localKeys[key] = true; local.push(rec); }
+        added += 1;
+      });
+      if (added) {
+        writeLS(LS.logs, local.slice(0, 500));
+        state.records = merged;
+        renderRecords();
+        renderStats();
+      }
+      var note = $('#logIoNote');
+      if (note) {
+        note.textContent = added
+          ? '기록 ' + added + '개를 가져왔어요' + (skipped ? ' (이미 있던 ' + skipped + '개는 건너뜀)' : '') + '. 이 기기에 저장했어요.'
+          : '새로 가져올 기록이 없어요' + (skipped ? ' (이미 있는 기록 ' + skipped + '개)' : '') + '.';
+        note.className = 'form-note ' + (added ? 'is-ok' : '');
+      }
+      toast(added ? '기록 ' + added + '개를 가져왔어요' : '새로 가져올 기록이 없어요', !added);
+    };
+    reader.onerror = function () { toast('파일을 읽지 못했어요', true); };
+    reader.readAsText(file);
   }
 
   /* ------------------------------------------------------------ records */
@@ -2335,7 +2465,9 @@
     renderGuide: renderGuide,
     renderLibrary: renderLibrary,
     profileSummary: profileSummary,
-    defaultProfile: defaultProfile
+    defaultProfile: defaultProfile,
+    exportRecords: exportRecords,
+    importRecords: importRecords
   };
   // 중국어 읽기 탭이 공유 링크로 열릴 때 탭을 바꿀 수 있게
   window.__eunseoSwitchTab = switchTab;

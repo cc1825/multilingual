@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="다국어 놀이터" />
-<meta name="description" content="은서의 5개국어(영어·한글·중국어·프랑스어·스페인어) 독서·영상 놀이터" />
+<meta name="description" content="은서의 7개국어(한글·영어·중국어·프랑스어·스페인어·독일어·러시아어) 독서·영상 놀이터" />
 <title>은서의 다국어 놀이터 🍬</title>
 <!--
   정적 호스팅(GitHub Pages) 모드 — Netlify 함수를 쓸 수 없는 주소인지 가장 먼저 판별한다.
@@ -86,7 +86,7 @@
           <h2>🗣️ 매일 5분 — 말하기 카드</h2>
           <div class="speak-chips" id="speakChips" role="group" aria-label="말하기 카드 언어 켜고 끄기"></div>
         </div>
-        <p>학교에서 쓰는 말을 5개 언어로 — 아이의 단계에 맞춰 날마다 바꿔요</p>
+        <p>학교에서 쓰는 말을 7개 언어로 — 아이의 단계에 맞춰 날마다 바꿔요</p>
       </div>
       <div id="guideToday" class="today-slot"></div>
       <div class="section-head">
@@ -128,18 +128,43 @@
       <article class="card zh-intro">
         <div class="card-head">
           <h2>📖 내 책 읽기</h2>
-          <span class="badge-soft">한글 · 영어 · 중국어 · 프랑스어 · 스페인어</span>
+          <span class="badge-soft">7개 언어 — 한·영·중·프·스·독·러</span>
         </div>
         <p class="zh-intro-text">
-          <span class="netlify-only">책 페이지를 <b>사진으로 찍거나 글을 붙여 넣으면</b> 어떤 언어인지 스스로 알아내요.</span>
-          <span class="static-only">책 글을 <b>붙여 넣으면</b> 어떤 언어인지 스스로 알아내요. 사진으로 읽기는 Netlify 버전에서 써요.</span>
+          <span>책 페이지를 <b>사진으로 찍거나 글을 붙여 넣으면</b> 어떤 언어인지 스스로 알아내요.</span>
           중국어는 한자 위에 병음과 낱말 뜻이, 한글은 어려운 낱말 풀이가 함께 나오고,
           문장마다 🔊로 읽어 줘요.
-          <span class="netlify-only">영어·프랑스어·스페인어는 문장별 한국어 뜻과 주요 단어 뜻도 함께 나와요.</span>
+          영어·중국어·프랑스어·스페인어·독일어·러시아어는 문장별 한국어 뜻과 주요 단어 뜻도 함께 나와요.
         </p>
         <button type="button" id="zhNewBook" class="primary-btn">＋ 새 책 만들기</button>
-        <p class="form-note" id="zhIntroNote"><span class="netlify-only">찍은 글자는 등록 전에 직접 고칠 수 있고, 언어는 언제든 바꿀 수 있어요.</span><span class="static-only">붙여 넣은 글은 등록 전에 직접 고칠 수 있고, 언어는 언제든 바꿀 수 있어요.</span></p>
+        <p class="form-note" id="zhIntroNote">읽어 온 글자는 등록 전에 직접 고칠 수 있고, 언어는 언제든 바꿀 수 있어요.</p>
       </article>
+
+      <!-- 사진 읽기 도우미 — Gemini API 키(이 기기에만 저장) -->
+      <section class="card gemini-card" id="geminiCard">
+        <div class="card-head">
+          <h2>🔑 사진 읽기 도우미 (Gemini)</h2>
+          <span class="badge-soft" id="geminiState">키 없음</span>
+        </div>
+        <p class="gemini-lead">Google AI Studio에서 만든 <b>무료 API 키</b>를 넣으면 사진에서 글자를 읽는 것뿐 아니라 <b>문장별 한국어 뜻</b>까지 한 번에 받아 와요. 키는 이 기기(localStorage)에만 저장되고 어디로도 보내지 않아요.</p>
+        <div class="gemini-grid">
+          <label class="field" for="geminiKey">
+            <span class="field-label">API 키 <span class="field-note" id="geminiKeyNote"></span></span>
+            <input id="geminiKey" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…" />
+          </label>
+          <label class="field" for="geminiModel">
+            <span class="field-label">모델 <span class="field-note">무료 모델 기본값</span></span>
+            <input id="geminiModel" type="text" autocomplete="off" spellcheck="false" placeholder="gemini-3.5-flash-lite" />
+          </label>
+        </div>
+        <div class="gemini-actions">
+          <button type="button" class="primary-btn" id="geminiSave">키 저장</button>
+          <button type="button" class="mini-btn" id="geminiTest">연결 테스트</button>
+          <button type="button" class="mini-btn" id="geminiClear">키 지우기</button>
+          <a class="mini-btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">키 만들기</a>
+        </div>
+        <p class="form-note" id="geminiNote" role="status" aria-live="polite">키를 넣지 않아도 사진 읽기와 문장 뜻은 브라우저에서 돌아가요. 키가 있으면 더 정확하고 빨라요.</p>
+      </section>
 
       <section class="card" id="zhLibraryCard">
         <div class="card-head">
@@ -148,7 +173,7 @@
         </div>
         <div id="zhBooks" class="zh-book-list"></div>
         <p class="form-note zh-sync-note" id="zhSyncNote" role="status" aria-live="polite" hidden></p>
-        <p class="form-note static-only">GitHub Pages 판 — 책은 이 기기에 저장되고, 아이폰·갤럭시 탭 공유와 사진 읽기는 Netlify 버전에서 써요.</p>
+        <p class="form-note static-only">GitHub Pages 판 — 책은 이 기기에 저장돼요. 노션 책 목록·기록 공유는 Netlify 판에서 써요.</p>
         <div class="zh-io">
           <button type="button" class="mini-btn" id="zhExport">파일로 내보내기</button>
           <label class="mini-btn file-btn">파일에서 가져오기
@@ -171,19 +196,19 @@
           <span class="field-label">책 언어 <span class="field-note">사진을 읽거나 글을 붙이면 스스로 알아내요</span></span>
           <div class="segmented lang-seg" id="zhLangSeg" role="radiogroup" aria-label="책 언어"></div>
         </div>
-        <!-- 사진 읽기(OCR)는 서버 없이도 브라우저에서 돌지만, 정적 배포본에서는 화면을 깔끔히 숨긴다(직접 입력은 유지) -->
+        <!-- 사진 읽기(OCR) — Gemini 키가 있으면 Gemini Vision, 없으면 브라우저 Tesseract. 정적 판에서도 그대로 쓴다 -->
         <div class="zh-capture">
-          <button type="button" id="zhCamera" class="btn-camera netlify-only">📷<span>사진 찍기</span></button>
-          <label class="mini-btn file-btn netlify-only" title="사진 여러 장을 한 번에 고를 수 있어요">🖼 앨범에서 고르기
+          <button type="button" id="zhCamera" class="btn-camera">📷<span>사진 찍기</span></button>
+          <label class="mini-btn file-btn" title="사진 여러 장을 한 번에 고를 수 있어요">🖼 앨범에서 고르기
             <input type="file" id="zhAlbum" accept="image/*" multiple hidden />
           </label>
           <button type="button" id="zhManual" class="mini-btn">✏️ 직접 입력</button>
           <input type="file" id="zhCameraInput" accept="image/*" capture="environment" hidden />
         </div>
         <div id="zhOcrStatus" class="zh-ocr-status" role="status" aria-live="polite" hidden></div>
-        <p class="form-note netlify-only">앨범에서는 사진을 <b>여러 장 한 번에</b> 골라도 돼요 — 고른 순서대로 한 장씩 읽어서 본문에 이어 붙여요.</p>
-        <p class="form-note netlify-only">처음 한 번은 글자 읽기 엔진(언어별 2~20MB)을 내려받아요. 와이파이에서 한 번만 받으면 다음부터는 바로 읽어요.</p>
-        <p class="form-note static-only">책 글을 붙여 넣고 <b>이 책 등록하기</b>를 누르면 이 기기에 저장되고, 문장마다 뜻·낱말 풀이·🔊 읽기가 나와요.</p>
+        <p class="form-note">앨범에서는 사진을 <b>여러 장 한 번에</b> 골라도 돼요 — 고른 순서대로 한 장씩 읽어서 본문에 이어 붙이고, Gemini 키가 있으면 <b>바로 읽기 화면</b>으로 열어 줘요.</p>
+        <p class="form-note" id="zhEngineNote">키 없이도 브라우저 글자 읽기(Tesseract)로 돼요 — 처음 한 번만 언어 데이터(2~20MB)를 내려받아요. 더 정확한 인식과 문장별 한국어 해석은 위에 Gemini 키를 넣어 주세요.</p>
+        <p class="form-note">책 글을 붙여 넣고 <b>이 책 등록하기</b>를 누르면 이 기기에 저장되고, 문장마다 뜻·낱말 풀이·🔊 읽기가 나와요.</p>
         <img id="zhPreview" class="zh-preview" alt="찍은 책 페이지" hidden />
         <label class="field" for="zhText">
           <span class="field-label">책 본문 <span class="field-note">읽어 온 글자를 고쳐도 돼요</span> <span class="zh-lang-hint" id="zhTextLang" hidden></span></span>
@@ -307,6 +332,13 @@
         </div>
         <p class="sync-note" id="syncNote">기록을 불러오는 중…</p>
         <ul id="recentList" class="records"></ul>
+        <div class="zh-io log-io">
+          <button type="button" class="mini-btn" id="logExport">기록 파일로 내보내기</button>
+          <label class="mini-btn file-btn">기록 파일에서 가져오기
+            <input type="file" id="logImport" accept="application/json,.json" hidden />
+          </label>
+        </div>
+        <p class="form-note" id="logIoNote">기록을 JSON 파일로 내보내 두면 기기를 바꾸거나 브라우저를 지워도 다시 가져와 되살릴 수 있어요. 가져온 기록은 지금 기록에 합쳐져요.</p>
       </section>
     </section>
   </main>
