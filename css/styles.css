@@ -378,12 +378,24 @@ img { max-width: 100%; display: block; }
 .field-label em { color: #e14b4b; font-style: normal; }
 .field-note { font-weight: 600; color: var(--muted); font-size: 11.5px; }
 .field input, .field textarea {
-  width: 100%; min-height: 48px; border-radius: 13px; border: 1.5px solid var(--line);
+  width: 100%; max-width: 100%; min-width: 0; min-height: 48px; border-radius: 13px; border: 1.5px solid var(--line);
   background: #fdfaf7; padding: 12px 13px; font-size: 15px;
 }
 .field textarea { min-height: 88px; resize: vertical; line-height: 1.55; }
 .field input:focus, .field textarea:focus { outline: 2px solid #ffd0ab; outline-offset: 1px; background: #fff; }
-.field input[type="date"] { min-height: 46px; }
+/* 아이폰 사파리(iOS WebKit)의 날짜 칸 — 네이티브 날짜 위젯이 카드 폭보다 넓게 그려져
+   오른쪽 테두리 밖으로 삐져나오던 문제를 막는다(폭 고정 + appearance 없애기). */
+.field input[type="date"],
+.card input[type="date"],
+input[type="date"] {
+  width: 100%; max-width: 100%; min-width: 0;
+  box-sizing: border-box; display: block;
+  -webkit-appearance: none; appearance: none;
+  height: 48px; min-height: 46px; padding: 12px 13px;
+  text-align: left;
+}
+input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.55; margin-left: auto; }
 .row { display: flex; gap: 8px; align-items: stretch; }
 .row > input { flex: 1 1 auto; min-width: 0; }
 .counter { font-size: 11.5px; color: var(--muted); text-align: right; margin-top: -2px; }
@@ -400,9 +412,10 @@ img { max-width: 100%; display: block; }
 .lang-seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .lang-seg .seg { flex: none; font-size: 13px; padding: 0 4px; }
 @media (min-width: 560px) { .lang-seg { grid-template-columns: repeat(7, 1fr); } }
-/* 책 언어 고르기(자동 + 7개 언어 = 8칸) — 좁은 화면에서는 4칸씩 두 줄 */
+/* 책 언어 고르기(자동 + 7개 언어 = 8칸) — 좁은 화면에서는 4칸씩 두 줄,
+   800px 부터 8칸 한 줄 (그 전에 8칸으로 두면 '프랑스어' 같은 이름이 두 줄로 접힌다) */
 #zhLangSeg { grid-template-columns: repeat(4, 1fr); }
-@media (min-width: 560px) { #zhLangSeg { grid-template-columns: repeat(8, 1fr); } }
+@media (min-width: 800px) { #zhLangSeg { grid-template-columns: repeat(8, 1fr); } }
 @media (max-width: 400px) { .lang-seg .seg { font-size: 12px; letter-spacing: -0.02em; } }
 
 .book-info {
@@ -719,9 +732,18 @@ img { max-width: 100%; display: block; }
 .zh-book-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .zh-io { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 
-.zh-capture { display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; }
-.zh-capture .btn-camera { width: auto; min-width: 66px; padding: 0 10px; }
-.zh-capture .mini-btn { min-height: 48px; }
+/* 사진 읽기 버튼 줄 — 책 언어 상자와 사이를 띄우고, 세 버튼을 한 줄 높이로 맞춘다 */
+.zh-capture {
+  display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch;
+  margin: 14px 0 8px;
+}
+.zh-capture .btn-camera {
+  flex-direction: row; gap: 6px; width: auto; min-width: 0;
+  min-height: 48px; padding: 0 14px;
+  font-size: 15px; white-space: nowrap;
+}
+.zh-capture .btn-camera span { font-size: 13.5px; margin-top: 0; }
+.zh-capture .mini-btn { min-height: 48px; padding: 0 14px; font-size: 13.5px; justify-content: center; }
 .zh-capture .is-busy,
 .zh-capture :disabled { opacity: 0.55; }
 .zh-ocr-status {
@@ -814,7 +836,7 @@ img { max-width: 100%; display: block; }
 .zh-word-detail .say-btn { margin-top: 0; }
 
 @media (min-width: 768px) {
-  .zh-capture .btn-camera { min-width: 84px; }
+  .zh-capture .btn-camera { padding: 0 16px; }
   .zh-line ruby .hz, .zh-ch .hz { font-size: 32px; }
   .zh-tail { font-size: 32px; }
   .zh-line rt { font-size: 14px; min-height: 18px; }
@@ -1108,7 +1130,33 @@ body.has-nl-badge .toast { bottom: calc(var(--tabbar-h) + 92px + env(safe-area-i
 html.static-mode .netlify-only { display: none !important; }
 html:not(.static-mode) .static-only { display: none !important; }
 /* 숨긴 자식이 남긴 빈 여백 정리 */
-html.static-mode .zh-capture { gap: 10px; }
+
+/* Google 로그인 + 드라이브 자동 저장 */
+.card-head-side { display: flex; align-items: center; gap: 6px; flex: none; }
+.drive-mini { border: 0; cursor: pointer; }
+.drive-mini[hidden] { display: none !important; }
+.drive-actions [hidden] { display: none !important; }
+
+.drive-card {
+  display: grid; gap: 10px;
+  border: 1px solid #dbe6ff;
+  background: linear-gradient(180deg, #fbfdff, #f3f8ff);
+}
+.drive-card .card-head h2 { font-size: 17px; }
+.drive-lead { font-size: 13px; line-height: 1.6; color: #5a6272; }
+.drive-lead b { color: #2f6fed; }
+.drive-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.drive-actions[hidden] { display: none !important; }
+.drive-actions .primary-btn { width: auto; min-height: 44px; padding: 0 16px; font-size: 14.5px; margin-top: 0; }
+.drive-actions .mini-btn { min-height: 44px; }
+.drive-card .form-note { font-size: 12px; }
+.drive-card #driveNote:empty { display: none; }
+.drive-privacy { color: #86909c; line-height: 1.55; }
+.drive-privacy code { background: #eef2f8; border-radius: 6px; padding: 1px 5px; font-size: 11.5px; }
+.drive-state.is-off { background: #f3f1ee; color: #8b7c70; }
+.drive-state.is-busy { background: #fff3e2; color: #8a5b2e; }
+.drive-state.is-ok { background: #e8f8ef; color: #157a5f; }
+.drive-state.is-error { background: #fff1ef; color: #b3301c; }
 
 /* 사진 읽기 도우미 (Gemini) — 내 책 읽기 안의 작은 설정 카드 */
 .gemini-card { display: grid; gap: 10px; border: 1px solid #ffe3bd; background: linear-gradient(180deg, #fffdf7, #fff8ec); }

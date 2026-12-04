@@ -150,7 +150,7 @@
         <div class="gemini-grid">
           <label class="field" for="geminiKey">
             <span class="field-label">API 키 <span class="field-note" id="geminiKeyNote"></span></span>
-            <input id="geminiKey" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…" />
+            <input id="geminiKey" type="password" autocomplete="off" spellcheck="false" placeholder="AIza… 또는 AQ.…" />
           </label>
           <label class="field" for="geminiModel">
             <span class="field-label">모델 <span class="field-note">무료 모델 기본값</span></span>
@@ -169,7 +169,10 @@
       <section class="card" id="zhLibraryCard">
         <div class="card-head">
           <h2>내 책</h2>
-          <span class="badge-soft" id="zhBookCount">0권</span>
+          <div class="card-head-side">
+            <button type="button" class="badge-soft drive-state drive-mini is-off" id="driveMini" title="Google 드라이브 자동 저장 상태" hidden>☁️ 준비 중</button>
+            <span class="badge-soft" id="zhBookCount">0권</span>
+          </div>
         </div>
         <div id="zhBooks" class="zh-book-list"></div>
         <p class="form-note zh-sync-note" id="zhSyncNote" role="status" aria-live="polite" hidden></p>
@@ -251,6 +254,22 @@
 
     <!-- ④ 독서 기록 -->
     <section class="view" id="view-log" data-view="log" hidden>
+      <!-- Google 로그인 + 드라이브 자동 저장 — 책·독서 기록을 이 계정의 드라이브에 백업한다 -->
+      <section class="card drive-card" id="driveCard">
+        <div class="card-head">
+          <h2>☁️ Google 드라이브 자동 저장</h2>
+          <span class="badge-soft drive-state is-off" id="driveState">준비 중</span>
+        </div>
+        <p class="drive-lead" id="driveLead">Google 로그인 준비 중이에요 — Client ID 를 연결하면 바로 사용할 수 있어요.</p>
+        <div class="drive-actions">
+          <button type="button" class="primary-btn" id="driveLogin" hidden>Google로 로그인</button>
+          <button type="button" class="mini-btn" id="driveSync" hidden>지금 동기화</button>
+          <button type="button" class="mini-btn" id="driveLogout" hidden>로그아웃</button>
+        </div>
+        <p class="form-note" id="driveNote" role="status" aria-live="polite"></p>
+        <p class="form-note drive-privacy">책과 독서 기록만 이 Google 계정 드라이브의 <b>앱 전용 폴더</b>에 <code>eunseo-playground-backup.json</code> 으로 저장해요. 드라이브의 다른 파일은 보지 않아요.</p>
+      </section>
+
       <form id="logForm" class="card form-card" novalidate>
         <div class="card-head">
           <h2>오늘의 기록</h2>
@@ -393,6 +412,7 @@
   <p style="padding:24px;text-align:center">이 앱을 쓰려면 브라우저의 자바스크립트를 켜 주세요.</p>
 </noscript>
 
+<script src="js/drive-sync.js" defer></script>
 <script src="js/tts.js" defer></script>
 <script src="js/zh-reader.js" defer></script>
 <script src="js/app.js" defer></script>

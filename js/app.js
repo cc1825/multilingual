@@ -452,6 +452,9 @@
     loadSpeakPrefs();
 
     loadData();
+
+    // Google 드라이브 병합(gdrive)으로 이 기기 기록이 바뀌면 목록·통계를 다시 그린다
+    document.addEventListener('eunseo:data-merged', function () { loadRecords(); });
   });
 
   function fetchJson(url) {
@@ -1806,6 +1809,8 @@
       return !(r.date === entry.date && r.title === entry.title && r.language === entry.language);
     })).slice(0, 300);
     writeLS(LS.logs, list);
+    // Google 드라이브 자동 저장 — 기록이 바뀌었으니 잠시 뒤 올린다(로그인한 경우에만 동작)
+    if (window.EunseoDrive && typeof window.EunseoDrive.requestSave === 'function') window.EunseoDrive.requestSave();
   }
 
   function resetFormAfterSave() {
@@ -2095,7 +2100,7 @@
     }
     if (state.sync === 'static') {
       el.classList.add('is-warn');
-      el.textContent = 'GitHub Pages 판이라 기록은 이 브라우저에만 저장돼요. 위의 파일로 내보내기로 백업해 두세요. 노션 기록 공유는 Netlify 버전에서 써요.';
+      el.textContent = 'GitHub Pages 판이라 기록은 이 브라우저에 저장돼요. 위쪽 Google 드라이브 자동 저장을 연결하면 다른 기기와도 이어져요. 노션 기록 공유는 Netlify 버전에서 써요.';
       return;
     }
     if (state.sync === 'demo') {

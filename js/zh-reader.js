@@ -1245,13 +1245,26 @@
   function geminiConfig() {
     var cfg = readLS(GEMINI_LS, null) || {};
     return {
-      key: String(cfg.key || ''),
+      key: cleanKey(cfg.key),
       model: String(cfg.model || GEMINI_DEFAULT_MODEL)
     };
   }
   function geminiReady() { return Boolean(geminiConfig().key); }
+  /**
+   * 키 모양 검사 — 2025년부터 Google 이 주는 새 형식(AQ.Ab8RN6…)과 예전 형식(AIza…)을 모두 받는다.
+   * 막는 것은 딱 두 가지: 비어 있는 키, 가운데에 공백이 섞인 키(복사가 잘못된 경우).
+   */
+  function geminiKeyProblem(key) {
+    var k = String(key == null ? '' : key).trim();
+    if (!k) return 'empty';
+    if (/\s/.test(k)) return 'space';
+    if (k.length < 8) return 'short';
+    return '';
+  }
+  /** 이 기기에 저장해 둔 키를 그대로 돌려준다(복사하면서 붙은 앞뒤 공백만 떼어 낸다) */
+  function cleanKey(key) { return String(key == null ? '' : key).trim(); }
   function saveGeminiConfig(key, model) {
-    writeLS(GEMINI_LS, { key: String(key || ''), model: String(model || GEMINI_DEFAULT_MODEL) });
+    writeLS(GEMINI_LS, { key: cleanKey(key), model: String(model || GEMINI_DEFAULT_MODEL) });
   }
 
   /** Gemini 오류를 아이 화면에 보여 줄 짧은 우리말로 */
@@ -1505,7 +1518,7 @@
     var keyInput = $('#geminiKey');
     if (keyInput) {
       keyInput.value = '';
-      keyInput.placeholder = cfg.key ? '바꾸려면 새 키를 붙여 넣어요' : 'AIza…';
+      keyInput.placeholder = cfg.key ? '바꾸려면 새 키를 붙여 넣어요' : 'AIza… 또는 AQ.…';
     }
     var keyNote = $('#geminiKeyNote');
     if (keyNote) keyNote.textContent = cfg.key ? '(저장됨 · 끝 4자리 ' + cfg.key.slice(-4) + ')' : '';
@@ -1533,11 +1546,13 @@
     if (save) save.addEventListener('click', function () {
       var keyInput = $('#geminiKey');
       var modelInput = $('#geminiModel');
-      var typed = keyInput ? String(keyInput.value || '').trim() : '';
+      var typed = keyInput ? cleanKey(keyInput.value) : '';
       var old = geminiConfig();
       var key = typed || old.key;
-      if (!key) { geminiSetNote('API 키를 먼저 붙여 넣어 주세요. AI Studio에서 무료로 만들 수 있어요.', true); return; }
-      if (!/^[A-Za-z0-9_\-]{20,}$/.test(key)) { geminiSetNote('키 모양이 맞지 않아요. AIza… 로 시작하는 키를 붙여 넣어 주세요.', true); return; }
+      var problem = geminiKeyProblem(key);
+      if (problem === 'empty') { geminiSetNote('API 키를 먼저 붙여 넣어 주세요. AI Studio에서 무료로 만들 수 있어요.', true); return; }
+      if (problem === 'space') { geminiSetNote('키 가운데에 공백이 있어요 — 키를 다시 복사해 붙여 넣어 주세요.', true); return; }
+      if (problem === 'short') { geminiSetNote('키가 너무 짧아요 — AIza… 나 AQ.… 로 시작하는 키 전체를 붙여 넣어 주세요.', true); return; }
       var model = modelInput && String(modelInput.value || '').trim() ? String(modelInput.value).trim() : GEMINI_DEFAULT_MODEL;
       saveGeminiConfig(key, model);
       renderGemini();
@@ -1557,7 +1572,7 @@
     if (test) test.addEventListener('click', function () {
       var old = geminiConfig();
       var keyInput = $('#geminiKey');
-      var typed = keyInput ? String(keyInput.value || '').trim() : '';
+      var typed = keyInput ? cleanKey(keyInput.value) : '';
       if (typed) saveGeminiConfig(typed, (($('#geminiModel') || {}).value || old.model));
       test.disabled = true;
       geminiSetNote('연결을 확인하고 있어요…', false);
@@ -1940,6 +1955,8 @@
     // books.json 에서 담은 사본(bundleCopy)은 저장하지 않는다 — 다음에 열 때 책 파일에서 다시 담는다.
     // 이 기기에서 고친 책은 bundleCopy 가 false 라 여기에 남는다.
     writeLS(LS.books, state.books.filter(function (b) { return b && !b.bundleCopy; }));
+    // Google 드라이브 자동 저장 — 책이 바뀌었으니 잠시 뒤 올린다(로그인한 경우에만 동작)
+    if (root.EunseoDrive && typeof root.EunseoDrive.requestSave === 'function') root.EunseoDrive.requestSave();
   }
 
   function newId() { return 'bk-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6); }
@@ -1974,6 +1991,9 @@
       delete map[id];
       writeLS(LS.speed, map);
     }
+    // Google 드라이브 백업에서도 되살아나지 않게 '지움' 표시를 남긴다
+    var drive = root.EunseoDrive;
+    if (drive && typeof drive.noteBookDeleted === 'function') drive.noteBookDeleted(id);
   }
 
   /* ------------------------------------------- 책 파일(books.json, 정적 판) */
@@ -3380,6 +3400,16 @@
         if (!state.sync.at || Date.now() - state.sync.at > 60 * 1000) refreshFromServer();
       });
     }
+    // Google 드라이브에서 책을 받아와 합치면(gdrive) 이 기기 목록을 다시 그린다
+    if (root.document && root.document.addEventListener) {
+      root.document.addEventListener('eunseo:data-merged', function () {
+        loadBooks();
+        state.bundlePromise = null;   // 책 파일(books.json)을 다시 합쳐 목록에 남긴다
+        var done = function () { renderLibrary(); };
+        if (STATIC && !FILE_MODE) loadBundle().then(done, done);
+        else done();
+      });
+    }
     // 공유 링크로 열었으면 바로 그 책을, 아니면 마지막에 보던 책을 연다
     window.setTimeout(function () {
       if (importFromHash()) return;
@@ -3419,6 +3449,7 @@
     ruGloss: ruGloss,
     geminiConfig: geminiConfig,
     geminiReady: geminiReady,
+    geminiKeyProblem: geminiKeyProblem,
     geminiTranslate: geminiTranslate,
     geminiJson: geminiJson,
     normalizeText: normalizeText,
@@ -3451,6 +3482,7 @@
     refreshFromServer: refreshFromServer,
     loadBundle: loadBundle,
     applyBundle: applyBundle,
+    renderLibrary: renderLibrary,
     ensureText: ensureText,
     isServerId: isServerId,
     init: init
