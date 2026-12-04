@@ -1008,13 +1008,26 @@
     return '드라이브와 연결하지 못했어요';
   }
 
+  /** 시트가 사라졌으면(404) 다음에 새로 만들도록 표시 — 한 번만 다시 해 본다 */
+  function recoverSheet(err) {
+    if (!(err && err.code === 'http' && err.status === 404)) return false;
+    state.sheetReady = false;
+    state.sheetId = '';
+    state.folderId = '';
+    persistState();
+    return true;
+  }
+
   /** 지금 이 기기 자료를 드라이브 시트에 쓴다 (없으면 폴더·시트를 만든다) */
   function pushBackup(reason) {
     if (!isSignedIn()) return Promise.resolve(false);
     var payload = buildBackup();
     state.busy = true;
     setPhase('syncing');
-    return writeBackup(payload).then(function () {
+    return writeBackup(payload).catch(function (err) {
+      if (!recoverSheet(err)) throw err;
+      return writeBackup(payload);
+    }).then(function () {
       state.busy = false;
       state.lastSyncAt = Date.now();
       setPhase('synced', reason === 'merge' ? '드라이브와 맞췄어요' : '');
@@ -1031,9 +1044,17 @@
   function pullAndMerge() {
     state.busy = true;
     setPhase('syncing');
-    return ensureSheet().then(function (sheetId) {
-      return readBackup(sheetId);
-    }).then(function (remote) {
+
+    function readOnce() {
+      return ensureSheet().then(function (sheetId) { return readBackup(sheetId); })
+        .catch(function (err) {
+          // 시트가 사라졌으면 새로 만들어 한 번만 더 읽는다
+          if (!recoverSheet(err)) throw err;
+          return ensureSheet().then(function (sheetId) { return readBackup(sheetId); });
+        });
+    }
+
+    return readOnce().then(function (remote) {
       var merged = mergeBackup(
         { books: localBooks(), records: localRecords(), deleted: state.deleted },
         remote
