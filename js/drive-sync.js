@@ -1,21 +1,31 @@
 /**
- * 은서의 다국어 놀이터 — Google 로그인 + Google Drive 자동 저장 (정적 판)
+ * 은서의 다국어 놀이터 — Google 로그인 + Google 시트 자동 저장 (정적 판)
  *
  * 서버가 없는 GitHub Pages 판에서, 엄마(또는 아이)의 Google 계정으로 로그인해
- *  ① 이 기기의 `내 책`과 `독서 기록`을 Google 드라이브 앱 전용 폴더(appDataFolder)에
- *     `eunseo-playground-backup.json` 한 파일로 저장하고,
- *  ② 다른 기기에서 로그인하면 그 파일을 받아 이 기기 자료와 합친 뒤(병합) 다시 올린다.
+ *  ① 이 기기의 `내 책`과 `독서 기록`을 내 Google 드라이브의
+ *     `multilingual-playground-backup` 폴더 안 `multilingual-playground-backup` 구글 시트에
+ *     사람이 바로 읽을 수 있는 표 두 탭(`독서 기록` · `내 책`)으로 저장하고,
+ *  ② 다른 기기에서 로그인하면 그 표를 받아 이 기기 자료와 합친 뒤(병합) 다시 쓴다.
  *
  * 쓰는 구글 기능
  *  · Google Identity Services — https://accounts.google.com/gsi/client (OAuth 토큰만 받는다)
- *  · Google Drive REST API — files.list / files.get?alt=media / upload(drive/v3/files)
- *  · 권한(scope)은 https://www.googleapis.com/auth/drive.appdata 하나뿐 —
- *    이 앱이 만든 숨은 폴더 밖의 드라이브 파일은 보지도 건드리지도 못한다.
+ *  · Google Drive REST API — 폴더·시트 찾기/만들기 (files.list / files.create)
+ *  · Google Sheets API — 탭 만들기, 표 값 읽기/쓰기 (spreadsheets / values)
+ *  · 권한(scope)은 https://www.googleapis.com/auth/drive.file 하나뿐 —
+ *    이 앱이 만든 폴더·시트 밖의 드라이브 파일은 보지도 건드리지도 못한다.
+ *
+ * 시트 모양 (사람이 읽는 표)
+ *  · `독서 기록` : 날짜 | 언어 | 유형 | 제목 | 난이도 | 활동 | 독후감 | ISBN | id | updatedAt
+ *  · `내 책`     : 언어 | 제목 | 문장 수 | 본문 | 등록일 | id | updatedAt | deleted
+ *  · `_sync_meta`: 앱 이름·저장 시각·지운 표시(JSON) — 탭 자체를 숨겨 둔다
+ *  · 각 표의 맨 오른쪽 `_json` 열(여러 열로 나뉨)은 그 행의 원래 자료를 그대로 담는다.
+ *    화면에서는 숨겨 두고, 복원할 때 그대로 되살린다(100% 손실 없는 복원용).
+ *  · 구글 시트 한 셀은 50,000자까지 — 긴 본문은 `_json` 여러 열에 나눠 담는다.
  *
  * 안전 규칙
  *  · Client ID 가 비어 있으면(개발 전) 네트워크 요청을 하나도 하지 않고 '준비 중' 화면만 보여 준다.
  *  · 토큰은 메모리에만 두고 localStorage 에 남기지 않는다.
- *  · 책·기록은 이 기기(localStorage)가 원본이고, 드라이브는 백업·동기화 사본이다.
+ *  · 책·기록은 이 기기(localStorage)가 원본이고, 드라이브 시트는 백업·동기화 사본이다.
  *    그래서 드라이브가 사라져도 기기 자료는 그대로다.
  *
  * 테스트: node tests/gdrive.test.js (같은 함수를 브라우저에서도 그대로 쓴다)
@@ -29,23 +39,46 @@
   var GOOGLE_CLIENT_ID = '';
 
   var LS_CLIENT = 'eunseo.gdrive.client-id.v1';   // 개발·시험용 Client ID (상수보다 우선하지 않는다)
-  var LS_STATE = 'eunseo.gdrive.state.v1';        // { fileId, lastSyncAt, deleted:{} }
+  var LS_STATE = 'eunseo.gdrive.state.v1';        // { sheetId, lastSyncAt, deleted:{} }
   var LS_BOOKS = 'eunseo.books.v2';               // zh-reader.js 의 책 저장 키
   var LS_LOGS = 'eunseo.logs.v1';                 // app.js 의 독서 기록 저장 키
-  var SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
-  var FILE_NAME = 'eunseo-playground-backup.json';
-  var APP_TAG = 'eunseo-playground-backup';
+  var SCOPE = 'https://www.googleapis.com/auth/drive.file';
+  var FOLDER_NAME = 'multilingual-playground-backup';
+  var SHEET_NAME = 'multilingual-playground-backup';
+  var APP_TAG = 'multilingual-playground-backup';
+  var SPREADSHEET_MIME = 'application/vnd.google-apps.spreadsheet';
+  var FOLDER_MIME = 'application/vnd.google-apps.folder';
   var GIS_SRC = 'https://accounts.google.com/gsi/client';
   var DRIVE_FILES = 'https://www.googleapis.com/drive/v3/files';
-  var DRIVE_UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';
+  var SHEET_API = 'https://sheets.googleapis.com/v4/spreadsheets';
+  var SHEET_URL = 'https://docs.google.com/spreadsheets/d/';
   var SAVE_DELAY = 2500;      // 책·기록이 바뀐 뒤 드라이브에 올리기까지 (debounce)
   var MAX_RECORDS = 300;      // app.js saveLocal 과 같은 상한
+  var CELL_LIMIT = 45000;     // 구글 시트 한 셀 50,000자 — 여유를 둔다
+  var JSON_CHUNK = 38000;     // _json 을 여러 열에 나눠 담을 때 한 칸 크기
+  var TAB_RECORDS = '독서 기록';
+  var TAB_BOOKS = '내 책';
+  var TAB_META = '_sync_meta';
+
+  /** 표 머리글 — 사람이 읽는 열 */
+  var RECORD_HEADER = ['날짜', '언어', '유형', '제목', '난이도', '활동', '독후감', 'ISBN', 'id', 'updatedAt', '_json', '_json2', '_json3'];
+  var BOOK_HEADER = ['언어', '제목', '문장 수', '본문', '등록일', 'id', 'updatedAt', 'deleted', '_json', '_json2', '_json3', '_json4'];
+  var META_HEADER = ['항목', '값'];
+
+  var LANG_LABEL = {
+    ko: '한국어', en: '영어', zh: '중국어', fr: '프랑스어',
+    es: '스페인어', de: '독일어', ru: '러시아어'
+  };
+  var LANG_CODE = {};
+  Object.keys(LANG_LABEL).forEach(function (code) { LANG_CODE[LANG_LABEL[code]] = code; });
 
   var state = {
     phase: 'idle',            // idle | connecting | syncing | synced | error
     token: '',
     tokenUntil: 0,
-    fileId: '',
+    folderId: '',             // multilingual-playground-backup 폴더 id (이번 연결 동안만)
+    sheetId: '',              // multilingual-playground-backup 시트 id
+    sheetReady: false,        // 이번 연결에서 폴더·시트·탭까지 확인했는가
     lastSyncAt: 0,
     lastError: '',
     busy: false,
@@ -56,7 +89,8 @@
     inited: false,
     client: null,             // google.accounts.oauth2 토큰 클라이언트
     pending: null,            // 토큰을 기다리는 { resolve, reject, timer }
-    gis: null                 // 구글 스크립트 로딩 Promise
+    gis: null,                // 구글 스크립트 로딩 Promise
+    lastMerged: null
   };
 
   /* ------------------------------------------------------------- 작은 도구 */
@@ -93,6 +127,31 @@
   /** 지금 시각 ISO */
   function nowISO() { return new Date().toISOString(); }
 
+  /** 셀에 넣을 문자열 */
+  function text(value) { return value == null ? '' : String(value); }
+
+  /** 셀 한 칸 한도에 맞춰 자른다 (넘치면 …) */
+  function clip(value, limit) {
+    var s = text(value);
+    var max = Number(limit) || CELL_LIMIT;
+    return s.length > max ? s.slice(0, max - 1) + '…' : s;
+  }
+
+  /** 구글 시트 날짜 일련번호(1899-12-30 기준)를 YYYY-MM-DD 로 */
+  function serialDate(n) {
+    var ms = Date.UTC(1899, 11, 30) + Math.round(Number(n) * 86400000);
+    var d = new Date(ms);
+    if (isNaN(d.getTime())) return '';
+    return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate());
+  }
+
+  /** 표에서 읽은 날짜 칸 — 숫자면 일련번호로 보고 날짜 문자열로 바꾼다 */
+  function dateText(value) {
+    if (value === '' || value == null) return '';
+    if (typeof value === 'number' && isFinite(value)) return serialDate(value);
+    return text(value).trim();
+  }
+
   /* ------------------------------------------------------------ Client ID */
   function clientId() {
     var fixed = String(GOOGLE_CLIENT_ID || '').trim();
@@ -118,14 +177,16 @@
   /* ---------------------------------------------------------- 저장된 상태 */
   function loadState() {
     var saved = readLS(LS_STATE, null) || {};
-    state.fileId = String(saved.fileId || '');
+    state.sheetId = String(saved.sheetId || '');
+    state.folderId = '';
+    state.sheetReady = false;
     state.lastSyncAt = Number(saved.lastSyncAt) || 0;
     state.deleted = (saved.deleted && typeof saved.deleted === 'object') ? saved.deleted : {};
   }
 
   function persistState() {
     writeLS(LS_STATE, {
-      fileId: state.fileId,
+      sheetId: state.sheetId,
       lastSyncAt: state.lastSyncAt,
       deleted: state.deleted
     });
@@ -166,7 +227,208 @@
     return Math.max(stamp(rec && rec.updatedAt), stamp(rec && rec.createdTime));
   }
 
-  /** 백업 파일 한 개 — 이 기기의 책·기록 + 지운 표시 */
+  /** 기록을 표에 읽기 좋은 순서(최신 날짜 먼저)로 */
+  function sortRecords(list) {
+    return (list || []).slice().sort(function (a, b) {
+      var da = String(a && a.date || '');
+      var db = String(b && b.date || '');
+      if (da !== db) return da < db ? 1 : -1;
+      return recordTime(b) - recordTime(a);
+    });
+  }
+
+  /* ------------------------------------------------------- 표 행 ↔ 자료 */
+  /** JSON 을 여러 칸에 나눠 담는다 — 되살릴 때 이어 붙인다 */
+  function packJson(obj) {
+    var raw = '';
+    try { raw = JSON.stringify(obj) || ''; } catch (e) { raw = ''; }
+    var out = [];
+    for (var i = 0; i < raw.length; i += JSON_CHUNK) out.push(raw.slice(i, i + JSON_CHUNK));
+    if (!out.length) out.push('');
+    return out;
+  }
+
+  function unpackJson(cells) {
+    var raw = (cells || []).map(function (c) { return text(c); }).join('');
+    if (!raw) return null;
+    try {
+      var obj = JSON.parse(raw);
+      return (obj && typeof obj === 'object' && !Array.isArray(obj)) ? obj : null;
+    } catch (e) { return null; }
+  }
+
+  function copyObject(obj) {
+    var out = {};
+    Object.keys(obj || {}).forEach(function (k) { out[k] = obj[k]; });
+    return out;
+  }
+
+  /** `독서 기록` 한 줄 */
+  function recordToRow(rec) {
+    rec = rec || {};
+    var packed = packJson(rec);
+    return [
+      text(rec.date), text(rec.language), text(rec.type), text(rec.title), text(rec.level),
+      text(rec.activity), clip(rec.review), text(rec.isbn), text(rec.id),
+      text(rec.updatedAt || rec.createdTime),
+      packed[0] || '', packed[1] || '', packed[2] || ''
+    ];
+  }
+
+  /** `내 책` 한 줄 — 본문은 읽기 칸에, 원래 자료 전체는 _json 칸에 */
+  function bookToRow(book) {
+    book = book || {};
+    var packed = packJson(book);
+    if (packed.length > 4) {
+      // 아주 긴 책 — 본문은 옆 칸에 있으니 JSON 에서는 빼고 나머지를 담는다
+      var slim = copyObject(book);
+      delete slim.text;
+      packed = packJson(slim);
+    }
+    return [
+      text(LANG_LABEL[book.lang] || book.lang), text(book.title), text(book.sentences),
+      clip(book.text), text(book.createdAt), text(book.id), text(book.updatedAt), '',
+      packed[0] || '', packed[1] || '', packed[2] || '', packed[3] || ''
+    ];
+  }
+
+  function headerIndex(header) {
+    var map = {};
+    (header || []).forEach(function (name, i) { map[text(name).trim()] = i; });
+    return map;
+  }
+
+  function cellAt(row, map, name, fallback) {
+    var i = Object.prototype.hasOwnProperty.call(map, name) ? map[name] : fallback;
+    if (i == null || i < 0) return '';
+    var v = row[i];
+    return v == null ? '' : v;
+  }
+
+  function rowHasData(row) {
+    for (var i = 0; i < (row || []).length; i += 1) {
+      if (text(row[i]).trim() !== '') return true;
+    }
+    return false;
+  }
+
+  /** `독서 기록` 탭 값 → 기록 목록 */
+  function recordsFromRows(values) {
+    var out = [];
+    if (!Array.isArray(values) || !values.length) return out;
+    var map = headerIndex(values[0]);
+    for (var i = 1; i < values.length; i += 1) {
+      var row = values[i] || [];
+      if (!rowHasData(row)) continue;
+      var json = unpackJson([
+        cellAt(row, map, '_json', 10),
+        cellAt(row, map, '_json2', 11),
+        cellAt(row, map, '_json3', 12)
+      ]);
+      var rec = json ? copyObject(json) : {
+        date: dateText(cellAt(row, map, '날짜', 0)),
+        language: text(cellAt(row, map, '언어', 1)),
+        type: text(cellAt(row, map, '유형', 2)),
+        title: text(cellAt(row, map, '제목', 3)),
+        level: text(cellAt(row, map, '난이도', 4)),
+        activity: text(cellAt(row, map, '활동', 5)),
+        review: text(cellAt(row, map, '독후감', 6)),
+        isbn: text(cellAt(row, map, 'ISBN', 7)),
+        id: text(cellAt(row, map, 'id', 8)),
+        updatedAt: text(cellAt(row, map, 'updatedAt', 9))
+      };
+      if (!text(rec.title).trim()) continue;
+      out.push(rec);
+    }
+    return out;
+  }
+
+  /** `내 책` 탭 값 → 책 목록 (시트에서 지운 책은 __deleted 로 표시해 돌려준다) */
+  function booksFromRows(values) {
+    var out = [];
+    if (!Array.isArray(values) || !values.length) return out;
+    var map = headerIndex(values[0]);
+    for (var i = 1; i < values.length; i += 1) {
+      var row = values[i] || [];
+      if (!rowHasData(row)) continue;
+      var json = unpackJson([
+        cellAt(row, map, '_json', 8),
+        cellAt(row, map, '_json2', 9),
+        cellAt(row, map, '_json3', 10),
+        cellAt(row, map, '_json4', 11)
+      ]);
+      var book = json ? copyObject(json) : {
+        lang: LANG_CODE[text(cellAt(row, map, '언어', 0)).trim()] || text(cellAt(row, map, '언어', 0)).trim(),
+        title: text(cellAt(row, map, '제목', 1)),
+        sentences: Number(cellAt(row, map, '문장 수', 2)) || 0,
+        text: text(cellAt(row, map, '본문', 3)),
+        createdAt: text(cellAt(row, map, '등록일', 4)),
+        id: text(cellAt(row, map, 'id', 5)),
+        updatedAt: text(cellAt(row, map, 'updatedAt', 6))
+      };
+      if (!text(book.title).trim()) continue;
+      var deleted = dateText(cellAt(row, map, 'deleted', 7));
+      if (deleted) book.__deleted = deleted;   // 시트에서 직접 지운 책
+      out.push(book);
+    }
+    return out;
+  }
+
+  /** `_sync_meta` 탭 값 → 지운 표시 */
+  function metaDeleted(values) {
+    var out = {};
+    (values || []).forEach(function (row) {
+      if (!row || !row.length) return;
+      if (text(row[0]).trim() !== 'deleted') return;
+      var raw = text(row[1]);
+      if (!raw) return;
+      try {
+        var obj = JSON.parse(raw);
+        if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+          Object.keys(obj).forEach(function (k) {
+            if (text(obj[k])) out[k] = text(obj[k]);
+          });
+        }
+      } catch (e) { /* 손으로 고친 값이 깨졌으면 무시 */ }
+    });
+    return out;
+  }
+
+  /** `_sync_meta` 탭 값 */
+  function buildMetaRows(backup) {
+    var counts = (backup && backup.counts) || { books: 0, records: 0 };
+    var deleted = (backup && backup.deleted) || {};
+    return [
+      META_HEADER,
+      ['app', APP_TAG],
+      ['version', '2'],
+      ['savedAt', text(backup && backup.savedAt)],
+      ['counts', '책 ' + (counts.books || 0) + '권 · 기록 ' + (counts.records || 0) + '개'],
+      ['deleted', clip(JSON.stringify(deleted))],
+      ['설명', '이 시트는 은서의 다국어 놀이터가 자동으로 채워요. 앱에서 고친 내용이 잠시 뒤 여기에 표로 저장돼요.']
+    ];
+  }
+
+  /** 시트 세 탭 값 → 드라이브 쪽 자료 */
+  function sheetToRemote(recordValues, bookValues, metaValues) {
+    var remote = {
+      books: [],
+      records: recordsFromRows(recordValues),
+      deleted: metaDeleted(metaValues)
+    };
+    booksFromRows(bookValues).forEach(function (book) {
+      if (book.__deleted) {
+        var key = 'book:' + (book.id ? String(book.id) : bookKey(book));
+        remote.deleted[key] = book.__deleted;
+        return;
+      }
+      delete book.__deleted;
+      remote.books.push(book);
+    });
+    return remote;
+  }
+
+  /** 백업 한 벌 — 이 기기의 책·기록 + 지운 표시 */
   function buildBackup() {
     var books = localBooks().map(function (b) {
       var copy = {};
@@ -176,10 +438,10 @@
       });
       return copy;
     });
-    var records = localRecords().slice(0, MAX_RECORDS);
+    var records = sortRecords(localRecords()).slice(0, MAX_RECORDS);
     return {
       app: APP_TAG,
-      version: 1,
+      version: 2,
       savedAt: nowISO(),
       counts: { books: books.length, records: records.length },
       deleted: state.deleted,
@@ -188,7 +450,7 @@
     };
   }
 
-  /** 드라이브에서 받은 JSON 을 믿을 수 있는 모양으로 */
+  /** 드라이브에서 받은 JSON 을 믿을 수 있는 모양으로 (예전 JSON 백업 호환) */
   function parseBackup(json) {
     var out = { books: [], records: [], deleted: {} };
     if (!json || typeof json !== 'object') return out;
@@ -291,16 +553,9 @@
       }
     });
 
-    var orderedRecords = records.map(function (x) { return x.rec; }).sort(function (a, b) {
-      var da = String(a.date || '');
-      var db = String(b.date || '');
-      if (da !== db) return da < db ? 1 : -1;
-      return recordTime(b) - recordTime(a);
-    }).slice(0, MAX_RECORDS);
-
     return {
       books: books.map(function (x) { return x.book; }),
-      records: orderedRecords,
+      records: sortRecords(records.map(function (x) { return x.rec; })).slice(0, MAX_RECORDS),
       deleted: deleted,
       added: { books: addedBooks, records: addedRecords },
       tookRemote: { books: tookRemoteBooks, records: tookRemoteRecords }
@@ -419,7 +674,7 @@
     });
   }
 
-  /** Drive REST 호출 — 토큰을 붙이고, 401 이면 토큰을 버려 다음에 다시 로그인하게 한다 */
+  /** Google API 호출 — 토큰을 붙이고, 401 이면 토큰을 버려 다음에 다시 로그인하게 한다 */
   function driveFetch(url, opts) {
     opts = opts || {};
     var headers = {};
@@ -435,71 +690,297 @@
         throw { code: 'auth', status: 401 };
       }
       if (!res.ok) {
-        return res.text().then(function (text) {
-          throw { code: 'http', status: res.status, detail: String(text || '').slice(0, 300) };
+        return res.text().then(function (body) {
+          throw { code: 'http', status: res.status, detail: String(body || '').slice(0, 400) };
         });
       }
       if (opts.raw) return res;
-      return res.text().then(function (text) {
-        if (!text) return null;
-        try { return JSON.parse(text); } catch (e) { return null; }
+      return res.text().then(function (body) {
+        if (!body) return null;
+        try { return JSON.parse(body); } catch (e) { return null; }
       });
     }, function (err) {
       throw { code: 'network', detail: String((err && err.message) || err) };
     });
   }
 
-  function findFile() {
-    var q = encodeURIComponent("name='" + FILE_NAME + "' and trashed=false");
-    var fields = encodeURIComponent('files(id,name,modifiedTime,size)');
-    var order = encodeURIComponent('modifiedTime desc');
-    return driveFetch(DRIVE_FILES + '?spaces=appDataFolder&pageSize=5&fields=' + fields + '&orderBy=' + order + '&q=' + q)
-      .then(function (json) {
-        var file = json && Array.isArray(json.files) ? json.files[0] : null;
-        return file || null;
+  /* ------------------------------------------------------- 드라이브 폴더·시트 */
+  function encodedQuery(parts) { return encodeURIComponent(parts.join(' and ')); }
+
+  /** 드라이브에서 이름·종류(·부모 폴더)로 파일 하나 찾기 */
+  function findFile(name, mime, parentId) {
+    var parts = ["name='" + String(name).replace(/'/g, "\\'") + "'", "mimeType='" + mime + "'", 'trashed=false'];
+    if (parentId) parts.push("'" + parentId + "' in parents");
+    var url = DRIVE_FILES + '?pageSize=10&orderBy=modifiedTime desc&fields=' +
+      encodeURIComponent('files(id,name,modifiedTime)') + '&q=' + encodedQuery(parts);
+    return driveFetch(url).then(function (json) {
+      var file = json && Array.isArray(json.files) ? json.files[0] : null;
+      return file || null;
+    });
+  }
+
+  function ensureFolder() {
+    if (state.folderId) return Promise.resolve(state.folderId);
+    return findFile(FOLDER_NAME, FOLDER_MIME, '').then(function (folder) {
+      if (folder) { state.folderId = String(folder.id); return state.folderId; }
+      return driveFetch(DRIVE_FILES + '?fields=id,name', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+        body: JSON.stringify({ name: FOLDER_NAME, mimeType: FOLDER_MIME })
+      }).then(function (created) {
+        state.folderId = String(created && created.id || '');
+        return state.folderId;
       });
-  }
-
-  function downloadFile(fileId) {
-    return driveFetch(DRIVE_FILES + '/' + encodeURIComponent(fileId) + '?alt=media')
-      .then(function (json) { return parseBackup(json); });
-  }
-
-  function multipartBody(payload) {
-    var boundary = 'eunseo' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-    var meta = JSON.stringify({
-      name: FILE_NAME,
-      mimeType: 'application/json',
-      parents: ['appDataFolder']
     });
-    var body = [
-      '--' + boundary,
-      'Content-Type: application/json; charset=UTF-8',
-      '',
-      meta,
-      '--' + boundary,
-      'Content-Type: application/json; charset=UTF-8',
-      '',
-      JSON.stringify(payload),
-      '--' + boundary + '--'
-    ].join('\r\n');
-    return { body: body, contentType: 'multipart/related; boundary=' + boundary };
   }
 
-  function createFile(payload) {
-    var pack = multipartBody(payload);
-    return driveFetch(DRIVE_UPLOAD + '?uploadType=multipart&fields=id,modifiedTime', {
+  function createSheet(folderId) {
+    return driveFetch(DRIVE_FILES + '?fields=id,name,parents', {
       method: 'POST',
-      headers: { 'Content-Type': pack.contentType },
-      body: pack.body
+      headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+      body: JSON.stringify({ name: SHEET_NAME, mimeType: SPREADSHEET_MIME, parents: [folderId] })
     });
   }
 
-  function updateFile(fileId, payload) {
-    return driveFetch(DRIVE_UPLOAD + '/' + encodeURIComponent(fileId) + '?uploadType=media&fields=id,modifiedTime', {
-      method: 'PATCH',
+  function sheetMeta() {
+    return driveFetch(SHEET_API + '/' + encodeURIComponent(state.sheetId) +
+      '?fields=' + encodeURIComponent('sheets(properties(sheetId,title))'));
+  }
+
+  function sendBatch(requests) {
+    if (!requests || !requests.length) return Promise.resolve(null);
+    return driveFetch(SHEET_API + '/' + encodeURIComponent(state.sheetId) + ':batchUpdate', {
+      method: 'POST',
       headers: { 'Content-Type': 'application/json; charset=UTF-8' },
-      body: JSON.stringify(payload)
+      body: JSON.stringify({ requests: requests })
+    });
+  }
+
+  /** 탭이 없으면 만들고(이름·머리글·너비·숨김) 표를 읽기 좋게 한 번 꾸민다 */
+  function ensureTabs(fresh) {
+    return sheetMeta().then(function (meta) {
+      var sheets = (meta && meta.sheets) || [];
+      var byTitle = {};
+      var nextId = 1000;
+      sheets.forEach(function (s) {
+        var p = (s && s.properties) || {};
+        if (p.title) byTitle[p.title] = p;
+        var id = Number(p.sheetId);
+        if (!isNaN(id) && id >= nextId) nextId = id + 1;
+      });
+
+      var ids = {};
+      var requests = [];
+      [TAB_RECORDS, TAB_BOOKS, TAB_META].forEach(function (title) {
+        if (byTitle[title]) ids[title] = Number(byTitle[title].sheetId);
+      });
+
+      // 새로 만든 시트는 기본 탭이 Sheet1 하나다 — 그 탭을 `독서 기록` 으로 바꿔 쓴다
+      if (ids[TAB_RECORDS] == null && byTitle.Sheet1 && sheets.length === 1) {
+        ids[TAB_RECORDS] = Number(byTitle.Sheet1.sheetId);
+        requests.push({
+          updateSheetProperties: {
+            properties: { sheetId: ids[TAB_RECORDS], title: TAB_RECORDS },
+            fields: 'title'
+          }
+        });
+      }
+
+      [TAB_RECORDS, TAB_BOOKS, TAB_META].forEach(function (title) {
+        if (ids[title] != null) return;
+        ids[title] = nextId++;
+        requests.push({
+          addSheet: {
+            properties: {
+              sheetId: ids[title],
+              title: title,
+              gridProperties: { frozenRowCount: 1 },
+              hidden: title === TAB_META
+            }
+          }
+        });
+      });
+
+      var changed = requests.length > 0;
+      return sendBatch(requests).then(function () {
+        if (!fresh && !changed) return null;
+        // 꾸미기는 실패해도 저장을 막지 않는다 — 표 값이 더 중요하다
+        return formatTabs(ids).catch(function () { return null; });
+      });
+    });
+  }
+
+  /** 표를 사람이 읽기 좋게 — 머리글 굵게·배경, 첫 줄 고정, 열 너비, 기술 열 숨김 */
+  function formatTabs(ids) {
+    var requests = [];
+    var headerBg = { red: 0.984, green: 0.945, blue: 0.902 };
+    var headerFg = { red: 0.28, green: 0.21, blue: 0.16 };
+
+    function header(sheetId, columns) {
+      requests.push({
+        repeatCell: {
+          range: { sheetId: sheetId, startRowIndex: 0, endRowIndex: 1, startColumnIndex: 0, endColumnIndex: columns },
+          cell: { userEnteredFormat: { textFormat: { bold: true, foregroundColor: headerFg }, backgroundColor: headerBg } },
+          fields: 'userEnteredFormat(textFormat,backgroundColor)'
+        }
+      });
+      requests.push({
+        updateSheetProperties: {
+          properties: { sheetId: sheetId, gridProperties: { frozenRowCount: 1 } },
+          fields: 'gridProperties.frozenRowCount'
+        }
+      });
+    }
+
+    function width(sheetId, index, pixels) {
+      requests.push({
+        updateDimensionProperties: {
+          range: { sheetId: sheetId, dimension: 'COLUMNS', startIndex: index, endIndex: index + 1 },
+          properties: { pixelSize: pixels },
+          fields: 'pixelSize'
+        }
+      });
+    }
+
+    function hide(sheetId, start, count) {
+      if (!count || count < 1) return;
+      requests.push({
+        updateDimensionProperties: {
+          range: { sheetId: sheetId, dimension: 'COLUMNS', startIndex: start, endIndex: start + count },
+          properties: { hiddenByUser: true },
+          fields: 'hiddenByUser'
+        }
+      });
+    }
+
+    if (ids[TAB_RECORDS] != null) {
+      header(ids[TAB_RECORDS], RECORD_HEADER.length);
+      [96, 74, 64, 240, 150, 110, 300, 120, 160, 152].forEach(function (w, i) {
+        width(ids[TAB_RECORDS], i, w);
+      });
+      requests.push({
+        repeatCell: {
+          range: { sheetId: ids[TAB_RECORDS], startRowIndex: 1, startColumnIndex: 6, endColumnIndex: 7 },
+          cell: { userEnteredFormat: { wrapStrategy: 'WRAP' } },
+          fields: 'userEnteredFormat.wrapStrategy'
+        }
+      });
+      hide(ids[TAB_RECORDS], 10, RECORD_HEADER.length - 10);
+    }
+
+    if (ids[TAB_BOOKS] != null) {
+      header(ids[TAB_BOOKS], BOOK_HEADER.length);
+      [74, 220, 74, 440, 110, 160, 152, 90].forEach(function (w, i) {
+        width(ids[TAB_BOOKS], i, w);
+      });
+      hide(ids[TAB_BOOKS], 8, BOOK_HEADER.length - 8);
+    }
+
+    if (ids[TAB_META] != null) {
+      header(ids[TAB_META], META_HEADER.length);
+      width(ids[TAB_META], 0, 110);
+      width(ids[TAB_META], 1, 420);
+    }
+
+    return sendBatch(requests);
+  }
+
+  function ensureSheet() {
+    if (state.sheetReady && state.sheetId) return Promise.resolve(state.sheetId);
+
+    function openOrCreate() {
+      return ensureFolder().then(function (folderId) {
+        return findFile(SHEET_NAME, SPREADSHEET_MIME, folderId).then(function (file) {
+          if (file) {
+            state.sheetId = String(file.id);
+            persistState();
+            return ensureTabs(false).then(function () { return state.sheetId; });
+          }
+          return createSheet(folderId).then(function (created) {
+            state.sheetId = String(created && created.id || '');
+            persistState();
+            return ensureTabs(true).then(function () { return state.sheetId; });
+          });
+        });
+      });
+    }
+
+    var job = state.sheetId
+      ? driveFetch(DRIVE_FILES + '/' + encodeURIComponent(state.sheetId) + '?fields=id,name,trashed')
+        .then(function (file) {
+          if (!file || file.trashed) throw { code: 'gone' };
+          return state.sheetId;
+        })
+        .catch(function () {
+          state.sheetId = '';
+          state.folderId = '';
+          state.sheetReady = false;
+          persistState();
+          return openOrCreate();
+        })
+      : openOrCreate();
+
+    return job.then(function (id) {
+      state.sheetReady = true;
+      return id;
+    });
+  }
+
+  /* --------------------------------------------------------------- 표 읽기·쓰기 */
+  function tabRef(title, a1) {
+    return "'" + String(title).replace(/'/g, "''") + "'!" + a1;
+  }
+
+  function readBackup(sheetId) {
+    var ranges = [
+      tabRef(TAB_RECORDS, 'A1:Z1000'),
+      tabRef(TAB_BOOKS, 'A1:Z1000'),
+      tabRef(TAB_META, 'A1:C100')
+    ];
+    var url = SHEET_API + '/' + encodeURIComponent(sheetId) + '/values:batchGet?' +
+      ranges.map(function (r) { return 'ranges=' + encodeURIComponent(r); }).join('&') +
+      '&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER';
+    return driveFetch(url).then(function (json) {
+      var vr = (json && json.valueRanges) || [];
+      return sheetToRemote(
+        vr[0] && vr[0].values,
+        vr[1] && vr[1].values,
+        vr[2] && vr[2].values
+      );
+    });
+  }
+
+  function writeBackup(backup) {
+    return ensureSheet().then(function (sheetId) {
+      return driveFetch(SHEET_API + '/' + encodeURIComponent(sheetId) + '/values:batchClear', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+        body: JSON.stringify({
+          ranges: [tabRef(TAB_RECORDS, 'A1:Z'), tabRef(TAB_BOOKS, 'A1:Z'), tabRef(TAB_META, 'A1:Z')]
+        })
+      }).then(function () {
+        return driveFetch(SHEET_API + '/' + encodeURIComponent(sheetId) + '/values:batchUpdate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+          body: JSON.stringify({
+            valueInputOption: 'RAW',
+            data: [
+              {
+                range: tabRef(TAB_RECORDS, 'A1'),
+                values: [RECORD_HEADER].concat((backup.records || []).map(recordToRow))
+              },
+              {
+                range: tabRef(TAB_BOOKS, 'A1'),
+                values: [BOOK_HEADER].concat((backup.books || []).map(bookToRow))
+              },
+              {
+                range: tabRef(TAB_META, 'A1'),
+                values: buildMetaRows(backup)
+              }
+            ]
+          })
+        });
+      });
     });
   }
 
@@ -516,36 +997,26 @@
     if (code === 'gis') return 'Google 로그인을 불러오지 못했어요 — 잠시 뒤 다시 해 주세요.';
     if (code === 'http') {
       var status = Number(err && err.status) || 0;
-      if (status === 403) return '드라이브 권한이 없어요 — 다시 로그인해 주세요.';
-      if (status === 404) return '드라이브 백업 파일을 찾지 못했어요 — 다시 동기화하면 새로 만들어요.';
+      var detail = String(err && err.detail || '');
+      if (status === 403 && /SERVICE_DISABLED|has not been used|is disabled/.test(detail)) {
+        return 'Google 시트 기능이 아직 켜지지 않았어요 — 잠시 뒤 다시 해 주세요.';
+      }
+      if (status === 403) return '드라이브·시트 권한이 없어요 — 다시 로그인해 주세요.';
+      if (status === 404) return '백업 시트를 찾지 못했어요 — 다시 동기화하면 새로 만들어요.';
       return '드라이브 저장에 실패했어요 (HTTP ' + status + ')';
     }
     return '드라이브와 연결하지 못했어요';
   }
 
-  /** 지금 이 기기 자료를 드라이브에 올린다 (파일이 없으면 만든다) */
+  /** 지금 이 기기 자료를 드라이브 시트에 쓴다 (없으면 폴더·시트를 만든다) */
   function pushBackup(reason) {
     if (!isSignedIn()) return Promise.resolve(false);
     var payload = buildBackup();
     state.busy = true;
     setPhase('syncing');
-    var job = state.fileId ? updateFile(state.fileId, payload) : Promise.resolve(null);
-    return job.catch(function (err) {
-      // 파일 id 가 낡았거나 지워졌으면 새로 만든다
-      if (err && err.code === 'http' && (err.status === 404 || err.status === 403)) {
-        state.fileId = '';
-        return null;
-      }
-      throw err;
-    }).then(function (res) {
-      if (res && res.id) { state.fileId = String(res.id); return res; }
-      // 파일 id 가 없을 때만 새로 만든다 — 고치기가 성공했는데 응답에 id 가 없어도 파일은 그대로다
-      if (!state.fileId) return createFile(payload);
-      return res;
-    }).then(function (res) {
-      if (res && res.id) state.fileId = String(res.id);
-      state.lastSyncAt = Date.now();
+    return writeBackup(payload).then(function () {
       state.busy = false;
+      state.lastSyncAt = Date.now();
       setPhase('synced', reason === 'merge' ? '드라이브와 맞췄어요' : '');
       persistState();
       return true;
@@ -556,33 +1027,28 @@
     });
   }
 
-  /** 드라이브 파일을 받아 이 기기 자료와 합치고, 합친 것을 다시 올린다 */
+  /** 드라이브 시트를 받아 이 기기 자료와 합치고, 합친 것을 다시 쓴다 */
   function pullAndMerge() {
     state.busy = true;
     setPhase('syncing');
-    return findFile().then(function (file) {
-      if (!file) return null;
-      state.fileId = String(file.id);
-      persistState();
-      return downloadFile(file.id).then(function (remote) { return remote; });
+    return ensureSheet().then(function (sheetId) {
+      return readBackup(sheetId);
     }).then(function (remote) {
-      var merged = mergeBackup({ books: localBooks(), records: localRecords(), deleted: state.deleted },
-        remote || { books: [], records: [], deleted: {} });
-      state.applying = true;
-      try {
-        state.deleted = merged.deleted;
-        writeLS(LS_BOOKS, merged.books);
-        writeLS(LS_LOGS, merged.records);
-        persistState();
-      } finally {
-        state.applying = false;
-      }
-      notifyDataMerged();
+      var merged = mergeBackup(
+        { books: localBooks(), records: localRecords(), deleted: state.deleted },
+        remote
+      );
+      applyMerged(merged);
       state.busy = false;
       state.lastSyncAt = Date.now();
       state.lastMerged = merged;
-      return pushBackup('merge').then(function () {
-        return { ok: true, added: merged.added, tookRemote: merged.tookRemote, file: Boolean(remote) };
+      return writeBackup(merged).then(function () {
+        return {
+          ok: true,
+          added: merged.added,
+          tookRemote: merged.tookRemote,
+          file: Boolean(remote && ((remote.books && remote.books.length) || (remote.records && remote.records.length)))
+        };
       });
     }).catch(function (err) {
       state.busy = false;
@@ -618,7 +1084,9 @@
     var token = state.token;
     clearToken();
     state.phase = 'idle';
-    state.fileId = '';
+    state.sheetId = '';
+    state.folderId = '';
+    state.sheetReady = false;
     state.lastSyncAt = 0;
     state.lastError = '';
     if (state.autoSaveTimer) {
@@ -635,7 +1103,7 @@
   }
 
   /* ------------------------------------------------------------ 자동 저장 */
-  /** 책·기록이 바뀌면 잠시 뒤 드라이브에 올린다 */
+  /** 책·기록이 바뀌면 잠시 뒤 드라이브에 쓴다 */
   function scheduleSave() {
     if (!isSignedIn()) {
       // 토큰이 만료됐다 — 조용히 넘기지 않고 다시 로그인할 수 있게 알린다(자료는 이 기기에 그대로 있다)
@@ -710,11 +1178,11 @@
     if (message) setNote(message, phase === 'error');
   }
 
-  function setNote(text, isError) {
+  function setNote(str, isError) {
     var note = $('#driveNote');
     if (!note) return;
-    note.textContent = text || '';
-    note.className = 'form-note' + (isError ? ' is-error' : (text ? ' is-ok' : ''));
+    note.textContent = str || '';
+    note.className = 'form-note' + (isError ? ' is-error' : (str ? ' is-ok' : ''));
   }
 
   function badgeText() {
@@ -739,15 +1207,15 @@
     var records = localRecords().length;
     var mine = '이 기기의 책 ' + books + '권 · 기록 ' + records + '개';
     if (!configured()) {
-      return 'Google 로그인 준비 중이에요 — Client ID 를 연결하면 바로 사용할 수 있어요. 연결되면 ' + mine + '를 드라이브에 자동으로 저장해요.';
+      return 'Google 로그인 준비 중이에요 — Client ID 를 연결하면 바로 사용할 수 있어요. 연결되면 ' + mine + '를 드라이브의 표에 자동으로 저장해요.';
     }
     if (state.phase === 'connecting') return 'Google 로그인 창을 기다리고 있어요…';
-    if (state.phase === 'syncing') return '드라이브에서 백업을 받아 이 기기 자료와 맞추고 있어요…';
+    if (state.phase === 'syncing') return '드라이브의 표에서 백업을 받아 이 기기 자료와 맞추고 있어요…';
     if (state.phase === 'error') return state.lastError || '드라이브와 연결하지 못했어요.';
     if (state.phase === 'synced') {
-      return '책 ' + books + '권 · 기록 ' + records + '개를 이 기기와 Google 드라이브에 함께 두고 있어요. 바뀌면 잠시 뒤 자동으로 저장해요.';
+      return '책 ' + books + '권 · 기록 ' + records + '개를 이 기기와 드라이브의 표에 함께 두고 있어요. 바뀌면 잠시 뒤 자동으로 저장해요.';
     }
-    return mine + '를 Google 드라이브(앱 전용 폴더)에 저장해 두면, 아이폰·태블릿 어느 기기에서 로그인해도 같은 책과 기록을 볼 수 있어요.';
+    return mine + '를 내 Google 드라이브의 multilingual-playground-backup 시트에 표로 저장해 두면, 아이폰·태블릿 어느 기기에서 로그인해도 같은 책과 기록을 볼 수 있어요.';
   }
 
   function render() {
@@ -776,10 +1244,15 @@
       sync.hidden = !isSignedIn();
       sync.disabled = state.busy;
     }
+    var open = $('#driveOpen');
+    if (open) {
+      open.hidden = !(isSignedIn() && state.sheetId);
+      if (state.sheetId) open.href = SHEET_URL + encodeURIComponent(state.sheetId) + '/edit';
+    }
     var out = $('#driveLogout');
     if (out) out.hidden = !isSignedIn();
     var actions = $('.drive-actions');
-    if (actions) actions.hidden = Boolean(login && login.hidden && sync && sync.hidden && out && out.hidden);
+    if (actions) actions.hidden = Boolean(login && login.hidden && sync && sync.hidden && out && out.hidden && open && open.hidden);
 
     var badge = $('#driveMini');
     if (badge) {
@@ -851,12 +1324,14 @@
     configured: configured,
     signedIn: isSignedIn,
     phase: function () { return state.phase; },
+    sheetUrl: function () { return state.sheetId ? SHEET_URL + encodeURIComponent(state.sheetId) + '/edit' : ''; },
     status: function () {
       return {
         phase: state.phase,
         configured: configured(),
         signedIn: isSignedIn(),
-        fileId: state.fileId,
+        folderId: state.folderId,
+        sheetId: state.sheetId,
         lastSyncAt: state.lastSyncAt,
         lastError: state.lastError,
         books: localBooks().length,
@@ -866,6 +1341,13 @@
     /* 시험용 — 브라우저·Node 양쪽에서 같은 함수를 검사한다 */
     _internals: {
       state: state,
+      scope: SCOPE,
+      folderName: FOLDER_NAME,
+      sheetName: SHEET_NAME,
+      tabNames: { records: TAB_RECORDS, books: TAB_BOOKS, meta: TAB_META },
+      recordHeader: RECORD_HEADER,
+      bookHeader: BOOK_HEADER,
+      metaHeader: META_HEADER,
       bookKey: bookKey,
       recordKey: recordKey,
       buildBackup: buildBackup,
@@ -874,12 +1356,24 @@
       applyMerged: applyMerged,
       localBooks: localBooks,
       localRecords: localRecords,
+      sortRecords: sortRecords,
       loadState: loadState,
       persistState: persistState,
       render: render,
       scheduleSave: scheduleSave,
       hookStorage: hookStorage,
       errorText: errorText,
+      recordToRow: recordToRow,
+      bookToRow: bookToRow,
+      recordsFromRows: recordsFromRows,
+      booksFromRows: booksFromRows,
+      sheetToRemote: sheetToRemote,
+      buildMetaRows: buildMetaRows,
+      metaDeleted: metaDeleted,
+      packJson: packJson,
+      unpackJson: unpackJson,
+      dateText: dateText,
+      clip: clip,
       setFetch: function (fn) { root.fetch = fn; }
     }
   };

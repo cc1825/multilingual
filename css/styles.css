@@ -1150,6 +1150,7 @@ html:not(.static-mode) .static-only { display: none !important; }
 .drive-actions[hidden] { display: none !important; }
 .drive-actions .primary-btn { width: auto; min-height: 44px; padding: 0 16px; font-size: 14.5px; margin-top: 0; }
 .drive-actions .mini-btn { min-height: 44px; }
+.drive-actions a.mini-btn { text-decoration: none; }
 .drive-card .form-note { font-size: 12px; }
 .drive-card #driveNote:empty { display: none; }
 .drive-privacy { color: #86909c; line-height: 1.55; }
