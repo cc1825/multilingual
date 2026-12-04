@@ -956,7 +956,7 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json; charset=UTF-8' },
         body: JSON.stringify({
-          ranges: [tabRef(TAB_RECORDS, 'A1:Z'), tabRef(TAB_BOOKS, 'A1:Z'), tabRef(TAB_META, 'A1:Z')]
+          ranges: [tabRef(TAB_RECORDS, 'A1:Z1000'), tabRef(TAB_BOOKS, 'A1:Z1000'), tabRef(TAB_META, 'A1:C100')]
         })
       }).then(function () {
         return driveFetch(SHEET_API + '/' + encodeURIComponent(sheetId) + '/values:batchUpdate', {
