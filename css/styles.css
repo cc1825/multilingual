@@ -423,6 +423,8 @@ input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.55; margin-le
   padding: 12px; display: flex; gap: 12px; align-items: flex-start;
 }
 .book-info img { width: 52px; border-radius: 6px; box-shadow: 0 3px 8px rgba(0,0,0,0.12); flex: none; }
+/* hidden 속성이 display 규칙에 밀리지 않게 — 책 조회 전·제목 후보가 없을 때 빈 상자가 남지 않는다 */
+.book-info[hidden], .title-hits[hidden] { display: none !important; }
 .book-info .bi-text { min-width: 0; font-size: 13px; color: #4a4468; display: grid; gap: 3px; }
 .book-info .bi-text strong { font-size: 14.5px; color: var(--ink); }
 .book-info .bi-guess { color: #5a3fbf; font-weight: 700; }
