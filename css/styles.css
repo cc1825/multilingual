@@ -1131,7 +1131,6 @@ body.has-nl-badge .toast { bottom: calc(var(--tabbar-h) + 92px + env(safe-area-i
    Netlify 배포본에서는 이 클래스가 붙지 않아 기존 화면이 그대로 나온다. */
 html.static-mode .netlify-only { display: none !important; }
 html:not(.static-mode) .static-only { display: none !important; }
-/* 숨긴 자식이 남긴 빈 여백 정리 */
 
 /* Google 로그인 + 드라이브 자동 저장 */
 .card-head-side { display: flex; align-items: center; gap: 6px; flex: none; }
