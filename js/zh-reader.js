@@ -2195,12 +2195,9 @@
 
   function syncLabel() {
     if (!canSync()) {
-      // 정적 판 — books.json 을 받는 동안과 받은 뒤를 알려 준다
-      if (STATIC && !state.bundleLoaded && state.books.length) return '노션 책 목록을 불러오는 중…';
-      var bundled = state.books.filter(function (b) { return b && b.fromBundle; }).length;
-      return STATIC && bundled
-        ? '함께 담아 둔 책 ' + bundled + '권(노션 책 DB + 샘플)을 보여 줘요'
-        : '';
+      // 정적 판 — 미리 담아 두는 책은 없고, 이 기기·드라이브 표에 있는 책만 보여 준다
+      if (STATIC && !state.bundleLoaded && state.books.length) return '책 목록을 불러오는 중…';
+      return '';
     }
     if (state.syncing) return '노션과 맞추는 중…';
     var s = state.sync || {};
@@ -2421,7 +2418,7 @@
       }
       box.innerHTML = '<div class="empty"><b>아직 만든 책이 없어요.</b><br />' +
         (STATIC
-          ? '책 글을 붙여 넣으면 발음과 뜻이 붙은 책이 돼요.'
+          ? '책 글을 붙여 넣으면 발음과 뜻이 붙은 책이 돼요. Google 드라이브 자동 저장을 연결하면 다른 기기의 책도 이어져요.'
           : '책 페이지를 한 장 찍으면 발음과 뜻이 붙은 책이 돼요.') +
         '</div>';
       return;

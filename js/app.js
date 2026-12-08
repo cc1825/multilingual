@@ -2245,7 +2245,7 @@
     }
     if (state.sync === 'static') {
       el.classList.add('is-warn');
-      el.textContent = 'GitHub Pages 판이라 기록은 이 브라우저에 저장돼요. 위쪽 Google 드라이브 자동 저장을 연결하면 다른 기기와도 이어져요. 노션 기록 공유는 Netlify 버전에서 써요.';
+      el.textContent = '기록은 이 브라우저에 저장돼요. 위쪽 Google 드라이브 자동 저장을 연결하면 다른 기기와도 이어져요.';
       return;
     }
     if (state.sync === 'demo') {

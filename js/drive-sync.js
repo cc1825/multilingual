@@ -53,6 +53,7 @@
   var SHEET_API = 'https://sheets.googleapis.com/v4/spreadsheets';
   var SHEET_URL = 'https://docs.google.com/spreadsheets/d/';
   var SAVE_DELAY = 2500;      // 책·기록이 바뀐 뒤 드라이브에 올리기까지 (debounce)
+  var RETRY_DELAY = 20000;    // 인터넷이 살아 있는데 저장에 실패했을 때 한 번 더 해 보는 간격
   var MAX_RECORDS = 300;      // app.js saveLocal 과 같은 상한
   var CELL_LIMIT = 45000;     // 구글 시트 한 셀 50,000자 — 여유를 둔다
   var JSON_CHUNK = 38000;     // _json 을 여러 열에 나눠 담을 때 한 칸 크기
@@ -83,6 +84,9 @@
     lastError: '',
     busy: false,
     deleted: {},              // 'book:<id>' | 'record:<key>' → 지운 시각(ISO)
+    dirty: false,             // 아직 드라이브에 올리지 못한 기기 변경이 있는가
+    pendingAt: 0,             // 그 변경이 생긴 시각 (새로고침해도 남는다)
+    retryTimer: 0,            // 실패 뒤 다시 해 보는 타이머
     autoSaveTimer: 0,
     applying: false,          // 병합 결과를 localStorage 에 쓰는 중 (다시 올리지 않게)
     patched: false,
@@ -182,14 +186,43 @@
     state.sheetReady = false;
     state.lastSyncAt = Number(saved.lastSyncAt) || 0;
     state.deleted = (saved.deleted && typeof saved.deleted === 'object') ? saved.deleted : {};
+    state.pendingAt = Number(saved.pendingAt) || 0;
+    state.dirty = state.pendingAt > 0;
   }
 
   function persistState() {
     writeLS(LS_STATE, {
       sheetId: state.sheetId,
       lastSyncAt: state.lastSyncAt,
-      deleted: state.deleted
+      deleted: state.deleted,
+      pendingAt: state.pendingAt
     });
+  }
+
+  /* ------------------------------------------- 아직 못 올린 변경 표시
+     기록·책이 바뀌면 '올릴 것 있음'으로 표시해 두고, 드라이브에 다 올린 뒤에 지운다.
+     이 표시는 localStorage 에 남겨 두어 새로고침·재접속에도 "밀린 것이 있다"를 안다. */
+  function markPending() {
+    if (!state.pendingAt) state.pendingAt = Date.now();
+    state.dirty = true;
+    persistState();
+  }
+
+  function clearPending() {
+    state.dirty = false;
+    state.pendingAt = 0;
+    if (state.retryTimer) {
+      root.clearTimeout(state.retryTimer);
+      state.retryTimer = 0;
+    }
+    persistState();
+  }
+
+  function hasPending() { return Boolean(state.dirty || state.pendingAt); }
+
+  function isOnline() {
+    var nav = root.navigator;
+    return !(nav && nav.onLine === false);
   }
 
   /* ------------------------------------------------------------- 이 기기 자료 */
@@ -1030,14 +1063,78 @@
     }).then(function () {
       state.busy = false;
       state.lastSyncAt = Date.now();
-      setPhase('synced', reason === 'merge' ? '드라이브와 맞췄어요' : '');
+      clearPending();
+      setPhase('synced', reason === 'merge' ? '드라이브와 맞췄어요'
+        : (reason === 'online' || reason === 'pending' || reason === 'retry'
+          ? '기기에 있던 기록을 드라이브에 올려 두었어요 ✓'
+          : ''));
       persistState();
       return true;
     }).catch(function (err) {
       state.busy = false;
+      // 올리지 못했으니 '밀린 것 있음'을 그대로 둔다 — online 이벤트·다시 로그인에서 다시 올린다
+      markPending();
       setPhase('error', errorText(err));
+      armRetry(err);
       throw err;
     });
+  }
+
+  /** 인터넷은 살아 있는데 잠깐 실패했을 수 있으니 한 번 더 해 본다(오프라인이면 online 이벤트가 부른다) */
+  function armRetry(err) {
+    if (state.retryTimer) return;
+    var code = (err && err.code) || '';
+    if (code && code !== 'network') return;          // 로그인·권한 문제는 다시 해도 같다
+    if (!isOnline()) return;
+    state.retryTimer = root.setTimeout(function () {
+      state.retryTimer = 0;
+      if (!hasPending() || !isSignedIn()) return;
+      pushBackup('retry').catch(function () {});
+    }, RETRY_DELAY);
+    if (state.retryTimer && typeof state.retryTimer.unref === 'function') state.retryTimer.unref();
+  }
+
+  /** 밀린 변경이 있으면 지금 올린다 — 로그인이 풀려 있으면 올릴 수 없다고만 알린다 */
+  function flushPending(reason) {
+    if (!hasPending()) return Promise.resolve(false);
+    if (!configured()) return Promise.resolve(false);
+    if (!isOnline()) {
+      setNote('인터넷이 끊겨 있어요 — 기록은 이 기기에 저장되고, 연결되면 자동으로 올려요.', true);
+      return Promise.resolve(false);
+    }
+    if (!isSignedIn()) {
+      setNote('기기에 아직 올리지 못한 기록이 있어요 — "Google로 로그인"을 누르면 자동으로 올려요.', true);
+      render();
+      return Promise.resolve(false);
+    }
+    return pushBackup(reason || 'pending').then(function () { return true; }).catch(function () { return false; });
+  }
+
+  /** 인터넷이 다시 연결됐다 — 밀린 기록을 스스로 올린다 */
+  function onOnline() {
+    if (!configured()) return;
+    if (!hasPending()) { render(); return; }
+    if (isSignedIn()) {
+      return flushPending('online');
+    }
+    setNote('인터넷이 돌아왔어요 — "Google로 로그인"을 누르면 기기에 쌓인 기록을 올려요.', true);
+    render();
+    return Promise.resolve(false);
+  }
+
+  /** 인터넷이 끊겼다 — 쓸데없이 실패하지 않게 예약된 저장을 접어 두고, 기기에 남는다고 알린다 */
+  function onOffline() {
+    if (state.autoSaveTimer) {
+      root.clearTimeout(state.autoSaveTimer);
+      state.autoSaveTimer = 0;
+    }
+    if (state.retryTimer) {
+      root.clearTimeout(state.retryTimer);
+      state.retryTimer = 0;
+    }
+    if (!configured()) return;
+    if (hasPending()) setNote('인터넷이 끊겼어요 — 기록은 이 기기에 저장되고, 연결되면 자동으로 올려요.', true);
+    render();
   }
 
   /** 드라이브 시트를 받아 이 기기 자료와 합치고, 합친 것을 다시 쓴다 */
@@ -1064,6 +1161,8 @@
       state.lastSyncAt = Date.now();
       state.lastMerged = merged;
       return writeBackup(merged).then(function () {
+        // 합친 결과에 이 기기의 기록이 모두 들어 있으니 밀린 것도 없다
+        clearPending();
         return {
           ok: true,
           added: merged.added,
@@ -1126,6 +1225,7 @@
   /* ------------------------------------------------------------ 자동 저장 */
   /** 책·기록이 바뀌면 잠시 뒤 드라이브에 쓴다 */
   function scheduleSave() {
+    markPending();
     if (!isSignedIn()) {
       // 토큰이 만료됐다 — 조용히 넘기지 않고 다시 로그인할 수 있게 알린다(자료는 이 기기에 그대로 있다)
       if (configured() && state.lastSyncAt && (state.phase === 'synced' || state.phase === 'idle')) {
@@ -1146,6 +1246,7 @@
       }
       pushBackup('auto').catch(function () {});
     }, SAVE_DELAY);
+    if (state.autoSaveTimer && typeof state.autoSaveTimer.unref === 'function') state.autoSaveTimer.unref();
   }
 
   /** 책을 지운 사실을 남긴다 — 다른 기기에서 되살아나지 않게 */
@@ -1310,12 +1411,22 @@
     if (badge) badge.addEventListener('click', openCard);
     if (root.document) {
       root.document.addEventListener('visibilitychange', function () {
-        if (root.document.hidden && state.autoSaveTimer && isSignedIn()) {
-          root.clearTimeout(state.autoSaveTimer);
-          state.autoSaveTimer = 0;
-          pushBackup('auto').catch(function () {});
+        if (root.document.hidden) {
+          if (state.autoSaveTimer && isSignedIn()) {
+            root.clearTimeout(state.autoSaveTimer);
+            state.autoSaveTimer = 0;
+            pushBackup('auto').catch(function () {});
+          }
+          return;
         }
+        // 화면으로 돌아왔을 때 밀린 기록이 있으면 한 번 올려 본다
+        if (hasPending() && isSignedIn() && isOnline()) flushPending('visible');
       });
+    }
+    // 인터넷이 끊겼다 돌아오면 스스로 다시 올린다 (아이폰이 잠깐 끊기는 일이 잦다)
+    if (typeof root.addEventListener === 'function') {
+      root.addEventListener('online', onOnline);
+      root.addEventListener('offline', onOffline);
     }
   }
 
@@ -1327,6 +1438,11 @@
     hookStorage();
     bind();
     render();
+    // 지난번에 올리지 못한 기록이 남아 있으면 무엇을 하면 되는지 알린다
+    if (configured() && hasPending() && !isSignedIn()) {
+      if (!isOnline()) setNote('인터넷이 끊겨 있어요 — 기록은 이 기기에 저장되고, 연결되면 자동으로 올려요.', true);
+      else setNote('기기에 아직 올리지 못한 기록이 있어요 — "Google로 로그인"을 누르면 자동으로 올려요.', true);
+    }
   }
 
   /* ------------------------------------------------------------------ 공개 */
@@ -1340,6 +1456,8 @@
     noteBookDeleted: noteBookDeleted,
     noteRecordDeleted: noteRecordDeleted,
     requestSave: scheduleSave,
+    flushPending: flushPending,
+    pending: function () { return { dirty: hasPending(), at: state.pendingAt }; },
     clientId: clientId,
     setClientId: setClientId,
     configured: configured,
@@ -1375,6 +1493,12 @@
       parseBackup: parseBackup,
       mergeBackup: mergeBackup,
       applyMerged: applyMerged,
+      markPending: markPending,
+      clearPending: clearPending,
+      hasPending: hasPending,
+      flushPending: flushPending,
+      onOnline: onOnline,
+      onOffline: onOffline,
       localBooks: localBooks,
       localRecords: localRecords,
       sortRecords: sortRecords,
