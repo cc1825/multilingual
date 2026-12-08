@@ -97,6 +97,10 @@
     lastMerged: null
   };
 
+  /* 은서 설정 모달 안에서 드라이브 카드를 펼쳐 둔 상태.
+     연결이 끝나면 한 줄 요약 바로 접히고, '관리'를 누르면 이 값이 true 가 된다. */
+  var driveOpen = false;
+
   /* ------------------------------------------------------------- 작은 도구 */
   function $(sel) { return root.document ? root.document.querySelector(sel) : null; }
 
@@ -1367,6 +1371,20 @@
     el.appendChild(btn);
   }
 
+  /* 이 기기에서 한 번이라도 연결해 저장한 적이 있는가.
+     토큰은 메모리에만 있어 새로 고치면 '로그인 전'이 되지만, 시트 id·마지막 저장 시각은 남는다. */
+  function hasConnected() {
+    return configured() && (isSignedIn() || Boolean(state.sheetId && state.lastSyncAt));
+  }
+
+  /* 한 줄 요약 바 오른쪽에 붙는 짧은 설명 */
+  function summaryMeta() {
+    if (state.phase === 'error') return '연결 오류';
+    if (!isSignedIn()) return '다시 연결하면 이어서 저장해요';
+    if (state.lastSyncAt) return '마지막 저장 ' + clockText(state.lastSyncAt);
+    return '';
+  }
+
   function render() {
     renderHint();
     var card = $('#driveCard');
@@ -1382,12 +1400,27 @@
     var lead = $('#driveLead');
     if (lead) lead.textContent = leadText();
 
+    /* 연결이 끝났으면 한 줄 요약 바로 접는다 — '관리'로 다시 펼친다.
+       연결 중·동기화 중·오류일 때는 진행 상황이 보이도록 펼친 채로 둔다. */
+    var busy = state.phase === 'connecting' || state.phase === 'syncing' || state.phase === 'error';
+    var collapsed = hasConnected() && !driveOpen && !busy;
+    if (card) card.classList.toggle('is-collapsed', collapsed);
+    var summary = $('#driveSummary');
+    if (summary) summary.hidden = !collapsed;
+    var body = $('#driveBody');
+    if (body) body.hidden = collapsed;
+    var manage = $('#driveManage');
+    if (manage) manage.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    var meta = $('#driveSummaryMeta');
+    if (meta) meta.textContent = collapsed ? summaryMeta() : '';
+
     var login = $('#driveLogin');
     if (login) {
       // 로그인된 동안에는 숨긴다 — 토큰이 만료되거나 오류가 나면 다시 나타난다
       login.hidden = !configured() || isSignedIn();
       login.disabled = state.busy || state.phase === 'connecting' || state.phase === 'syncing';
-      login.textContent = 'Google로 로그인';
+      // 한 번 연결했던 기기면 '다시 연결' — 토큰은 메모리에만 있어 새로 열면 한 번 더 필요하다
+      login.textContent = state.lastSyncAt ? 'Google로 다시 연결' : 'Google로 로그인';
     }
     var sync = $('#driveSync');
     if (sync) {
@@ -1416,13 +1449,16 @@
     }
   }
 
-  /* 상태 배지·한 줄 안내를 누르면 ⚙️ 설정 모달을 연다 (그 안에 드라이브 카드가 있다) */
+  /* 상태 배지·한 줄 안내를 누르면 은서 설정 모달을 연다 (그 안에 드라이브 카드가 있다) */
   function openCard() {
+    // 배지·'설정 열기'로 들어오면 무엇을 할지 보이도록 드라이브 카드를 펼쳐 둔다
+    driveOpen = true;
     if (root.__eunseoSettings && typeof root.__eunseoSettings.open === 'function') {
       root.__eunseoSettings.open();
+      render();
       return;
     }
-    var opener = root.document ? root.document.getElementById('settingsOpen') : null;
+    var opener = root.document ? root.document.getElementById('kidChip') : null;
     if (opener && opener.click) opener.click();
   }
 
@@ -1438,6 +1474,13 @@
     });
     var badge = $('#driveMini');
     if (badge) badge.addEventListener('click', openCard);
+    var manage = $('#driveManage');
+    if (manage) manage.addEventListener('click', function () {
+      driveOpen = true;
+      render();
+      var login = $('#driveLogin');
+      if (login && !login.hidden && login.focus) login.focus({ preventScroll: true });
+    });
     if (root.document) {
       root.document.addEventListener('visibilitychange', function () {
         if (root.document.hidden) {
@@ -1536,6 +1579,10 @@
       render: render,
       renderHint: renderHint,
       hintText: hintText,
+      hasConnected: hasConnected,
+      summaryMeta: summaryMeta,
+      isOpen: function () { return driveOpen; },
+      setOpen: function (open) { driveOpen = Boolean(open); render(); },
       scheduleSave: scheduleSave,
       hookStorage: hookStorage,
       errorText: errorText,

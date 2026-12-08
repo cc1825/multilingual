@@ -1554,7 +1554,7 @@
     if (engine) {
       engine.textContent = cfg.key
         ? 'Gemini 키가 있어요 — 사진을 찍으면 글자와 문장별 한국어 뜻을 한 번에 읽어 바로 열어요.'
-        : '키 없이도 브라우저 글자 읽기(Tesseract)로 돼요 — 처음 한 번만 언어 데이터(2~20MB)를 내려받아요. 더 정확한 인식과 문장별 한국어 해석은 ⚙️ 설정에서 Gemini 키를 넣어 주세요.';
+        : '키 없이도 브라우저 글자 읽기(Tesseract)로 돼요 — 처음 한 번만 언어 데이터(2~20MB)를 내려받아요. 더 정확한 인식과 문장별 한국어 해석은 설정의 ‘사진 읽기 도우미’에서 Gemini 키를 넣어 주세요.';
     }
     geminiLayout();
   }
@@ -2673,7 +2673,7 @@
       var noMeaning = !geminiReady() && (STATIC || FILE_MODE) && missingMeaning > 0;
       meaningNote.hidden = !noMeaning;
       meaningNote.textContent = noMeaning
-        ? '문장별 한국어 뜻은 ⚙️ 설정에서 Gemini 키를 넣으면 나와요. 지금은 문장 옆 🔊 읽기와 낱말 뜻으로 읽어요.'
+        ? '문장별 한국어 뜻은 설정의 ‘사진 읽기 도우미’에서 Gemini 키를 넣으면 나와요. 지금은 문장 옆 🔊 읽기와 낱말 뜻으로 읽어요.'
         : '';
     }
     var box = $('#zhSentences');

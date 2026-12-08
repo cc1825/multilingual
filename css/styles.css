@@ -889,27 +889,12 @@ body.has-nl-badge .toast { bottom: calc(var(--tabbar-h) + 92px + env(safe-area-i
 
 .kid-card { max-height: 92vh; overflow-y: auto; }
 
-/* ⚙️ 설정 버튼 (헤더 오른쪽) — 설정 모달을 연다 */
-.settings-btn {
-  display: inline-flex; align-items: center; gap: 4px;
-  min-height: 34px; padding: 6px 11px; border-radius: 999px;
-  background: #f6eee6; color: #6b5747; border: 1.5px solid #ecdfd2;
-  font-size: 12.5px; font-weight: 800; white-space: nowrap;
-}
-.settings-btn:active { transform: scale(0.97); }
-.settings-btn-icon { font-size: 14px; line-height: 1; }
+/* 헤더의 '👧 은서 · 설정' 칩 하나가 설정 모달을 연다 — 별도 ⚙️ 설정 버튼은 두지 않는다.
+   좁은 화면에서도 제목 "은서의 다국어 놀이터" 가 잘리지 않도록 폭을 아낀다. */
 @media (max-width: 430px) {
-  .settings-btn { padding: 6px 9px; }
-  .settings-btn-label { display: none; }
-  /* 좁은 화면에서도 제목이 잘리지 않게 — 장식용 사탕 로고는 숨기고 이름을 남긴다 */
+  /* 장식용 사탕 로고와 칩 앞 이모지를 숨기고 '은서 · 설정'만 남긴다 */
   .brand-logo { display: none; }
-  /* 아이 칩은 이름만 — '· 맞춤' 꼬리는 설명(title)에 있다 */
-  .kid-chip-tail { display: none; }
-}
-@media (max-width: 340px) {
-  /* 아주 좁은 화면 — 제목이 말줄임 없이 한 줄에 들어가게 */
-  #appTitle { font-size: 13px; }
-  .streak { padding: 6px 7px; }
+  .kid-chip-emoji { display: none; }
 }
 
 /* 설정 모달 — 드라이브 자동 저장 · 사진 읽기(Gemini) 카드를 한곳에 모은다 */
@@ -917,6 +902,10 @@ body.has-nl-badge .toast { bottom: calc(var(--tabbar-h) + 92px + env(safe-area-i
 .settings-lead { color: var(--muted); line-height: 1.55; }
 .settings-body { display: grid; gap: 12px; }
 .settings-body .card { margin: 0; box-shadow: none; }
+/* 이름·난이도 칸은 모달 안에서 모달과 함께 스크롤한다 (카드 안 스크롤 없음) */
+.settings-body #kidSection.kid-card { max-height: none; overflow: visible; }
+.settings-body #kidSection .card-head h2 { font-size: 17px; }
+.settings-body #kidSection .kid-foot { margin-top: 12px; }
 .kid-body { display: grid; gap: 10px; }
 .kid-levels { display: grid; gap: 10px; }
 
@@ -984,8 +973,7 @@ body.has-nl-badge .toast { bottom: calc(var(--tabbar-h) + 92px + env(safe-area-i
   .kid-chip { padding: 6px 9px; font-size: 11.5px; }
 }
 @media (max-width: 374px) {
-  /* 아주 좁은 화면에서는 말줄임 대신 이름·맞춤을 남기고 이모지를 뺍니다 */
-  .kid-chip-emoji { display: none; }
+  /* 아주 좁은 화면에서도 '은서 · 설정'은 그대로 — 제목 글자만 줄인다 */
   .brand-text h1 { font-size: 14px; }
 }
 
@@ -1173,6 +1161,17 @@ html:not(.static-mode) .static-only { display: none !important; }
   background: linear-gradient(180deg, #fbfdff, #f3f8ff);
 }
 .drive-card .card-head h2 { font-size: 17px; }
+.drive-body { display: grid; gap: 10px; }
+.drive-body[hidden], .drive-summary[hidden] { display: none !important; }
+/* 연결이 끝난 드라이브 카드는 한 줄 요약 바만 남긴다 */
+.drive-summary { display: flex; align-items: center; gap: 8px; min-height: 30px; }
+.drive-summary-text { font-size: 13.5px; font-weight: 800; color: #35507a; white-space: nowrap; }
+.drive-summary-meta {
+  flex: 1 1 auto; min-width: 0; font-size: 11.5px; color: #7d8aa0;
+  text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.drive-summary .drive-manage { flex: none; min-height: 34px; padding: 4px 12px; font-size: 12.5px; }
+.drive-card.is-collapsed { padding: 9px 14px; gap: 0; }
 .drive-lead { font-size: 13px; line-height: 1.6; color: #5a6272; }
 .drive-lead b { color: #2f6fed; }
 .drive-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -1181,7 +1180,7 @@ html:not(.static-mode) .static-only { display: none !important; }
 .drive-actions .mini-btn { min-height: 44px; }
 .drive-actions a.mini-btn { text-decoration: none; }
 .drive-card .form-note { font-size: 12px; }
-/* 독서 기록 탭의 한 줄 안내 — 설정 카드는 ⚙️ 설정 안에 있다 */
+/* 독서 기록 탭의 한 줄 안내 — 설정 카드는 은서 설정 모달 안에 있다 */
 .drive-hint { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .drive-hint[hidden] { display: none !important; }
 .link-btn {
@@ -1196,7 +1195,7 @@ html:not(.static-mode) .static-only { display: none !important; }
 .drive-state.is-ok { background: #e8f8ef; color: #157a5f; }
 .drive-state.is-error { background: #fff1ef; color: #b3301c; }
 
-/* 사진 읽기 도우미 (Gemini) — ⚙️ 설정 모달 안의 카드 */
+/* 사진 읽기 도우미 (Gemini) — 은서 설정 모달 안의 카드 */
 .gemini-card { display: grid; gap: 10px; border: 1px solid #ffe3bd; background: linear-gradient(180deg, #fffdf7, #fff8ec); }
 .gemini-card .card-head h2 { font-size: 17px; }
 .gemini-lead { font-size: 13px; line-height: 1.6; color: #6b5847; }

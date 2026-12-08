@@ -275,6 +275,15 @@
     if (h1) h1.textContent = name + '의 다국어 놀이터';
     var chip = $('#kidChipName');
     if (chip) chip.textContent = name;
+    // 은서 설정 모달 — 제목과 안쪽 '맞춤' 칸 이름도 같이 바뀐다
+    var settingsTitle = $('#settingsTitle');
+    if (settingsTitle) settingsTitle.textContent = name + ' 설정';
+    var sectionTitle = $('#kidSectionTitle');
+    if (sectionTitle) sectionTitle.textContent = '👧 ' + name + ' 맞춤';
+    var chipBtn = $('#kidChip');
+    if (chipBtn && chipBtn.setAttribute) {
+      chipBtn.setAttribute('title', name + ' 설정 — 이름·난이도, Google 드라이브 자동 저장, 사진 읽기 키');
+    }
     var label = $('#fReviewLabel');
     if (label) label.textContent = name + '의 한 줄 독후감';
     var review = $('#fReview');
@@ -332,9 +341,14 @@
     }).join('') || '<p class="form-note">자료를 먼저 불러와 주세요.</p>';
   }
 
-  function openKidModal() {
-    var modal = $('#kidModal');
+  /* ------------------------------------------- 은서 설정 모달
+     이름·난이도, Google 드라이브 자동 저장, 사진 읽기(Gemini) 키를 한 모달에 모은다.
+     헤더의 '👧 은서 · 설정' 칩 하나가 이 모달을 열고, 연결이 끝난 카드는 한 줄로 접혀 있다.
+     탭 본문에는 필요할 때만 한 줄 안내(#driveHint)를 남긴다. */
+  function openSettings() {
+    var modal = $('#settingsModal');
     if (!modal) return;
+    // 이름·난이도 초안은 열 때마다 지금 값에서 새로 시작한다
     state.kidDraft = sanitizeProfile(state.profile);
     state.kidMode = {};
     var input = $('#kidName');
@@ -342,24 +356,6 @@
     var note = $('#kidNote');
     if (note) { note.textContent = ''; note.className = 'form-note'; }
     renderKidLevels();
-    modal.hidden = false;
-    if (input && input.focus) {
-      try { input.focus({ preventScroll: true }); } catch (err) { input.focus(); }
-    }
-  }
-
-  function closeKidModal() {
-    var modal = $('#kidModal');
-    if (modal) modal.hidden = true;
-    state.kidDraft = null;
-  }
-
-  /* ------------------------------------------- ⚙️ 설정 모달
-     Google 드라이브 자동 저장과 사진 읽기(Gemini) 키 카드는 탭 본문에 두지 않고
-     오른쪽 위 '⚙️ 설정' 안에 모아 둔다. 탭 본문에는 필요할 때만 한 줄 안내를 남긴다. */
-  function openSettings() {
-    var modal = $('#settingsModal');
-    if (!modal) return;
     modal.hidden = false;
     var closeBtn = $('#settingsClose');
     if (closeBtn && closeBtn.focus) {
@@ -373,11 +369,10 @@
   function closeSettings() {
     var modal = $('#settingsModal');
     if (modal) modal.hidden = true;
+    state.kidDraft = null;
   }
 
   function bindSettings() {
-    var openBtn = $('#settingsOpen');
-    if (openBtn) openBtn.addEventListener('click', openSettings);
     var closeBtn = $('#settingsClose');
     if (closeBtn) closeBtn.addEventListener('click', closeSettings);
     var modal = $('#settingsModal');
@@ -405,7 +400,7 @@
     if (typed) draft.name = typed.slice(0, 12);
     saveProfile(draft);
     state.kidDraft = null;
-    closeKidModal();
+    closeSettings();
     applyProfile();
     renderGuide();
     renderLibrary();
@@ -418,10 +413,9 @@
   }
 
   function bindKid() {
+    // 헤더의 '👧 은서 · 설정' 칩 하나가 설정 모달을 연다
     var chip = $('#kidChip');
-    if (chip) chip.addEventListener('click', openKidModal);
-    var closeBtn = $('#kidClose');
-    if (closeBtn) closeBtn.addEventListener('click', closeKidModal);
+    if (chip) chip.addEventListener('click', openSettings);
     var saveBtn = $('#kidSave');
     if (saveBtn) saveBtn.addEventListener('click', confirmKidModal);
     var resetBtn = $('#kidReset');
@@ -433,12 +427,6 @@
         if (input) input.value = state.kidDraft.name;
         renderKidLevels();
         toast('기본값(' + state.kidDraft.name + ')으로 되돌렸어요');
-      });
-    }
-    var modal = $('#kidModal');
-    if (modal) {
-      modal.addEventListener('click', function (e) {
-        if (e.target === modal) closeKidModal();
       });
     }
     var levels = $('#kidLevels');
@@ -468,9 +456,7 @@
         state.kidDraft.name = String(nameInput.value || '');
       });
     }
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && modal && !modal.hidden) closeKidModal();
-    });
+    // 모달 배경 탭·Esc 닫기는 bindSettings 가 맡는다
   }
 
   /* ---------------------------------------------------------------- init */
@@ -2290,7 +2276,7 @@
     }
     if (state.sync === 'static') {
       el.classList.add('is-warn');
-      el.textContent = '기록은 이 브라우저에 저장돼요. ⚙️ 설정에서 Google 드라이브 자동 저장을 연결하면 다른 기기와도 이어져요.';
+      el.textContent = '기록은 이 브라우저에 저장돼요. ' + childName() + ' 설정에서 Google 드라이브 자동 저장을 연결하면 다른 기기와도 이어져요.';
       return;
     }
     if (state.sync === 'demo') {
@@ -2648,8 +2634,6 @@
     stepOf: stepOf,
     stepsOf: stepsOf,
     childName: childName,
-    openKidModal: openKidModal,
-    closeKidModal: closeKidModal,
     openSettings: openSettings,
     closeSettings: closeSettings,
     renderKidLevels: renderKidLevels,
