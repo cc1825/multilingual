@@ -1975,10 +1975,11 @@
       .catch(function () { return null; });
 
     apiPromise.then(function (data) {
+      var notionRecords = [];
       if (data && data.ok && !data.demo) {
         state.sync = 'notion';
         state.missingColumns = data.missingColumns || [];
-        var notionRecords = (data.records || []).map(function (r) {
+        notionRecords = (data.records || []).map(function (r) {
           return Object.assign({}, r, { source: 'notion' });
         });
         var keyOf = function (r) { return [r.date, r.title, r.isbn || ''].join('|'); };
@@ -2000,7 +2001,151 @@
       renderRecords();
       renderStats();
       renderSyncNote();
+      // 노션 연결이 살아 있으면 기기에만 남은 기록([기기] 배지)을 노션에 올린다
+      if (state.sync === 'notion') uploadDeviceRecords(notionRecords);
     });
+  }
+
+  /* ------------------------------------- 기기 기록 → 노션 자동 업로드
+     인터넷 문제 등으로 이 기기에만 저장된 기록(source: 'local' / notionId 없음)을
+     새로고침(또는 노션 연결 성공) 때 조용히 노션 DB로 올린다.
+     - 서버 함수가 살아 있는 배포본(Vercel·Netlify)에서 노션 조회가 성공한 경우(state.sync === 'notion')에만 동작
+     - 파일 미리보기(file://)·정적 호스팅(GitHub Pages)에서는 아무 것도 하지 않는다
+     - 이미 노션에 있는 항목은 올리지 않고 로컬 사본에 notionId만 채워 [기기] 배지를 정리한다
+     - 실패한 항목은 local 로 남겨 다음 새로고침 때 다시 시도한다 */
+  var uploadTask = null; // 동시 실행(재진입) 방지 — 진행 중인 업로드 약속을 들고 있는다
+
+  function recordKeyOf(r) {
+    return [(r && r.date) || '', (r && r.title) || '', (r && r.language) || ''].join('|');
+  }
+  function isbnKeyOf(r) {
+    return r && r.isbn ? [r.date || '', r.title || '', r.isbn].join('|') : '';
+  }
+
+  // 노션 목록을 date+title+language 로 찾고, 같은 책(ISBN)으로도 한 번 더 찾는다
+  function notionLookup(notionRecords) {
+    var byKey = {};
+    var byIsbn = {};
+    (notionRecords || []).forEach(function (r) {
+      if (!r) return;
+      var k = recordKeyOf(r);
+      if (!byKey[k]) byKey[k] = r;
+      var ik = isbnKeyOf(r);
+      if (ik && !byIsbn[ik]) byIsbn[ik] = r;
+    });
+    return { byKey: byKey, byIsbn: byIsbn };
+  }
+
+  function notionTwinOf(record, lookup) {
+    var hit = lookup.byKey[recordKeyOf(record)];
+    if (hit) return hit;
+    var ik = isbnKeyOf(record);
+    return (ik && lookup.byIsbn[ik]) || null;
+  }
+
+  function uploadPayloadOf(record) {
+    return {
+      title: record.title || '',
+      language: record.language || '',
+      type: record.type || '',
+      date: record.date || state.today,
+      level: record.level || '',
+      activity: record.activity || '',
+      review: record.review || '',
+      isbn: record.isbn || ''
+    };
+  }
+
+  // 노션에 올라간 기록을 화면 목록에서도 노션 항목으로 바꾼다 ([기기] 배지 정리)
+  function markRecordUploaded(record, notionRecord) {
+    var key = recordKeyOf(record);
+    var saved = Object.assign({}, record, notionRecord || {}, { source: 'notion' });
+    if (notionRecord && notionRecord.id) saved.notionId = notionRecord.id;
+    var hasNotion = false;
+    state.records.forEach(function (r) {
+      if (r.source === 'notion' && recordKeyOf(r) === key) hasNotion = true;
+    });
+    var placed = false;
+    var next = [];
+    state.records.forEach(function (r) {
+      if (recordKeyOf(r) !== key) { next.push(r); return; }
+      if (r.source === 'notion') { next.push(r); return; }   // 노션 사본은 그대로 둔다
+      if (hasNotion || placed) return;                        // 중복된 로컬 사본은 숨긴다
+      placed = true;
+      next.push(saved);
+    });
+    if (!placed && !hasNotion) next.push(saved);
+    state.records = next;
+  }
+
+  // 로컬 사본에 노션 페이지 id 를 채워 넣는다(올리지 않고 중복만 막는 경우)
+  function adoptNotionTwin(record, twin) {
+    var key = recordKeyOf(record);
+    var hasNotion = false;
+    state.records.forEach(function (r) {
+      if (r.source === 'notion' && recordKeyOf(r) === key) hasNotion = true;
+    });
+    if (!hasNotion) return;
+    state.records = state.records.filter(function (r) {
+      return !(recordKeyOf(r) === key && r.source !== 'notion');
+    });
+  }
+
+  function uploadDeviceRecords(notionRecords) {
+    if (FILE_MODE || STATIC || state.sync !== 'notion') return Promise.resolve(0);
+    if (uploadTask) return uploadTask;
+
+    var stored = readLS(LS.logs, []) || [];
+    var lookup = notionLookup(notionRecords);
+    var pending = [];
+    var queued = {};
+    var adopted = [];
+    var next = stored.map(function (r) {
+      if (!r || r.notionId || r.source === 'notion') return r;
+      var twin = notionTwinOf(r, lookup);
+      if (!twin) {
+        // 같은 날·같은 책이 두 줄 있으면 한 번만 올린다
+        var qk = recordKeyOf(r);
+        if (!queued[qk]) { queued[qk] = true; pending.push(r); }
+        return r;
+      }
+      // 이미 노션에 있는 항목 — notionId 를 채우고 [기기] 배지를 정리한다
+      adopted.push(r);
+      return Object.assign({}, r, { notionId: twin.id || '', source: 'notion' });
+    });
+    if (adopted.length) {
+      writeLS(LS.logs, next);
+      adopted.forEach(function (r) { adoptNotionTwin(r, lookup.byKey[recordKeyOf(r)]); });
+      renderRecords();
+    }
+    if (!pending.length) return Promise.resolve(0);
+
+    var done = 0;
+    var run = pending.reduce(function (chain, record) {
+      return chain.then(function () {
+        return postRecord(uploadPayloadOf(record))
+          .then(function (result) {
+            if (result && result.ok && result.saved) {
+              saveLocal(record, result.record);
+              markRecordUploaded(record, result.record);
+              done += 1;
+            }
+            // 실패한 항목은 손대지 않고 local 로 남긴다(다음 새로고침에 다시 시도)
+          })
+          .catch(function () { /* 이 항목만 건너뛰고 다음 항목으로 */ });
+      });
+    }, Promise.resolve()).then(function () {
+      if (done > 0) {
+        renderRecords();
+        renderStats();
+        renderSyncNote();
+        toast('기기에 있던 기록 ' + done + '건을 노션에 올렸어요 ✓');
+      }
+      return done;
+    });
+
+    uploadTask = run.then(function (n) { uploadTask = null; return n; }, function () { uploadTask = null; return 0; });
+    return uploadTask;
   }
 
   function sortByDate(list) {
@@ -2469,6 +2614,8 @@
     filteredItems: filteredItems,
     renderGuide: renderGuide,
     renderLibrary: renderLibrary,
+    loadRecords: loadRecords,
+    uploadDeviceRecords: uploadDeviceRecords,
     profileSummary: profileSummary,
     defaultProfile: defaultProfile,
     exportRecords: exportRecords,

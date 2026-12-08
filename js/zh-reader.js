@@ -1511,6 +1511,32 @@
   }
 
   /* --------------------------------------------------------- Gemini 설정 화면 */
+  /* 키가 저장돼 있으면 이 카드는 한 줄로 접혀 책 읽기 화면을 가리지 않는다.
+     '키 변경'을 누르면 펼치고, 저장하거나 '닫기'를 누르면 다시 접힌다.
+     화면을 새로 열면 언제나 접힌 채로 시작한다(키가 없을 때만 펼쳐 보여 준다). */
+  var geminiOpen = false;   // 이번 화면에서 '키 변경'으로 펼쳐 둔 상태
+
+  function geminiLayout() {
+    var card = $('#geminiCard');
+    if (!card) return;
+    var hasKey = geminiReady();
+    var open = !hasKey || geminiOpen;
+    card.classList.toggle('is-collapsed', hasKey && !open);
+    var summary = $('#geminiSummary');
+    if (summary) summary.hidden = !(hasKey && !open);
+    var body = $('#geminiBody');
+    if (body) body.hidden = !open;
+    var close = $('#geminiClose');
+    if (close) close.hidden = !(hasKey && open);
+    var change = $('#geminiChange');
+    if (change) change.setAttribute('aria-expanded', hasKey && open ? 'true' : 'false');
+  }
+
+  function geminiSetOpen(open) {
+    geminiOpen = Boolean(open) && geminiReady();
+    geminiLayout();
+  }
+
   function renderGemini() {
     var cfg = geminiConfig();
     var stateEl = $('#geminiState');
@@ -1530,6 +1556,7 @@
         ? 'Gemini 키가 있어요 — 사진을 찍으면 글자와 문장별 한국어 뜻을 한 번에 읽어 바로 열어요.'
         : '키 없이도 브라우저 글자 읽기(Tesseract)로 돼요 — 처음 한 번만 언어 데이터(2~20MB)를 내려받아요. 더 정확한 인식과 문장별 한국어 해석은 위에 Gemini 키를 넣어 주세요.';
     }
+    geminiLayout();
   }
 
   function geminiSetNote(text, isError) {
@@ -1542,6 +1569,20 @@
   function bindGemini() {
     var card = $('#geminiCard');
     if (!card) return;
+    // 접힌 한 줄 — '키 변경'을 누르면 설정 칸을 펼친다
+    var change = $('#geminiChange');
+    if (change) change.addEventListener('click', function () {
+      geminiSetOpen(true);
+      var body = $('#geminiBody');
+      if (body && body.focus) body.focus({ preventScroll: true });
+    });
+    // 펼친 상태의 '닫기' — 키는 그대로 두고 다시 한 줄로 접는다
+    var close = $('#geminiClose');
+    if (close) close.addEventListener('click', function () {
+      geminiSetOpen(false);
+      var back = $('#geminiChange');
+      if (back && back.focus) back.focus({ preventScroll: true });
+    });
     var save = $('#geminiSave');
     if (save) save.addEventListener('click', function () {
       var keyInput = $('#geminiKey');
@@ -1557,6 +1598,9 @@
       saveGeminiConfig(key, model);
       renderGemini();
       geminiSetNote('저장했어요. 이제 사진을 찍으면 Gemini가 글자와 문장 뜻을 함께 읽어요.', false);
+      geminiSetOpen(false);   // 저장하면 한 줄로 접어 책 읽기 화면을 비운다
+      var back = $('#geminiChange');
+      if (back && back.focus) back.focus({ preventScroll: true });
       toast('Gemini 키를 이 기기에 저장했어요');
     });
     var clear = $('#geminiClear');
@@ -1565,6 +1609,7 @@
       if (!root.confirm('이 기기에 저장한 Gemini API 키를 지울까요?')) return;
       writeLS(GEMINI_LS, {});
       renderGemini();
+      geminiSetOpen(false);   // 키가 없으니 설정 칸을 펼친 채로 둔다
       geminiSetNote('키를 지웠어요. 이제 브라우저 글자 인식으로 사진을 읽어요.', false);
       toast('Gemini 키를 지웠어요');
     });

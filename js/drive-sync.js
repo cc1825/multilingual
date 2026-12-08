@@ -36,7 +36,7 @@
   /** ── 여기에 Google Cloud Console 에서 만든 '웹 애플리케이션' OAuth 클라이언트 ID 를 넣는다.
    *     (승인된 자바스크립트 출처: https://cc1825.github.io)
    *     비어 있으면 화면은 'Google 로그인 준비 중' 상태로만 보인다. */
-  var GOOGLE_CLIENT_ID = '';
+  var GOOGLE_CLIENT_ID = '401223802817-8nd69s4dmfpaeod2l6122h41a523ral3.apps.googleusercontent.com';
 
   var LS_CLIENT = 'eunseo.gdrive.client-id.v1';   // 개발·시험용 Client ID (상수보다 우선하지 않는다)
   var LS_STATE = 'eunseo.gdrive.state.v1';        // { sheetId, lastSyncAt, deleted:{} }

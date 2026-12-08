@@ -140,30 +140,39 @@
         <p class="form-note" id="zhIntroNote">읽어 온 글자는 등록 전에 직접 고칠 수 있고, 언어는 언제든 바꿀 수 있어요.</p>
       </article>
 
-      <!-- 사진 읽기 도우미 — Gemini API 키(이 기기에만 저장) -->
+      <!-- 사진 읽기 도우미 — Gemini API 키(이 기기에만 저장)
+           키가 이미 저장돼 있으면 이 한 줄로 접혀 있어 책 읽기 화면을 가리지 않는다.
+           '키 변경'을 누르면 펼쳐지고, 저장하거나 닫으면 다시 접힌다. -->
       <section class="card gemini-card" id="geminiCard">
-        <div class="card-head">
-          <h2>🔑 사진 읽기 도우미 (Gemini)</h2>
-          <span class="badge-soft" id="geminiState">키 없음</span>
+        <div class="gemini-collapsed" id="geminiSummary" hidden>
+          <span class="gemini-summary-text">🔑 사진 읽기 연결됨</span>
+          <button type="button" class="mini-btn" id="geminiChange" aria-controls="geminiBody" aria-expanded="false">키 변경</button>
         </div>
-        <p class="gemini-lead">Google AI Studio에서 만든 <b>무료 API 키</b>를 넣으면 사진에서 글자를 읽는 것뿐 아니라 <b>문장별 한국어 뜻</b>까지 한 번에 받아 와요. 키는 이 기기(localStorage)에만 저장되고 어디로도 보내지 않아요.</p>
-        <div class="gemini-grid">
-          <label class="field" for="geminiKey">
-            <span class="field-label">API 키 <span class="field-note" id="geminiKeyNote"></span></span>
-            <input id="geminiKey" type="password" autocomplete="off" spellcheck="false" placeholder="AIza… 또는 AQ.…" />
-          </label>
-          <label class="field" for="geminiModel">
-            <span class="field-label">모델 <span class="field-note">무료 모델 기본값</span></span>
-            <input id="geminiModel" type="text" autocomplete="off" spellcheck="false" placeholder="gemini-3.5-flash-lite" />
-          </label>
+        <div class="gemini-body" id="geminiBody" tabindex="-1">
+          <div class="card-head">
+            <h2>🔑 사진 읽기 도우미 (Gemini)</h2>
+            <span class="badge-soft" id="geminiState">키 없음</span>
+          </div>
+          <p class="gemini-lead">Google AI Studio에서 만든 <b>무료 API 키</b>를 넣으면 사진에서 글자를 읽는 것뿐 아니라 <b>문장별 한국어 뜻</b>까지 한 번에 받아 와요. 키는 이 기기(localStorage)에만 저장되고 어디로도 보내지 않아요.</p>
+          <div class="gemini-grid">
+            <label class="field" for="geminiKey">
+              <span class="field-label">API 키 <span class="field-note" id="geminiKeyNote"></span></span>
+              <input id="geminiKey" type="password" autocomplete="off" spellcheck="false" placeholder="AIza… 또는 AQ.…" />
+            </label>
+            <label class="field" for="geminiModel">
+              <span class="field-label">모델 <span class="field-note">무료 모델 기본값</span></span>
+              <input id="geminiModel" type="text" autocomplete="off" spellcheck="false" placeholder="gemini-3.5-flash-lite" />
+            </label>
+          </div>
+          <div class="gemini-actions">
+            <button type="button" class="primary-btn" id="geminiSave">키 저장</button>
+            <button type="button" class="mini-btn" id="geminiTest">연결 테스트</button>
+            <button type="button" class="mini-btn" id="geminiClear">키 지우기</button>
+            <a class="mini-btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">키 만들기</a>
+            <button type="button" class="mini-btn gemini-close" id="geminiClose" hidden>닫기</button>
+          </div>
+          <p class="form-note" id="geminiNote" role="status" aria-live="polite">키를 넣지 않아도 사진 읽기와 문장 뜻은 브라우저에서 돌아가요. 키가 있으면 더 정확하고 빨라요.</p>
         </div>
-        <div class="gemini-actions">
-          <button type="button" class="primary-btn" id="geminiSave">키 저장</button>
-          <button type="button" class="mini-btn" id="geminiTest">연결 테스트</button>
-          <button type="button" class="mini-btn" id="geminiClear">키 지우기</button>
-          <a class="mini-btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">키 만들기</a>
-        </div>
-        <p class="form-note" id="geminiNote" role="status" aria-live="polite">키를 넣지 않아도 사진 읽기와 문장 뜻은 브라우저에서 돌아가요. 키가 있으면 더 정확하고 빨라요.</p>
       </section>
 
       <section class="card" id="zhLibraryCard">
