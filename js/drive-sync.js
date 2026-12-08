@@ -1340,7 +1340,35 @@
     return mine + '를 내 Google 드라이브의 multilingual-playground-backup 시트에 표로 저장해 두면, 아이폰·태블릿 어느 기기에서 로그인해도 같은 책과 기록을 볼 수 있어요.';
   }
 
+  /* 탭 본문에는 카드 대신 한 줄만 — 연결이 필요할 때(로그인 전·오류·밀린 기록)만 보인다 */
+  function hintText() {
+    if (!configured()) return '';
+    if (state.phase === 'error') return '☁️ 드라이브 저장에 문제가 있어요.';
+    if (!isSignedIn()) return '☁️ Google 드라이브 자동 저장이 꺼져 있어요.';
+    if (hasPending()) return '☁️ 아직 올리지 못한 기록이 있어요.';
+    return '';
+  }
+
+  function renderHint() {
+    var el = $('#driveHint');
+    if (!el || !root.document) return;
+    var text = hintText();
+    el.hidden = !text;
+    while (el.firstChild) el.removeChild(el.firstChild);
+    if (!text) return;
+    var span = root.document.createElement('span');
+    span.textContent = text;
+    el.appendChild(span);
+    var btn = root.document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'link-btn';
+    btn.setAttribute('data-open-settings', '');
+    btn.textContent = '설정 열기';
+    el.appendChild(btn);
+  }
+
   function render() {
+    renderHint();
     var card = $('#driveCard');
     if (card) {
       card.classList.toggle('is-off', !configured());
@@ -1388,13 +1416,14 @@
     }
   }
 
+  /* 상태 배지·한 줄 안내를 누르면 ⚙️ 설정 모달을 연다 (그 안에 드라이브 카드가 있다) */
   function openCard() {
-    var logTab = root.document ? root.document.querySelector('[data-tab="log"]') : null;
-    if (logTab && !logTab.classList.contains('is-on')) logTab.click();
-    var card = $('#driveCard');
-    if (card && card.scrollIntoView) {
-      root.setTimeout(function () { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
+    if (root.__eunseoSettings && typeof root.__eunseoSettings.open === 'function') {
+      root.__eunseoSettings.open();
+      return;
     }
+    var opener = root.document ? root.document.getElementById('settingsOpen') : null;
+    if (opener && opener.click) opener.click();
   }
 
   function bind() {
@@ -1505,6 +1534,8 @@
       loadState: loadState,
       persistState: persistState,
       render: render,
+      renderHint: renderHint,
+      hintText: hintText,
       scheduleSave: scheduleSave,
       hookStorage: hookStorage,
       errorText: errorText,

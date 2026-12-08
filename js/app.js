@@ -354,6 +354,50 @@
     state.kidDraft = null;
   }
 
+  /* ------------------------------------------- ⚙️ 설정 모달
+     Google 드라이브 자동 저장과 사진 읽기(Gemini) 키 카드는 탭 본문에 두지 않고
+     오른쪽 위 '⚙️ 설정' 안에 모아 둔다. 탭 본문에는 필요할 때만 한 줄 안내를 남긴다. */
+  function openSettings() {
+    var modal = $('#settingsModal');
+    if (!modal) return;
+    modal.hidden = false;
+    var closeBtn = $('#settingsClose');
+    if (closeBtn && closeBtn.focus) {
+      try { closeBtn.focus({ preventScroll: true }); } catch (err) { closeBtn.focus(); }
+    }
+    // 카드 안의 상태(드라이브 연결·키 유무)를 열 때마다 최신으로 맞춘다
+    if (window.EunseoDrive && window.EunseoDrive.render) window.EunseoDrive.render();
+    if (window.ZhReader && window.ZhReader.renderGemini) window.ZhReader.renderGemini();
+  }
+
+  function closeSettings() {
+    var modal = $('#settingsModal');
+    if (modal) modal.hidden = true;
+  }
+
+  function bindSettings() {
+    var openBtn = $('#settingsOpen');
+    if (openBtn) openBtn.addEventListener('click', openSettings);
+    var closeBtn = $('#settingsClose');
+    if (closeBtn) closeBtn.addEventListener('click', closeSettings);
+    var modal = $('#settingsModal');
+    if (modal) {
+      modal.addEventListener('click', function (e) {
+        if (e.target === modal) closeSettings();
+      });
+    }
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && modal && !modal.hidden) closeSettings();
+    });
+    // 탭 본문의 한 줄 안내·상태 배지에 있는 '설정 열기'도 같은 모달을 연다
+    document.addEventListener('click', function (e) {
+      var pick = e.target && e.target.closest ? e.target.closest('[data-open-settings]') : null;
+      if (!pick) return;
+      e.preventDefault();
+      openSettings();
+    });
+  }
+
   function confirmKidModal() {
     var draft = sanitizeProfile(state.kidDraft || state.profile);
     var input = $('#kidName');
@@ -440,6 +484,7 @@
     bindLibrary();
     bindScanner();
     bindKid();
+    bindSettings();
     watchNetlifyBadge();
 
     var prefs = readLS(LS.prefs, {}) || {};
@@ -2245,7 +2290,7 @@
     }
     if (state.sync === 'static') {
       el.classList.add('is-warn');
-      el.textContent = '기록은 이 브라우저에 저장돼요. 위쪽 Google 드라이브 자동 저장을 연결하면 다른 기기와도 이어져요.';
+      el.textContent = '기록은 이 브라우저에 저장돼요. ⚙️ 설정에서 Google 드라이브 자동 저장을 연결하면 다른 기기와도 이어져요.';
       return;
     }
     if (state.sync === 'demo') {
@@ -2605,6 +2650,8 @@
     childName: childName,
     openKidModal: openKidModal,
     closeKidModal: closeKidModal,
+    openSettings: openSettings,
+    closeSettings: closeSettings,
     renderKidLevels: renderKidLevels,
     confirmKidModal: confirmKidModal,
     saveProfile: saveProfile,
@@ -2622,5 +2669,6 @@
     importRecords: importRecords
   };
   // 중국어 읽기 탭이 공유 링크로 열릴 때 탭을 바꿀 수 있게
+  window.__eunseoSettings = { open: openSettings, close: closeSettings };
   window.__eunseoSwitchTab = switchTab;
 })();
