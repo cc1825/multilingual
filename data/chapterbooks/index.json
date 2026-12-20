@@ -1,0 +1,163 @@
+{
+  "title": "어린이 명작 챕터북 6권",
+  "updated": "2026-12-20",
+  "count": 6,
+  "books": [
+    {
+      "slug": "narnia",
+      "title": "나니아 연대기: 사자, 마녀, 그리고 옷장",
+      "titleEn": "The Lion, the Witch and the Wardrobe",
+      "short": "사자, 마녀, 그리고 옷장",
+      "series": "나니아 연대기 1",
+      "author": "C. S. Lewis",
+      "lang": "en",
+      "mode": "chapterbook",
+      "format": "book",
+      "tag": "판타지 · 모험",
+      "blurb": "옷장 문을 연 루시가 눈 내리는 나니아로! 네 아이와 아슬란의 모험이 시작돼요.",
+      "accent": "#a67c3d",
+      "accentSoft": "#f7ecd6",
+      "cover": "data/chapterbooks/covers/narnia.jpg",
+      "source": {
+        "name": "FadedPage eBook #201410B2",
+        "url": "https://www.fadedpage.com/showbook.php?pid=201410B2",
+        "note": "캐나다 퍼블릭 도메인 (FadedPage)"
+      },
+      "meta": {
+        "chapters": 17,
+        "paragraphs": 820,
+        "words": 37157
+      }
+    },
+    {
+      "slug": "oz",
+      "title": "오즈의 마법사",
+      "titleEn": "The Wonderful Wizard of Oz",
+      "short": "오즈의 마법사",
+      "series": "세계 명작",
+      "author": "L. Frank Baum",
+      "lang": "en",
+      "mode": "chapterbook",
+      "format": "book",
+      "tag": "모험 · 마법",
+      "blurb": "회오리바람에 실려 오즈로 간 도로시, 허수아비·양철 나무꾼·사자를 만나 길을 떠나요.",
+      "accent": "#3e7c59",
+      "accentSoft": "#e4f2e7",
+      "cover": "data/chapterbooks/covers/oz.jpg",
+      "source": {
+        "name": "Project Gutenberg eBook #55",
+        "url": "https://www.gutenberg.org/ebooks/55",
+        "note": "퍼블릭 도메인 (Project Gutenberg)"
+      },
+      "meta": {
+        "chapters": 24,
+        "paragraphs": 1104,
+        "words": 39109
+      }
+    },
+    {
+      "slug": "peter-pan",
+      "title": "피터 팬",
+      "titleEn": "Peter Pan (Peter and Wendy)",
+      "short": "피터 팬",
+      "series": "세계 명작",
+      "author": "J. M. Barrie",
+      "lang": "en",
+      "mode": "chapterbook",
+      "format": "book",
+      "tag": "판타지 · 모험",
+      "blurb": "네버랜드로 날아간 웬디와 아이들, 영원히 자라지 않는 피터와 후크 선장의 모험.",
+      "accent": "#356e58",
+      "accentSoft": "#e1f0e8",
+      "cover": "data/chapterbooks/covers/peter-pan.jpg",
+      "source": {
+        "name": "Project Gutenberg eBook #16",
+        "url": "https://www.gutenberg.org/ebooks/16",
+        "note": "퍼블릭 도메인 (Project Gutenberg)"
+      },
+      "meta": {
+        "chapters": 17,
+        "paragraphs": 1653,
+        "words": 47017
+      }
+    },
+    {
+      "slug": "alice",
+      "title": "이상한 나라의 앨리스",
+      "titleEn": "Alice's Adventures in Wonderland",
+      "short": "이상한 나라의 앨리스",
+      "series": "세계 명작",
+      "author": "Lewis Carroll",
+      "lang": "en",
+      "mode": "chapterbook",
+      "format": "book",
+      "tag": "판타지 · 상상",
+      "blurb": "하얀 토끼를 따라간 구멍 속에서 시작되는 엉뚱하고 신기한 이야기.",
+      "accent": "#b44b68",
+      "accentSoft": "#fbe6ec",
+      "cover": "data/chapterbooks/covers/alice.jpg",
+      "source": {
+        "name": "Project Gutenberg eBook #11",
+        "url": "https://www.gutenberg.org/ebooks/11",
+        "note": "퍼블릭 도메인 (Project Gutenberg)"
+      },
+      "meta": {
+        "chapters": 12,
+        "paragraphs": 789,
+        "words": 26309
+      }
+    },
+    {
+      "slug": "winnie-the-pooh",
+      "title": "곰돌이 푸",
+      "titleEn": "Winnie-the-Pooh",
+      "short": "곰돌이 푸",
+      "series": "세계 명작",
+      "author": "A. A. Milne",
+      "lang": "en",
+      "mode": "chapterbook",
+      "format": "book",
+      "tag": "우정 · 유머",
+      "blurb": "백 에이커 숲에서 벌어지는 푸와 피글렛, 이요르의 다정하고 재미있는 하루하루.",
+      "accent": "#c5653f",
+      "accentSoft": "#fbe8dc",
+      "cover": "data/chapterbooks/covers/winnie-the-pooh.jpg",
+      "source": {
+        "name": "Project Gutenberg eBook #67098",
+        "url": "https://www.gutenberg.org/ebooks/67098",
+        "note": "퍼블릭 도메인 (Project Gutenberg)"
+      },
+      "meta": {
+        "chapters": 10,
+        "paragraphs": 1066,
+        "words": 21930
+      }
+    },
+    {
+      "slug": "secret-garden",
+      "title": "비밀의 화원",
+      "titleEn": "The Secret Garden",
+      "short": "비밀의 화원",
+      "series": "세계 명작",
+      "author": "Frances Hodgson Burnett",
+      "lang": "en",
+      "mode": "chapterbook",
+      "format": "book",
+      "tag": "성장 · 우정",
+      "blurb": "잠긴 문 너머 비밀 정원을 찾아낸 메리. 그 안에서 마음도 초록빛으로 자라요.",
+      "accent": "#46733f",
+      "accentSoft": "#e5f1df",
+      "cover": "data/chapterbooks/covers/secret-garden.jpg",
+      "source": {
+        "name": "Project Gutenberg eBook #113",
+        "url": "https://www.gutenberg.org/ebooks/113",
+        "note": "퍼블릭 도메인 (Project Gutenberg)"
+      },
+      "meta": {
+        "chapters": 27,
+        "paragraphs": 2132,
+        "words": 80310
+      }
+    }
+  ]
+}

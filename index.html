@@ -114,6 +114,16 @@
           </label>
         </div>
       </div>
+      <section class="cb-shelf" id="cbShelf" hidden aria-labelledby="cbShelfTitle">
+        <div class="cb-shelf-head">
+          <div>
+            <h2 id="cbShelfTitle">🌙 어린이 명작 챕터북</h2>
+            <p>문단이 이어지는 진짜 책처럼, 한 쪽씩 넘겨 읽어요</p>
+          </div>
+          <span class="cb-shelf-count" id="cbShelfCount">6권</span>
+        </div>
+        <div class="cb-shelf-row" id="cbShelfRow"></div>
+      </section>
       <p class="result-count" id="resultCount" aria-live="polite"></p>
       <div id="libraryList" class="card-grid"></div>
       <div class="section-head">
@@ -325,6 +335,99 @@
   </main>
 </div>
 
+<!-- 어린이 명작 챕터북 — 종이책처럼 넘겨 읽는 책 읽기 모드 -->
+<div class="cb-overlay" id="chapterReader" hidden role="dialog" aria-modal="true" aria-labelledby="cbTitle">
+  <div class="cb-paper-bg" aria-hidden="true"></div>
+  <div class="cb-shell">
+    <header class="cb-top">
+      <button type="button" class="cb-top-btn" id="cbClose" aria-label="책장으로 나가기">← <span>책장</span></button>
+      <div class="cb-top-title">
+        <span class="cb-top-series" id="cbSeries">어린이 명작</span>
+        <strong id="cbTitle">책 제목</strong>
+      </div>
+      <button type="button" class="cb-top-btn" id="cbTocOpen" aria-haspopup="dialog" aria-controls="cbToc">☰ <span>목차</span></button>
+    </header>
+
+    <section class="cb-stage" aria-label="책 읽기">
+      <div class="cb-book">
+        <div class="cb-page" id="cbPage">
+          <div class="cb-page-head">
+            <span class="cb-chapno" id="cbChapterNo"></span>
+            <span class="cb-chaptitle" id="cbChapterTitle"></span>
+          </div>
+          <div class="cb-page-text" id="cbPageText"></div>
+          <div class="cb-page-foot">
+            <span class="cb-page-book" id="cbPageBook"></span>
+            <span class="cb-page-num" id="cbPageNum"></span>
+          </div>
+        </div>
+        <div class="cb-page-measure" id="cbMeasure" aria-hidden="true"></div>
+      </div>
+      <button type="button" class="cb-edge-btn cb-edge-prev" id="cbPrev" aria-label="이전 쪽">‹</button>
+      <button type="button" class="cb-edge-btn cb-edge-next" id="cbNext" aria-label="다음 쪽">›</button>
+    </section>
+
+    <div class="cb-dock">
+      <div class="cb-progress" aria-hidden="true"><span id="cbProgress"></span></div>
+      <div class="cb-dock-row">
+        <button type="button" class="cb-page-btn" id="cbPrevBtn">← 이전 쪽</button>
+        <div class="cb-counter" id="cbCounter" aria-live="polite">1 / 1</div>
+        <button type="button" class="cb-page-btn" id="cbNextBtn">다음 쪽 →</button>
+      </div>
+      <div class="cb-tools">
+        <div class="cb-speed" id="cbSpeed" role="radiogroup" aria-label="읽어주기 속도">
+          <span class="cb-speed-label" aria-hidden="true">🐢 읽기 속도</span>
+          <button type="button" class="cb-speed-chip" data-cb-speed="0.5" role="radio" aria-checked="false" title="아주 천천히 (0.5배속)">0.5×</button>
+          <button type="button" class="cb-speed-chip" data-cb-speed="0.7" role="radio" aria-checked="false" title="천천히 (0.7배속)">0.7×</button>
+          <button type="button" class="cb-speed-chip is-on" data-cb-speed="1" role="radio" aria-checked="true" title="보통 (1배속)">1×</button>
+        </div>
+        <button type="button" class="cb-read-btn" id="cbReadPage">🔊 이 쪽 읽기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 고른 문장 — 읽어주기·한국어 뜻 -->
+  <div class="cb-sel" id="cbSel" hidden role="region" aria-label="고른 문장">
+    <div class="cb-sel-top">
+      <p class="cb-sel-text" id="cbSelText"></p>
+      <button type="button" class="cb-x" id="cbSelClose" aria-label="문장 선택 닫기">✕</button>
+    </div>
+    <div class="cb-sel-actions">
+      <button type="button" class="cb-action" id="cbSelSpeak">🔊 문장 듣기</button>
+      <button type="button" class="cb-action is-primary" id="cbSelMean">🇰🇷 뜻 보기</button>
+    </div>
+    <div class="cb-trans" id="cbTrans" hidden></div>
+  </div>
+
+  <!-- 낱말 뜻 팝업 -->
+  <div class="cb-word-pop" id="cbWordPop" hidden role="dialog" aria-label="낱말 뜻">
+    <div class="cb-word-pop-head">
+      <strong id="cbWordText"></strong>
+      <button type="button" class="cb-x" id="cbWordClose" aria-label="낱말 팝업 닫기">✕</button>
+    </div>
+    <div class="cb-word-pop-body">
+      <button type="button" class="cb-word-say" id="cbWordSay">🔊 발음</button>
+      <p class="cb-word-mean" id="cbWordMean">뜻을 찾고 있어요…</p>
+    </div>
+    <button type="button" class="cb-word-sent-btn" id="cbWordSentence">이 문장 듣기</button>
+  </div>
+
+  <!-- 목차 -->
+  <div class="cb-toc" id="cbToc" hidden>
+    <div class="cb-toc-card" role="dialog" aria-modal="true" aria-labelledby="cbTocTitle">
+      <div class="cb-toc-head">
+        <div>
+          <span class="cb-toc-eyebrow">목차</span>
+          <h2 id="cbTocTitle"></h2>
+        </div>
+        <button type="button" class="cb-x" id="cbTocClose" aria-label="목차 닫기">✕</button>
+      </div>
+      <div class="cb-toc-list" id="cbTocList"></div>
+      <p class="cb-toc-source" id="cbTocSource"></p>
+    </div>
+  </div>
+</div>
+
 <!-- 은서 설정 — 한 모달에 ① Google 드라이브 자동 저장 ② 사진 읽기(Gemini) 키 ③ 은서 이름·난이도
      연결이 끝난 카드는 한 줄 요약 바로 접히고, '관리'·'키 변경'을 누르면 다시 펼쳐진다. -->
 <div class="modal" id="settingsModal" hidden role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
@@ -445,6 +548,7 @@
 <script src="js/drive-sync.js" defer></script>
 <script src="js/tts.js" defer></script>
 <script src="js/zh-reader.js" defer></script>
+<script src="js/chapterbooks.js" defer></script>
 <script src="js/app.js" defer></script>
 </body>
 </html>

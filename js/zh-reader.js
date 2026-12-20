@@ -3117,6 +3117,54 @@
     next();
   }
 
+  /* ------------------------------------ 챕터북 단어·문장 조회 (내 캐시·Gemini 공용) */
+  /** 낱말 하나의 한국어 뜻 — 기기 캐시 → 내장 사전 → Gemini 키 순서로 찾는다 */
+  function lookupWord(word, lang) {
+    loadCaches();
+    var code = LANG_INFO[lang] ? lang : 'en';
+    var key = String(word || '').toLowerCase().replace(/[’‘]/g, "'").trim();
+    if (!key) return Promise.resolve('');
+    var cacheKey = code === 'zh' ? key : code + ':' + key;
+    if (state.wordCache && state.wordCache[cacheKey]) return Promise.resolve(state.wordCache[cacheKey]);
+    var builtin = code === 'ru' ? ruGloss(key) : glossaryOf(code, key);
+    if (builtin) return Promise.resolve(builtin);
+    if (!geminiReady()) return Promise.resolve('');
+    return geminiTranslate({ src: code, words: [key] }).then(function (res) {
+      var ko = res && res.words && res.words[key];
+      if (!ko && res && res.words) {
+        var k = Object.keys(res.words)[0];
+        if (k) ko = res.words[k];
+      }
+      if (ko) {
+        state.wordCache[cacheKey] = ko;
+        saveWordCache();
+      }
+      return ko || '';
+    });
+  }
+
+  /** 문장 하나의 한국어 뜻 — 기기 캐시에 있으면 바로, 없으면 Gemini 키로 그때그때 */
+  function translateSentence(sentence, lang) {
+    loadCaches();
+    var code = LANG_INFO[lang] ? lang : 'en';
+    var s = String(sentence || '').trim();
+    if (!s) return Promise.resolve('');
+    if (state.sentCache && state.sentCache[s]) return Promise.resolve(state.sentCache[s]);
+    if (!geminiReady()) return Promise.resolve('');
+    return geminiTranslate({ src: code, sentences: [s] }).then(function (res) {
+      var ko = res && res.sentences && res.sentences[s];
+      if (!ko && res && res.sentences) {
+        var k = Object.keys(res.sentences)[0];
+        if (k) ko = res.sentences[k];
+      }
+      if (ko) {
+        state.sentCache[s] = ko;
+        saveSentCache();
+      }
+      return ko || '';
+    });
+  }
+
   /* ------------------------------------------------------- 공유·내보내기 */
   function b64urlEncode(str) {
     var bytes = new TextEncoder().encode(String(str));
@@ -3494,6 +3542,9 @@
     geminiKeyProblem: geminiKeyProblem,
     geminiTranslate: geminiTranslate,
     geminiJson: geminiJson,
+    geminiError: geminiError,
+    lookupWord: lookupWord,
+    translateSentence: translateSentence,
     normalizeText: normalizeText,
     normalizeOcrText: normalizeOcrText,
     mergeWrappedLines: mergeWrappedLines,

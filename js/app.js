@@ -1204,6 +1204,11 @@
         }).join('')
         : '<div class="empty">이 언어의 무료 사이트는 아직 없어요.</div>';
     }
+
+    // 어린이 명작 챕터북 선반 — 필터·검색어에 맞을 때만 보여 준다
+    if (window.ChapterBooks && typeof window.ChapterBooks.renderShelf === 'function') {
+      window.ChapterBooks.renderShelf();
+    }
   }
 
   function stageExists(value) {
