@@ -1558,6 +1558,7 @@ body.cb-open { overflow: hidden; }
   color: inherit;
   font: inherit;
   line-height: inherit;
+  white-space: nowrap;
   cursor: pointer;
 }
 .cb-word:hover { background: rgba(255, 214, 120, 0.28); }

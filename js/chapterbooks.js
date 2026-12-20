@@ -476,14 +476,17 @@
 
   function sentenceHtml(text) {
     var out = '';
-    var re = /[A-Za-z]+(?:[’'-][A-Za-z]+)*|[^A-Za-z]+/g;
+    // A word and the punctuation right after it stay in one button, so a period never wraps
+    // onto the next line by itself when a line ends at the edge of the page.
+    var re = /([A-Za-z]+(?:[’'-][A-Za-z]+)*)([.,!?;:”’")\]]*)|([^A-Za-z]+)/g;
     var m;
     while ((m = re.exec(String(text || ''))) !== null) {
-      var piece = m[0];
-      if (!/[A-Za-z]/.test(piece)) {
-        out += esc(piece);
+      if (m[1]) {
+        var word = m[1];
+        var tail = m[2] || '';
+        out += '<button type="button" class="cb-word" data-word="' + esc(word) + '" data-key="' + esc(normKey(word)) + '">' + esc(word + tail) + '</button>';
       } else {
-        out += '<button type="button" class="cb-word" data-word="' + esc(piece) + '" data-key="' + esc(normKey(piece)) + '">' + esc(piece) + '</button>';
+        out += esc(m[3] || '');
       }
     }
     return out;
