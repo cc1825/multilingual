@@ -746,12 +746,14 @@
     var text = String(item.text || '');
     var tip = String(item.tip || '');
     var ko = String(item.ko || '');
+    // 영어는 한글 독음 없이 — 중국어 병음 등 다른 언어만 발음 줄을 보여 준다
+    var reading = lang === 'en' ? '' : String(item.reading || '');
     return (
       '<li class="speak-item" data-lang="' + lang + '">' +
       '<div class="si-copy">' +
       '<div class="si-top"><span class="si-text">' + esc(text) + '</span>' +
       (item.situation ? '<span class="s-tag">' + esc(item.situation) + '</span>' : '') + '</div>' +
-      (item.reading ? '<div class="si-reading">' + esc(item.reading) + '</div>' : '') +
+      (reading ? '<div class="si-reading">' + esc(reading) + '</div>' : '') +
       (ko ? '<div class="si-ko">' + esc(ko) + '</div>' : '') +
       (tip ? '<div class="si-tip">' + (lang === 'ko' ? '🇬🇧 ' : '💡 ') + esc(tip) + '</div>' : '') +
       '</div>' +
