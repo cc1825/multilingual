@@ -368,7 +368,10 @@
     </section>
 
     <div class="cb-dock">
-      <div class="cb-progress" aria-hidden="true"><span id="cbProgress"></span></div>
+      <div class="cb-progress-row">
+        <span class="cb-progress-bubble" id="cbProgressBubble" aria-hidden="true">1 / 1쪽</span>
+        <input type="range" class="cb-progress" id="cbPageSlider" min="0" max="0" step="1" value="0" aria-label="쪽 이동 슬라이더" />
+      </div>
       <div class="cb-dock-row">
         <button type="button" class="cb-page-btn" id="cbPrevBtn">← 이전 쪽</button>
         <div class="cb-counter" id="cbCounter" aria-live="polite">1 / 1</div>

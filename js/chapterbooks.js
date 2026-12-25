@@ -54,6 +54,7 @@
     activeSentenceEl: null,
     speed: 1,
     sel: null,
+    selFromWord: false,   // 단어 탭으로 고른 문장(하단 문장 바 없이 낱말 팝업만) — 팝업을 닫으면 해제
     wordEl: null,
     wordToken: 0,
     transToken: 0,
@@ -845,6 +846,7 @@
     updateAudioTimeUI();
     saveAudioPos(true);
     clearAudioHighlight();
+    dropWordSelection();
     if (ok && was && state.source === 'audio' && state.open) audioPlay();
   }
 
@@ -1302,6 +1304,23 @@
     return out;
   }
 
+  /* 챕터 제목(.cb-page-head)은 그 장의 첫 쪽(pageIndex 0)에만 보인다.
+     조판은 첫 쪽 = 제목이 있는 높이(h0), 2쪽부터 = 제목이 없는 더 넓은 높이(h1)로 나눠 계산한다. */
+  function pageBoxDims() {
+    var box = $('#cbPageText');
+    if (!box) return null;
+    var head = $('.cb-page-head');
+    var wasCont = head ? head.classList.contains('is-cont') : false;
+    if (head) head.classList.remove('is-cont');
+    var r0 = box.getBoundingClientRect();
+    var w = Math.floor(r0.width);
+    var h0 = Math.floor(r0.height);
+    if (head) head.classList.add('is-cont');
+    var h1 = head ? Math.floor(box.getBoundingClientRect().height) : h0;
+    if (head) head.classList.toggle('is-cont', wasCont);
+    return { w: w, h0: h0, h1: Math.max(h0, h1), key: w + 'x' + h0 + 'x' + h1 };
+  }
+
   function paginateCurrent(force) {
     var book = state.book;
     var box = $('#cbPageText');
@@ -1310,29 +1329,33 @@
     var chapter = book.chapters[state.chapterIndex];
     if (!chapter) return state.pages || [];
 
-    // 챕터 제목은 쪽마다 같은 높이로 보이므로, 조판 전에 먼저 넣어 둔다
+    // 챕터 제목은 이 장의 첫 쪽에만 보인다 — 조판 전에 먼저 넣어 둔다
     $('#cbChapterNo').textContent = 'CHAPTER ' + chapter.number;
     $('#cbChapterTitle').textContent = chapter.title;
 
-    var rect = box.getBoundingClientRect();
-    var w = Math.floor(rect.width);
-    var h = Math.floor(rect.height);
-    if (w < 20 || h < 20) return state.pages || [];
-    var dimKey = w + 'x' + h;
+    var dims = pageBoxDims();
+    if (!dims) return state.pages || [];
+    var w = dims.w;
+    var h0 = dims.h0;
+    var h1 = dims.h1;
+    if (w < 20 || h0 < 20) return state.pages || [];
+    var dimKey = dims.key;
     if (!force && state.pages && state.pages.length && state.dimKey === dimKey) return state.pages;
 
     measure.style.width = w + 'px';
-    measure.style.height = h + 'px';
+    measure.style.height = h0 + 'px';
     measure.innerHTML = '';
     var pages = [];
     var current = [];
+    var limit = h0;
 
-    function fits() { return measure.scrollHeight <= h + 1; }
+    function fits() { return measure.scrollHeight <= limit + 1; }
     function resetMeasure() { measure.innerHTML = ''; }
     function appendMeasure(text, cont) {
       var p = document.createElement('p');
       p.className = 'cb-para' + (cont ? ' is-cont' : '');
-      p.textContent = text;
+      // 본문과 같은 문장·단어 마크업으로 재서 줄바꿈 높이가 렌더와 정확히 같게 한다
+      p.innerHTML = measureParagraphHtml(text);
       measure.appendChild(p);
       return p;
     }
@@ -1350,6 +1373,11 @@
       pages.push(current);
       current = [];
       resetMeasure();
+      // 2쪽부터는 챕터 제목이 없으니 본문 영역이 더 넓다
+      if (limit !== h1) {
+        limit = h1;
+        measure.style.height = h1 + 'px';
+      }
     }
     function addChunk(text, pi, cont) {
       if (!text) return;
@@ -1417,6 +1445,13 @@
     return out;
   }
 
+  function measureParagraphHtml(text) {
+    var zr = root.ZhReader;
+    var sents = (zr && typeof zr.splitSentences === 'function') ? zr.splitSentences(text, 'en') : [];
+    if (!sents || !sents.length) sents = [text];
+    return sents.map(function (s) { return '<span class="cb-sent">' + sentenceHtml(s) + '</span>'; }).join(' ');
+  }
+
   function paragraphHtml(block, blockIndex) {
     var zr = root.ZhReader;
     var sents = (zr && typeof zr.splitSentences === 'function') ? zr.splitSentences(block.text, 'en') : [];
@@ -1458,10 +1493,12 @@
     var total = pages.length;
     var no = state.pageIndex + 1;
     var chapter = book.chapters[state.chapterIndex];
+    // 챕터 제목은 이 장의 첫 쪽에만 보여 주고 2쪽부터는 숨겨 본문에 자리를 내준다
+    var head = $('.cb-page-head');
+    if (head) head.classList.toggle('is-cont', state.pageIndex !== 0);
     $('#cbPageNum').textContent = no + ' / ' + total;
     $('#cbCounter').textContent = chapter.number + '장 · ' + no + ' / ' + total + '쪽';
-    var bar = $('#cbProgress');
-    if (bar) bar.style.width = Math.round((no / total) * 100) + '%';
+    paintPageSlider(state.pageIndex, total);
     updateNavDisabled();
     saveProgress();
     if (state.tocOpen) renderTocList();
@@ -1482,6 +1519,26 @@
       void pageEl.offsetWidth;
       pageEl.classList.add(dir === 'next' ? 'cb-turn-next' : 'cb-turn-prev');
       root.setTimeout(function () { pageEl.classList.remove('cb-turn-next', 'cb-turn-prev'); }, 360);
+    }
+  }
+
+  /* 쪽수 진행 바 = 드래그·탭 가능한 슬라이더 (0 ~ total-1) */
+  function paintPageSlider(idx, total, showBubble) {
+    var s = $('#cbPageSlider');
+    if (!s) return;
+    var max = Math.max(0, total - 1);
+    var v = clamp(idx, 0, max);
+    s.min = '0';
+    s.max = String(max);
+    s.value = String(v);
+    s.disabled = total <= 1;
+    var pct = max > 0 ? (v / max) * 100 : 0;
+    s.style.setProperty('--p', pct.toFixed(1) + '%');
+    var bubble = $('#cbProgressBubble');
+    if (bubble) {
+      bubble.textContent = (v + 1) + ' / ' + total + '쪽';
+      bubble.style.left = Math.round(9 + Math.max(0, (s.clientWidth || 300) - 18) * (pct / 100)) + 'px';
+      if (showBubble) bubble.classList.add('is-on');
     }
   }
 
@@ -1596,6 +1653,7 @@
   function clearSelection() {
     clearHighlights();
     state.sel = null;
+    state.selFromWord = false;
     state.wordEl = null;
     state.transToken += 1;
     var sel = $('#cbSel'); if (sel) sel.hidden = true;
@@ -1618,12 +1676,16 @@
     var sel = $('#cbSel');
     var textEl = $('#cbSelText');
     if (textEl) textEl.textContent = data.text;
-    if (sel) sel.hidden = false;
     if (wordEl) {
+      // 단어를 탭하면 낱말 팝업만 띄운다 — 아래 문장 바는 원음 재생 바를 가려 중복이므로 내보내지 않는다.
+      // 문장 하이라이트는 팝업이 열려 있는 동안 맥락으로만 남기고, 팝업을 닫으면 함께 해제한다.
+      state.selFromWord = true;
+      if (sel) sel.hidden = true;
       wordEl.classList.add('is-on');
       state.wordEl = wordEl;
       openWordPop(wordEl);
     } else {
+      if (sel) sel.hidden = false;
       var pop = $('#cbWordPop'); if (pop) pop.hidden = true;
     }
   }
@@ -1639,11 +1701,15 @@
     var ph = pop.offsetHeight || 128;
     var selEl = $('#cbSel');
     var selH = selEl && !selEl.hidden ? selEl.offsetHeight + 18 : 14;
+    // 화면 아래 도구·원음 재생 바는 가리지 않도록 그 위까지만 내려간다
+    var dock = $('.cb-dock');
+    var dockTop = dock && dock.getBoundingClientRect ? dock.getBoundingClientRect().top : vh;
+    var bottomLimit = Math.min(vh - selH, Math.max(72 + ph, dockTop - 10));
     var left = clamp(r.left + r.width / 2 - pw / 2, 12, vw - pw - 12);
     var top = r.top - ph - 10;
     if (top < 72) top = r.bottom + 10;
-    // 문장 선택 바가 화면 아래에 떠 있으면 그 위로 올린다
-    if (top + ph > vh - selH) top = Math.max(72, vh - selH - ph);
+    // 문장 선택 바·하단 도구 바가 화면 아래에 있으면 그 위로 올린다
+    if (top + ph > bottomLimit) top = Math.max(72, bottomLimit - ph);
     pop.style.left = Math.round(left) + 'px';
     pop.style.top = Math.round(top) + 'px';
   }
@@ -1709,11 +1775,19 @@
     });
   }
 
-  function closeWordPop() {
+  function closeWordPop(opts) {
     state.wordToken += 1;
     var pop = $('#cbWordPop'); if (pop) pop.hidden = true;
     if (state.wordEl) state.wordEl.classList.remove('is-on');
     state.wordEl = null;
+    // 단어 탭으로 열었던 문장 하이라이트는 팝업을 닫을 때 함께 해제한다.
+    // ('이 문장 듣기'처럼 그 문장을 계속 보여 줘야 하는 경우는 keepSel 로 남긴다)
+    if (!(opts && opts.keepSel) && state.selFromWord) clearSelection();
+  }
+
+  function dropWordSelection() {
+    if (!state.selFromWord || state.wordEl) return;
+    clearSelection();
   }
 
   function toggleSentenceMeaning() {
@@ -1975,6 +2049,7 @@
     clearSpeakingMarks();
     setReadButton();
     var selBtn = $('#cbSelSpeak'); if (selBtn) selBtn.textContent = '🔊 문장 듣기';
+    dropWordSelection();
   }
 
   function stopSpeaking() {
@@ -2271,12 +2346,14 @@
       if (same && g.longFired) return; // 길게 누르기로 이미 열었다 — 클릭·쓸어넘기기 무시
     }
     if (!p) return;
-    if (p.moved) return;
     var dx = e.clientX - p.x;
     var dy = e.clientY - p.y;
-    if (Math.abs(dx) > 58 && Math.abs(dy) < 52) {
+    if (p.moved) {
       state.lastSwipeAt = Date.now();
-      if (dx < 0) goNext(); else goPrev();
+      // 가로로 45px 넘게, 세로 움직임보다 더 크게 쓸면 책장을 넘긴다 (장 끝이면 옆 장으로)
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+        if (dx < 0) goNext(); else goPrev();
+      }
     }
   }
 
@@ -2366,6 +2443,37 @@
       seek.addEventListener('touchend', function () { state.seekDragging = false; });
     }
 
+    // 쪽수 슬라이더 — 끄는 동안 도착할 쪽 번호를 말풍선으로 미리 보여 주고, 놓으면 그 쪽으로 바로 이동
+    var pageSlider = $('#cbPageSlider');
+    if (pageSlider) {
+      var sliderTimer = 0;
+      var previewSlider = function () {
+        var total = state.pages ? state.pages.length : 1;
+        paintPageSlider(Number(pageSlider.value) || 0, total, true);
+      };
+      var hideSliderBubble = function (delay) {
+        if (sliderTimer) root.clearTimeout(sliderTimer);
+        sliderTimer = root.setTimeout(function () {
+          var b = $('#cbProgressBubble'); if (b) b.classList.remove('is-on');
+        }, delay);
+      };
+      pageSlider.addEventListener('pointerdown', function () { previewSlider(); });
+      pageSlider.addEventListener('input', function () { previewSlider(); });
+      pageSlider.addEventListener('change', function () {
+        var total = state.pages ? state.pages.length : 1;
+        var v = clamp(Number(pageSlider.value) || 0, 0, Math.max(0, total - 1));
+        previewSlider();
+        hideSliderBubble(450);
+        if (!state.open || v === state.pageIndex) return;
+        var dir = v > state.pageIndex ? 'next' : 'prev';
+        state.pageIndex = v;
+        renderPage(dir);
+      });
+      pageSlider.addEventListener('pointerup', function () { hideSliderBubble(450); });
+      pageSlider.addEventListener('pointercancel', function () { hideSliderBubble(200); });
+      pageSlider.addEventListener('blur', function () { hideSliderBubble(0); });
+    }
+
     if (root.addEventListener) {
       root.addEventListener('pagehide', function () { saveAudioPos(true); stopTts(); });
       root.addEventListener('beforeunload', function () { saveAudioPos(true); });
@@ -2430,8 +2538,11 @@
     });
     var wordSent = $('#cbWordSentence');
     if (wordSent) wordSent.addEventListener('click', function () {
-      closeWordPop();
-      if (state.sel) speakSelectedSentence();
+      // 팝업은 닫고(낱말 강조 해제) 고른 문장으로 그대로 넘어가 그 문장만 들려준다
+      var sel = state.sel;
+      if (!sel) return;
+      closeWordPop({ keepSel: true });
+      speakSelectedSentence();
     });
 
     document.addEventListener('keydown', function (e) {
@@ -2454,11 +2565,9 @@
       root.clearTimeout(state.resizeTimer);
       state.resizeTimer = root.setTimeout(function () {
         if (!state.open || !state.book) return;
-        var box = $('#cbPageText');
-        if (!box) return;
-        var rect = box.getBoundingClientRect();
-        var dim = Math.floor(rect.width) + 'x' + Math.floor(rect.height);
-        if (dim === state.dimKey) return;
+        var dims = pageBoxDims();
+        if (!dims || dims.w < 20 || dims.h0 < 20) return;
+        if (dims.key === state.dimKey) return;
         var curPage = state.pages[state.pageIndex] || [];
         var anchor = curPage.length ? curPage[0].pi : 0;
         state.pages = [];

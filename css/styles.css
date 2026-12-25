@@ -1487,6 +1487,8 @@ body.cb-open { overflow: hidden; }
   padding-bottom: 7px;
   border-bottom: 1px solid rgba(140, 100, 55, 0.13);
 }
+/* 챕터 제목은 그 장의 첫 쪽에만 — 2쪽부터는 숨겨 본문 영역을 넓게 쓴다 */
+.cb-page-head.is-cont { display: none; }
 .cb-chapno {
   flex: none;
   color: var(--cb-accent, #a67c3d);
@@ -1615,15 +1617,79 @@ body.cb-open { overflow: hidden; }
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
-.cb-progress { height: 4px; margin-bottom: 8px; overflow: hidden; border-radius: 999px; background: rgba(150, 110, 65, 0.16); }
-.cb-progress span {
-  display: block;
-  width: 0;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, var(--cb-accent, #a67c3d), #e0a54b);
-  transition: width 0.25s ease;
+/* 쪽수 진행 바 — 드래그·탭으로 쪽을 옮기는 슬라이더 (원음 시크 바와 구분되는 굵은 금빛 트랙 + 동그란 손잡이) */
+.cb-progress-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 26px;
+  margin: -3px 0 3px;
 }
+.cb-progress {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  width: 100%;
+  height: 26px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+}
+.cb-progress::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--cb-accent, #a67c3d) 0 var(--p, 0%), rgba(150, 110, 65, 0.18) var(--p, 0%) 100%);
+}
+.cb-progress::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -6px;
+  border: 2px solid var(--cb-accent, #a67c3d);
+  border-radius: 50%;
+  background: #fffaf0;
+  box-shadow: 0 2px 6px rgba(90, 60, 25, 0.28);
+}
+.cb-progress::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(150, 110, 65, 0.18);
+}
+.cb-progress::-moz-range-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--cb-accent, #a67c3d);
+}
+.cb-progress::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--cb-accent, #a67c3d);
+  border-radius: 50%;
+  background: #fffaf0;
+  box-shadow: 0 2px 6px rgba(90, 60, 25, 0.28);
+}
+.cb-progress:focus-visible { outline: 2px solid var(--cb-accent, #a67c3d); outline-offset: 2px; border-radius: 999px; }
+.cb-progress-bubble {
+  position: absolute;
+  bottom: 24px;
+  left: 0;
+  z-index: 2;
+  transform: translateX(-50%);
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #5a3d27;
+  box-shadow: 0 4px 10px rgba(70, 45, 20, 0.25);
+  color: #fffaf3;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.cb-progress-bubble.is-on { opacity: 1; }
 .cb-dock-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .cb-page-btn {
   padding: 8px 12px;
@@ -1991,17 +2057,20 @@ body.cb-open { overflow: hidden; }
 .cb-toc-now { flex: none; padding: 3px 7px; border-radius: 999px; background: #ffe2a8; color: #7a4c16; font-size: 10.5px; font-weight: 800; }
 .cb-toc-source { flex: none; margin: 0; padding: 9px 18px 12px; border-top: 1px solid rgba(140, 100, 55, 0.11); color: #a18a72; font-size: 10.5px; line-height: 1.4; }
 
-/* 장 넘김 */
+/* 장 넘김 — 책등 쪽을 축으로 기울며 슬라이드 + 살짝 페이드, 종이 그림자가 스치는 효과 */
+.cb-book { perspective: 1200px; }
 @keyframes cbTurnNext {
-  from { opacity: 0.55; transform: translateX(28px) rotateY(-4deg); }
-  to { opacity: 1; transform: none; }
+  0% { opacity: 0; transform: translateX(46px) rotateY(-11deg) scale(0.985); filter: drop-shadow(-14px 8px 14px rgba(80, 50, 20, 0.24)); }
+  45% { opacity: 0.72; }
+  100% { opacity: 1; transform: none; filter: drop-shadow(0 0 0 rgba(80, 50, 20, 0)); }
 }
 @keyframes cbTurnPrev {
-  from { opacity: 0.55; transform: translateX(-28px) rotateY(4deg); }
-  to { opacity: 1; transform: none; }
+  0% { opacity: 0; transform: translateX(-46px) rotateY(11deg) scale(0.985); filter: drop-shadow(14px 8px 14px rgba(80, 50, 20, 0.24)); }
+  45% { opacity: 0.72; }
+  100% { opacity: 1; transform: none; filter: drop-shadow(0 0 0 rgba(80, 50, 20, 0)); }
 }
-.cb-page.cb-turn-next { animation: cbTurnNext 0.34s ease; transform-origin: left center; }
-.cb-page.cb-turn-prev { animation: cbTurnPrev 0.34s ease; transform-origin: right center; }
+.cb-page.cb-turn-next { animation: cbTurnNext 0.42s cubic-bezier(0.22, 0.8, 0.3, 1); transform-origin: left center; }
+.cb-page.cb-turn-prev { animation: cbTurnPrev 0.42s cubic-bezier(0.22, 0.8, 0.3, 1); transform-origin: right center; }
 
 @media (min-width: 700px) {
   .cb-toc { align-items: center; }
