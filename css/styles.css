@@ -1478,13 +1478,14 @@ body.cb-open { overflow: hidden; }
 .cb-page-head {
   flex: none;
   display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 42px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-content: center;
+  gap: 1px 8px;
+  min-height: 42px;
   margin-bottom: 8px;
   padding-bottom: 7px;
   border-bottom: 1px solid rgba(140, 100, 55, 0.13);
-  overflow: hidden;
 }
 .cb-chapno {
   flex: none;
@@ -1492,17 +1493,22 @@ body.cb-open { overflow: hidden; }
   font-size: 10.5px;
   font-weight: 800;
   letter-spacing: 0.12em;
+  line-height: 1.5;
+  white-space: nowrap;
 }
+/* 긴 챕터 제목도 말줄임표로 자르지 않고 줄바꿈해 모두 보여 준다.
+   짧은 제목은 CHAPTER n 옆에 한 줄로, 좁은 화면의 긴 제목은 아랫줄 전체 폭으로 넘어가 2~3줄로 접힌다. */
 .cb-chaptitle {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
+  max-width: 100%;
   color: #5a3d27;
   font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", "Times New Roman", serif;
   font-size: 15px;
   font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.32;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 .cb-page-text,
 .cb-page-measure {
@@ -1870,12 +1876,12 @@ body.cb-open { overflow: hidden; }
 .cbs-grip { width: 38px; height: 4px; border-radius: 4px; background: rgba(140, 100, 55, 0.22); margin: 4px auto 10px; }
 .cbs-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .cbs-kicker {
-  display: flex; align-items: center; gap: 8px; min-width: 0;
+  display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0;
   color: #a67c3d; font-size: 11px; font-weight: 800; letter-spacing: 0.16em;
 }
 .cbs-chap {
-  color: #9b826a; font-size: 11px; font-weight: 700; letter-spacing: 0.03em;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  min-width: 0; color: #9b826a; font-size: 11px; font-weight: 700; letter-spacing: 0.03em;
+  white-space: normal; overflow-wrap: break-word;
 }
 .cbs-close {
   flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent;
@@ -2024,7 +2030,7 @@ body.cb-open { overflow: hidden; }
   .cb-shell { padding-left: 10px; padding-right: 10px; }
   .cb-top-btn { padding: 8px 10px; }
   .cb-page { padding: 16px 15px 12px 22px; }
-  .cb-page-head { height: 36px; margin-bottom: 6px; padding-bottom: 5px; }
+  .cb-page-head { min-height: 36px; margin-bottom: 6px; padding-bottom: 5px; }
   .cb-chaptitle { font-size: 14px; }
   .cb-page-text, .cb-page-measure { font-size: 17px; line-height: 1.74; }
   .cb-dock { padding: 7px 10px 9px; }
