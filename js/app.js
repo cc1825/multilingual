@@ -1211,6 +1211,10 @@
     if (window.ChapterBooks && typeof window.ChapterBooks.renderShelf === 'function') {
       window.ChapterBooks.renderShelf();
     }
+    // 중국어 그림 이야기 선반 — 중국어 탭·전체에서만 보인다 (영어 챕터북 선반과 별도)
+    if (window.ZhStories && typeof window.ZhStories.renderShelf === 'function') {
+      window.ZhStories.renderShelf();
+    }
   }
 
   function stageExists(value) {

@@ -124,6 +124,17 @@
         </div>
         <div class="cb-shelf-row" id="cbShelfRow"></div>
       </section>
+      <section class="zs-shelf" id="zsStoryShelf" hidden aria-labelledby="zsShelfTitle">
+        <div class="zs-shelf-head">
+          <div>
+            <h2 id="zsShelfTitle">🇨🇳 중국어 그림 이야기</h2>
+            <p>원어민 보통화 원음 + 삽화 + 병음 — 한 쪽씩 넘겨 읽어요</p>
+          </div>
+          <span class="zs-shelf-count" id="zsShelfCount">0권</span>
+        </div>
+        <div class="zs-shelf-row" id="zsShelfRow"></div>
+        <p class="zs-shelf-credit">Global-ASP 中文故事集 (African Storybook) · CC BY 3.0 · 삽화·원음은 온라인에서 바로 불러와요</p>
+      </section>
       <p class="result-count" id="resultCount" aria-live="polite"></p>
       <div id="libraryList" class="card-grid"></div>
       <div class="section-head">
@@ -430,6 +441,43 @@
   </div>
 </div>
 
+<!-- 중국어 그림 이야기 — 삽화·병음·원음과 함께 한 쪽씩 넘기는 그림책 -->
+<div class="zs-overlay" id="zsReader" hidden role="dialog" aria-modal="true" aria-labelledby="zsTitle">
+  <div class="zs-paper-bg" aria-hidden="true"></div>
+  <div class="zs-shell">
+    <header class="zs-top">
+      <button type="button" class="zs-top-btn" id="zsClose" aria-label="책장으로 나가기">← <span>책장</span></button>
+      <div class="zs-top-title">
+        <span class="zs-top-series" id="zsSeries">中文故事集 · 1级</span>
+        <strong id="zsTitle">제목</strong>
+      </div>
+      <button type="button" class="zs-top-btn" id="zsPinyinToggle" aria-pressed="true" aria-label="병음 보기 전환">병음 숨기기</button>
+    </header>
+
+    <section class="zs-stage" aria-label="그림 이야기 읽기">
+      <div class="zs-book">
+        <div class="zs-page" id="zsPage">
+          <div class="zs-figure" id="zsFigure"><img id="zsImg" alt="" draggable="false" decoding="async" /></div>
+          <div class="zs-text" id="zsText" lang="zh-CN"></div>
+          <p class="zs-credit" id="zsCredit"></p>
+        </div>
+      </div>
+      <button type="button" class="zs-edge-btn zs-edge-prev" id="zsPrevEdge" aria-label="이전 쪽">‹</button>
+      <button type="button" class="zs-edge-btn zs-edge-next" id="zsNextEdge" aria-label="다음 쪽">›</button>
+    </section>
+
+    <div class="zs-dock">
+      <div class="zs-dock-row">
+        <button type="button" class="zs-page-btn" id="zsPrev">← 이전 쪽</button>
+        <div class="zs-counter" id="zsCounter" aria-live="polite">1 / 1</div>
+        <button type="button" class="zs-play-btn" id="zsPlay" aria-label="이 쪽 원음 듣기" aria-pressed="false" title="이 쪽 원음 듣기"><svg class="zs-ico zs-ico-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z"/></svg><svg class="zs-ico zs-ico-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M6 5h4.4v14H6zM13.6 5H18v14h-4.4z"/></svg></button>
+        <button type="button" class="zs-page-btn" id="zsNext">다음 쪽 →</button>
+      </div>
+      <div class="zs-progress" aria-hidden="true"><span id="zsProgressBar"></span></div>
+    </div>
+  </div>
+</div>
+
 <!-- 문장 해석 바텀시트 — 책을 읽다 문장을 길게 누르면 열린다 (서재 library 와 같은 방식) -->
 <div class="cb-sheet-backdrop" id="cbSheetBackdrop" hidden></div>
 <section class="cb-sheet" id="cbSentenceSheet" hidden role="dialog" aria-modal="true" aria-label="문장 해석"></section>
@@ -555,6 +603,7 @@
 <script src="js/tts.js" defer></script>
 <script src="js/zh-reader.js" defer></script>
 <script src="js/chapterbooks.js" defer></script>
+<script src="js/zh-stories.js" defer></script>
 <script src="js/app.js" defer></script>
 </body>
 </html>
