@@ -374,6 +374,13 @@
         <div class="cb-counter" id="cbCounter" aria-live="polite">1 / 1</div>
         <button type="button" class="cb-page-btn" id="cbNextBtn">다음 쪽 →</button>
       </div>
+      <!-- 🎧 LibriVox 원음 재생 바 — 원음이 있는 책에서만 보인다 (시크 슬라이더 · 시간) -->
+      <div class="cb-audio" id="cbAudioBar" hidden>
+        <span class="cb-audio-badge" id="cbAudioBadge">🎧 원음</span>
+        <input type="range" class="cb-audio-seek" id="cbAudioSeek" min="0" max="1000" step="1" value="0" aria-label="원음 재생 위치" />
+        <span class="cb-audio-time" id="cbAudioTime">0:00 / 0:00</span>
+      </div>
+      <div class="cb-audio-none" id="cbAudioNone" hidden>원음 없음 · TTS로 읽어요</div>
       <div class="cb-tools">
         <div class="cb-speed" id="cbSpeed" role="radiogroup" aria-label="읽어주기 속도">
           <span class="cb-speed-label" aria-hidden="true">🐢 읽기 속도</span>
@@ -381,7 +388,11 @@
           <button type="button" class="cb-speed-chip" data-cb-speed="0.7" role="radio" aria-checked="false" title="천천히 (0.7배속)">0.7×</button>
           <button type="button" class="cb-speed-chip is-on" data-cb-speed="1" role="radio" aria-checked="true" title="보통 (1배속)">1×</button>
         </div>
-        <button type="button" class="cb-read-btn" id="cbReadPage">🔊 이 쪽 읽기</button>
+        <div class="cb-tools-right">
+          <!-- 원음 ↔ TTS 전환 — 원음이 있는 책에서만 보인다 -->
+          <button type="button" class="cb-src-toggle" id="cbSourceToggle" aria-pressed="false" title="원음과 TTS 전환">🔊 TTS</button>
+          <button type="button" class="cb-read-btn" id="cbReadPage">🔊 이 쪽 읽기</button>
+        </div>
       </div>
     </div>
   </div>

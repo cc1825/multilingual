@@ -1,7 +1,7 @@
 {
-  "title": "어린이 명작 챕터북 6권",
-  "updated": "2026-12-20",
-  "count": 6,
+  "title": "어린이 명작 챕터북 8권",
+  "updated": "2026-12-25",
+  "count": 8,
   "books": [
     {
       "slug": "narnia",
@@ -157,6 +157,58 @@
         "chapters": 27,
         "paragraphs": 2132,
         "words": 80310
+      }
+    },
+    {
+      "slug": "velveteen-rabbit",
+      "title": "벨벳 토끼",
+      "titleEn": "The Velveteen Rabbit",
+      "short": "벨벳 토끼",
+      "series": "세계 명작",
+      "author": "Margery Williams Bianco",
+      "lang": "en",
+      "mode": "chapterbook",
+      "format": "book",
+      "tag": "우정 · 사랑",
+      "blurb": "사랑받은 장난감 토끼가 진짜가 되어 가는 다정한 이야기.",
+      "accent": "#a86f4b",
+      "accentSoft": "#f8eadf",
+      "cover": "data/chapterbooks/covers/velveteen-rabbit.jpg",
+      "source": {
+        "name": "Project Gutenberg eBook #11757",
+        "url": "https://www.gutenberg.org/ebooks/11757",
+        "note": "퍼블릭 도메인 (Project Gutenberg)"
+      },
+      "meta": {
+        "chapters": 1,
+        "paragraphs": 81,
+        "words": 3873
+      }
+    },
+    {
+      "slug": "peter-rabbit",
+      "title": "피터 래빗과 친구들",
+      "titleEn": "The Tale of Peter Rabbit and Others",
+      "short": "피터 래빗과 친구들",
+      "series": "세계 명작",
+      "author": "Beatrix Potter",
+      "lang": "en",
+      "mode": "chapterbook",
+      "format": "book",
+      "tag": "동물 · 따뜻함",
+      "blurb": "장난꾸러기 피터 래빗과 숲속 친구들의 포근한 이야기 18편.",
+      "accent": "#5c8a4a",
+      "accentSoft": "#e6f1df",
+      "cover": "data/chapterbooks/covers/peter-rabbit.jpg",
+      "source": {
+        "name": "Project Gutenberg (Beatrix Potter Tales)·LibriVox #15229",
+        "url": "https://www.gutenberg.org/ebooks/14838",
+        "note": "퍼블릭 도메인 (Project Gutenberg)"
+      },
+      "meta": {
+        "chapters": 18,
+        "paragraphs": 1056,
+        "words": 24618
       }
     }
   ]

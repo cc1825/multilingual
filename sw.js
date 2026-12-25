@@ -11,7 +11,7 @@
  */
 'use strict';
 
-var CACHE = 'eunseo-playground-v17';
+var CACHE = 'eunseo-playground-v18';
 // 서비스 워커 파일 위치(= 배포 서브패스) 기준 — GitHub Pages 의 /multilingual/ 에서도 같게 동작한다
 var BASE = new URL('./', self.location.href).href;
 var PRECACHE = [
@@ -25,6 +25,8 @@ var PRECACHE = [
   './js/chapterbooks.js',
   './data/library.json',
   './data/chapterbooks/index.json',
+  './data/chapterbook_audio.json',
+  './data/cb_ts/velveteen-rabbit.json',
   './data/books.json',
   './data/zh-dict.json',
   './data/chapterbooks/covers/narnia.jpg',
@@ -33,6 +35,8 @@ var PRECACHE = [
   './data/chapterbooks/covers/alice.jpg',
   './data/chapterbooks/covers/winnie-the-pooh.jpg',
   './data/chapterbooks/covers/secret-garden.jpg',
+  './data/chapterbooks/covers/velveteen-rabbit.jpg',
+  './data/chapterbooks/covers/peter-rabbit.jpg',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png'
@@ -75,8 +79,11 @@ self.addEventListener('fetch', function (event) {
     return;
   }
 
-  // 다른 도메인(폰트·영상 등)은 가로채지 않는다
+  // 다른 도메인(폰트·영상·LibriVox/Internet Archive 원음 MP3 등)은 가로채지 않는다.
+  // 외부 MP3 스트리밍은 서비스 워커 캐시를 거치지 않고 브라우저가 직접 206 Range 로 받아야
+  // iOS Safari 에서 <audio> 시크·이어 듣기가 깨지지 않는다.
   if (url.origin !== self.location.origin) return;
+  if (/(^|\.)(archive\.org|librivox\.org)$/i.test(url.hostname)) return;
 
   // 서버 함수·API 는 항상 네트워크로 바로 보낸다
   if (url.pathname.indexOf('/.netlify/functions/') >= 0) return;

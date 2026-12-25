@@ -1633,6 +1633,7 @@ body.cb-open { overflow: hidden; }
 .cb-page-btn:disabled { opacity: 0.38; cursor: default; }
 .cb-counter { color: #80664d; font-size: 12px; font-weight: 700; text-align: center; white-space: nowrap; }
 .cb-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.cb-tools-right { display: flex; align-items: center; gap: 6px; flex: none; }
 .cb-speed { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .cb-speed-label { margin-right: 2px; color: #8f765d; font-size: 11.5px; font-weight: 700; }
 .cb-speed-chip {
@@ -1659,6 +1660,71 @@ body.cb-open { overflow: hidden; }
   font-size: 12.5px;
   font-weight: 800;
   white-space: nowrap;
+}
+
+/* 🎧 원음(LibriVox) 재생 바 — 원음 ↔ TTS 전환 · 시크 슬라이더 · 시간 */
+.cb-audio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 5px 8px;
+  border: 1px solid rgba(140, 100, 55, 0.12);
+  border-radius: 12px;
+  background: #fbf0df;
+}
+.cb-audio[hidden] { display: none; }
+.cb-src-toggle {
+  flex: none;
+  padding: 5px 9px;
+  border: 1px solid rgba(140, 100, 55, 0.22);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(90, 60, 25, 0.08);
+  color: #5d432b;
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.cb-src-toggle[hidden] { display: none; }
+.cb-audio-badge {
+  flex: none;
+  color: #8a6742;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.cb-audio-seek {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--cb-accent, #a67c3d);
+  cursor: pointer;
+}
+.cb-audio-time {
+  flex: none;
+  color: #7a5f46;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cb-audio-none {
+  margin-top: 8px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #f6ecdc;
+  color: #8a6742;
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+}
+.cb-audio-none[hidden] { display: none; }
+.cb-sent.is-audio {
+  border-radius: 6px;
+  background: rgba(255, 214, 120, 0.5);
+  box-shadow: 0 0 0 2px rgba(255, 190, 86, 0.3);
 }
 
 /* 고른 문장 바 */
@@ -1977,6 +2043,13 @@ body.cb-open { overflow: hidden; }
   .cb-dock { padding: 7px 10px 9px; }
   .cb-page-btn { padding: 7px 10px; font-size: 12.5px; }
   .cb-speed-label { display: none; }
+  .cb-audio-badge { display: none; }
+  .cb-audio { gap: 6px; padding: 4px 6px; }
+  .cb-audio-time { font-size: 10.5px; }
+  .cb-speed { gap: 3px; }
+  .cb-speed-chip { padding: 5px 6px; font-size: 11px; }
+  .cb-src-toggle { padding: 6px 8px; font-size: 11px; }
+  .cb-read-btn { padding: 8px 10px; font-size: 12px; }
 }
 @media (max-height: 700px) {
   .cb-top { min-height: 46px; padding-top: 4px; }
