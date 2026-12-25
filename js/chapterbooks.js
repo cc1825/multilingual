@@ -419,18 +419,26 @@
     state.aud.playing = false;
     state.aud.loading = false;
     setReadButton();
-    if (was || state.source === 'audio') {
+    if (was) {
+      // 재생을 눌러서 시작한 뒤 실패 — 토스트로 알리고 TTS 로 이어서 들려준다
       toast('원음을 불러오지 못했어요 — TTS로 이어서 들려줄게요', true);
-      fallbackToTts();
+      fallbackToTts(true);
+    } else if (state.source === 'audio') {
+      // 책을 열면서 미리 받아 보던 메타데이터가 실패 — 저절로 TTS 를 틀지는 않고, TTS 로 바꿔 둔다
+      fallbackToTts(false);
+      toast('원음을 불러오지 못해 TTS로 준비했어요', true);
     }
   }
 
-  function fallbackToTts() {
+  function fallbackToTts(autoStart) {
     if (!state.open || !state.book) return;
     state.source = 'tts';
-    var map = sourceMap(); map[state.slug] = 'tts'; writeLS(LS_SOURCE, map);
+    if (state.seg.on) stopAudioSegment(false);
+    if (state.audEl && !state.audEl.paused) { try { state.audEl.pause(); } catch (e) { /* */ } }
+    state.aud.playing = false;
+    state.aud.loading = false;
     renderSourceUI();
-    if (state.speakingKind !== 'page') {
+    if (autoStart && state.speakingKind !== 'page') {
       var items = pageItems();
       if (items.length) togglePageReading();
     }
