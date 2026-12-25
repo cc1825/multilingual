@@ -1,7 +1,7 @@
 {
-  "title": "어린이 명작 챕터북 8권",
+  "title": "어린이 명작 챕터북 19권",
   "updated": "2026-12-25",
-  "count": 8,
+  "count": 19,
   "books": [
     {
       "slug": "narnia",
@@ -209,6 +209,292 @@
         "chapters": 18,
         "paragraphs": 1056,
         "words": 24618
+      }
+    },
+    {
+      "slug": "house-at-pooh-corner",
+      "title": "푸 코너의 집",
+      "titleEn": "The House at Pooh Corner",
+      "short": "푸 코너의 집",
+      "series": "곰돌이 푸 2",
+      "author": "A. A. Milne",
+      "lang": "en",
+      "mode": "chapterbook",
+      "format": "book",
+      "tag": "우정 · 유머",
+      "blurb": "백 에이커 숲의 푸와 피글렛에게 티거가 처음 나타난 날! 다정하고 장난스러운 열 가지 이야기.",
+      "accent": "#b96a3f",
+      "accentSoft": "#f9e9dc",
+      "cover": "data/chapterbooks/covers/house-at-pooh-corner.jpg",
+      "source": {
+        "name": "Project Gutenberg eBook #73011",
+        "url": "https://www.gutenberg.org/ebooks/73011",
+        "note": "퍼블릭 도메인 (Project Gutenberg)"
+      },
+      "meta": {
+        "chapters": 10,
+        "paragraphs": 1220,
+        "words": 25387
+      }
+    },
+    {
+      "slug": "marvelous-land-of-oz",
+      "title": "오즈의 놀라운 나라",
+      "titleEn": "The Marvelous Land of Oz",
+      "short": "오즈의 놀라운 나라",
+      "series": "오즈의 마법사 2",
+      "author": "L. Frank Baum",
+      "lang": "en",
+      "mode": "chapterbook",
+      "format": "book",
+      "tag": "모험 · 마법",
+      "blurb": "오즈의 마법사 그다음 이야기! 티프와 허수아비, 양철 나무꾼이 빼앗긴 에메랄드 성을 되찾으러 떠나요.",
+      "accent": "#3e7c59",
+      "accentSoft": "#e4f2e7",
+      "cover": "data/chapterbooks/covers/marvelous-land-of-oz.jpg",
+      "source": {
+        "name": "Project Gutenberg eBook #54",
+        "url": "https://www.gutenberg.org/ebooks/54",
+        "note": "퍼블릭 도메인 (Project Gutenberg)"
+      },
+      "meta": {
+        "chapters": 24,
+        "paragraphs": 1407,
+        "words": 41139
+      }
+    },
+    {
+      "slug": "ozma-of-oz",
+      "title": "오즈의 오즈마 공주",
+      "titleEn": "Ozma of Oz",
+      "short": "오즈의 오즈마 공주",
+      "series": "오즈의 마법사 3",
+      "author": "L. Frank Baum",
+      "lang": "en",
+      "mode": "chapterbook",
+      "format": "book",
+      "tag": "모험 · 마법",
+      "blurb": "낯선 나라에 떠밀려 온 도로시가 노란 암탉 빌리나, 태엽 인간 틱톡과 함께 떠나는 신기한 모험.",
+      "accent": "#2f7f74",
+      "accentSoft": "#e0f2ef",
+      "cover": "data/chapterbooks/covers/ozma-of-oz.jpg",
+      "source": {
+        "name": "Project Gutenberg eBook #486",
+        "url": "https://www.gutenberg.org/ebooks/486",
+        "note": "퍼블릭 도메인 (Project Gutenberg)"
+      },
+      "meta": {
+        "chapters": 21,
+        "paragraphs": 1234,
+        "words": 38103
+      }
+    },
+    {
+      "slug": "through-the-looking-glass",
+      "title": "거울 나라의 앨리스",
+      "titleEn": "Through the Looking-Glass",
+      "short": "거울 나라의 앨리스",
+      "series": "이상한 나라의 앨리스 2",
+      "author": "Lewis Carroll",
+      "lang": "en",
+      "mode": "chapterbook",
+      "format": "book",
+      "tag": "판타지 · 상상",
+      "blurb": "거울 속으로 쏙 들어간 앨리스. 말하는 꽃과 험프티 덤프티를 만나며 체스판 나라를 여행해요.",
+      "accent": "#b44b68",
+      "accentSoft": "#fbe6ec",
+      "cover": "data/chapterbooks/covers/through-the-looking-glass.jpg",
+      "source": {
+        "name": "Project Gutenberg eBook #12",
+        "url": "https://www.gutenberg.org/ebooks/12",
+        "note": "퍼블릭 도메인 (Project Gutenberg)"
+      },
+      "meta": {
+        "chapters": 12,
+        "paragraphs": 931,
+        "words": 29070
+      }
+    },
+    {
+      "slug": "childs-garden-of-verses",
+      "title": "어린이 시집",
+      "titleEn": "A Child’s Garden of Verses",
+      "short": "어린이 시집",
+      "series": "세계 명작",
+      "author": "Robert Louis Stevenson",
+      "lang": "en",
+      "mode": "chapterbook",
+      "format": "book",
+      "tag": "동시 · 상상",
+      "blurb": "베개 나라, 그네, 긴 그림자… 스티븐슨이 아이의 하루와 상상을 노래한 다정한 동시 64편.",
+      "accent": "#4a7fb5",
+      "accentSoft": "#e5f0fb",
+      "cover": "data/chapterbooks/covers/childs-garden-of-verses.jpg",
+      "source": {
+        "name": "Project Gutenberg eBook #136",
+        "url": "https://www.gutenberg.org/ebooks/136",
+        "note": "퍼블릭 도메인 (Project Gutenberg)"
+      },
+      "meta": {
+        "chapters": 4,
+        "paragraphs": 307,
+        "words": 7664
+      }
+    },
+    {
+      "slug": "old-mother-west-wind",
+      "title": "올드 마더 웨스트 윈드",
+      "titleEn": "Old Mother West Wind",
+      "short": "올드 마더 웨스트 윈드",
+      "series": "세계 명작",
+      "author": "Thornton W. Burgess",
+      "lang": "en",
+      "mode": "chapterbook",
+      "format": "book",
+      "tag": "동물 · 우화",
+      "blurb": "초록 들판으로 바람을 데리고 내려오는 올드 마더 웨스트 윈드와 장난꾸러기 동물 친구들의 16가지 이야기.",
+      "accent": "#4f8daf",
+      "accentSoft": "#e2f0f7",
+      "cover": "data/chapterbooks/covers/old-mother-west-wind.jpg",
+      "source": {
+        "name": "Project Gutenberg eBook #2557",
+        "url": "https://www.gutenberg.org/ebooks/2557",
+        "note": "퍼블릭 도메인 (Project Gutenberg)"
+      },
+      "meta": {
+        "chapters": 6,
+        "paragraphs": 439,
+        "words": 16971
+      }
+    },
+    {
+      "slug": "enchanted-castle",
+      "title": "마법의 성",
+      "titleEn": "The Enchanted Castle",
+      "short": "마법의 성",
+      "series": "세계 명작",
+      "author": "E. Nesbit",
+      "lang": "en",
+      "mode": "chapterbook",
+      "format": "book",
+      "tag": "판타지 · 모험",
+      "blurb": "숲속에서 마법의 성을 찾아낸 제리, 지미, 캐슬린. 소원을 이루어 주는 반지와 함께 신나는 모험이 시작돼요.",
+      "accent": "#6a5aa8",
+      "accentSoft": "#ece9f8",
+      "cover": "data/chapterbooks/covers/enchanted-castle.jpg",
+      "source": {
+        "name": "Project Gutenberg eBook #34219",
+        "url": "https://www.gutenberg.org/ebooks/34219",
+        "note": "퍼블릭 도메인 (Project Gutenberg)"
+      },
+      "meta": {
+        "chapters": 12,
+        "paragraphs": 2296,
+        "words": 67593
+      }
+    },
+    {
+      "slug": "daddy-long-legs",
+      "title": "키다리 아저씨",
+      "titleEn": "Daddy-Long-Legs",
+      "short": "키다리 아저씨",
+      "series": "세계 명작",
+      "author": "Jean Webster",
+      "lang": "en",
+      "mode": "chapterbook",
+      "format": "book",
+      "tag": "성장 · 편지",
+      "blurb": "고아원 소녀 주디가 대학에 가서 이름 모를 후원자 ‘키다리 아저씨’에게 보내는 다정하고 재치 있는 편지들.",
+      "accent": "#b0567a",
+      "accentSoft": "#fbe7ef",
+      "cover": "data/chapterbooks/covers/daddy-long-legs.jpg",
+      "source": {
+        "name": "Project Gutenberg eBook #157",
+        "url": "https://www.gutenberg.org/ebooks/157",
+        "note": "퍼블릭 도메인 (Project Gutenberg)"
+      },
+      "meta": {
+        "chapters": 9,
+        "paragraphs": 1002,
+        "words": 36928
+      }
+    },
+    {
+      "slug": "swiss-family-robinson",
+      "title": "스위스 가족 로빈슨",
+      "titleEn": "The Swiss Family Robinson",
+      "short": "스위스 가족 로빈슨",
+      "series": "세계 명작",
+      "author": "Johann David Wyss",
+      "lang": "en",
+      "mode": "chapterbook",
+      "format": "book",
+      "tag": "모험 · 가족",
+      "blurb": "난파선에서 살아남은 로빈슨 가족. 무인도에서 집을 짓고 동물을 기르며 함께 꾸려 가는 놀라운 생활.",
+      "accent": "#2f7d5b",
+      "accentSoft": "#e2f3ea",
+      "cover": "data/chapterbooks/covers/swiss-family-robinson.jpg",
+      "source": {
+        "name": "Project Gutenberg eBook #41659",
+        "url": "https://www.gutenberg.org/ebooks/41659",
+        "note": "퍼블릭 도메인 (Project Gutenberg)"
+      },
+      "meta": {
+        "chapters": 30,
+        "paragraphs": 2421,
+        "words": 122886
+      }
+    },
+    {
+      "slug": "wonderful-adventures-of-nils",
+      "title": "닐스의 모험",
+      "titleEn": "The Wonderful Adventures of Nils",
+      "short": "닐스의 모험",
+      "series": "세계 명작",
+      "author": "Selma Lagerlöf",
+      "lang": "en",
+      "mode": "chapterbook",
+      "format": "book",
+      "tag": "모험 · 자연",
+      "blurb": "작은 엘프가 된 장난꾸러기 닐스가 거위 떼와 함께 스웨덴 하늘을 날아가는 신기하고 아름다운 여행.",
+      "accent": "#3f7fb3",
+      "accentSoft": "#e2eff9",
+      "cover": "data/chapterbooks/covers/wonderful-adventures-of-nils.jpg",
+      "source": {
+        "name": "Project Gutenberg eBook #10935",
+        "url": "https://www.gutenberg.org/ebooks/10935",
+        "note": "퍼블릭 도메인 (Project Gutenberg)"
+      },
+      "meta": {
+        "chapters": 45,
+        "paragraphs": 3082,
+        "words": 152696
+      }
+    },
+    {
+      "slug": "little-women",
+      "title": "작은 아씨들",
+      "titleEn": "Little Women",
+      "short": "작은 아씨들",
+      "series": "세계 명작",
+      "author": "Louisa May Alcott",
+      "lang": "en",
+      "mode": "chapterbook",
+      "format": "book",
+      "tag": "성장 · 가족",
+      "blurb": "메그, 조, 베스, 에이미 네 자매의 꿈과 우정, 가족의 사랑을 그린 따뜻한 성장 이야기.",
+      "accent": "#a65a4f",
+      "accentSoft": "#f8e6e1",
+      "cover": "data/chapterbooks/covers/little-women.jpg",
+      "source": {
+        "name": "Project Gutenberg eBook #514",
+        "url": "https://www.gutenberg.org/ebooks/514",
+        "note": "퍼블릭 도메인 (Project Gutenberg)"
+      },
+      "meta": {
+        "chapters": 47,
+        "paragraphs": 3806,
+        "words": 185664
       }
     }
   ]

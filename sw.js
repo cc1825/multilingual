@@ -11,9 +11,11 @@
  */
 'use strict';
 
-var CACHE = 'eunseo-playground-v21';
+var CACHE = 'eunseo-playground-v22';
 // 서비스 워커 파일 위치(= 배포 서브패스) 기준 — GitHub Pages 의 /multilingual/ 에서도 같게 동작한다
 var BASE = new URL('./', self.location.href).href;
+// 본문 JSON(data/chapterbooks/*.json)은 책 한 권이 수백 KB~1MB라 설치 때 미리 받지 않고
+// 아래 network-first 핸들러가 처음 열 때 런타임 캐시에 담는다(표지·타임스탬프만 PRECACHE).
 var PRECACHE = [
   './',
   './index.html',
@@ -42,6 +44,17 @@ var PRECACHE = [
   './data/chapterbooks/covers/secret-garden.jpg',
   './data/chapterbooks/covers/velveteen-rabbit.jpg',
   './data/chapterbooks/covers/peter-rabbit.jpg',
+  './data/chapterbooks/covers/house-at-pooh-corner.jpg',
+  './data/chapterbooks/covers/marvelous-land-of-oz.jpg',
+  './data/chapterbooks/covers/ozma-of-oz.jpg',
+  './data/chapterbooks/covers/through-the-looking-glass.jpg',
+  './data/chapterbooks/covers/childs-garden-of-verses.jpg',
+  './data/chapterbooks/covers/old-mother-west-wind.jpg',
+  './data/chapterbooks/covers/enchanted-castle.jpg',
+  './data/chapterbooks/covers/daddy-long-legs.jpg',
+  './data/chapterbooks/covers/swiss-family-robinson.jpg',
+  './data/chapterbooks/covers/wonderful-adventures-of-nils.jpg',
+  './data/chapterbooks/covers/little-women.jpg',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png'
