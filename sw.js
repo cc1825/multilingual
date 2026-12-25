@@ -11,12 +11,12 @@
  */
 'use strict';
 
-var CACHE = 'eunseo-playground-v30';
+var CACHE = 'eunseo-playground-v31';
 // 서비스 워커 파일 위치(= 배포 서브패스) 기준 — GitHub Pages 의 /multilingual/ 에서도 같게 동작한다
 var BASE = new URL('./', self.location.href).href;
 // 본문 JSON(data/chapterbooks/*.json)은 책 한 권이 수백 KB~1MB라 설치 때 미리 받지 않고
 // 아래 network-first 핸들러가 처음 열 때 런타임 캐시에 담는다.
-// 문장 타임스탬프(data/cb_ts/*.json)도 v30의 큰 3권(마법의 성·스위스 가족 로빈슨·닐스의 모험, 합계 약 2.6MB)은
+// 문장 타임스탬프(data/cb_ts/*.json)도 v30 이후의 큰 책들(마법의 성·스위스 가족 로빈슨·닐스의 모험·작은 아씨들, 합계 약 4.0MB)은
 // 첫 로딩을 가볍게 두려고 PRECACHE에 넣지 않고 같은 런타임 캐시를 쓴다(앞선 책들의 작은 타임스탬프·표지만 PRECACHE).
 var PRECACHE = [
   './',
