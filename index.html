@@ -368,31 +368,22 @@
     </section>
 
     <div class="cb-dock">
-      <div class="cb-progress-row">
-        <span class="cb-progress-bubble" id="cbProgressBubble" aria-hidden="true">1 / 1쪽</span>
-        <input type="range" class="cb-progress" id="cbPageSlider" min="0" max="0" step="1" value="0" aria-label="쪽 이동 슬라이더" />
+      <div class="cb-play-row">
+        <button type="button" class="cb-play-btn" id="cbReadPage" aria-label="원음 듣기" aria-pressed="false" title="원음 듣기"><svg class="cb-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z"/></svg></button>
+        <div class="cb-slider-wrap">
+          <span class="cb-progress-bubble" id="cbProgressBubble" aria-hidden="true">0:00</span>
+          <input type="range" class="cb-seek" id="cbSeek" min="0" max="10000" step="1" value="0" aria-label="원음 재생 위치" />
+        </div>
+        <span class="cb-audio-time" id="cbAudioTime">0:00 / 0:00</span>
+        <span class="cb-audio-none" id="cbAudioNone" hidden>원음 없음 · TTS로 읽어요</span>
       </div>
       <div class="cb-dock-row">
         <button type="button" class="cb-page-btn" id="cbPrevBtn">← 이전 쪽</button>
         <div class="cb-counter" id="cbCounter" aria-live="polite">1 / 1</div>
+        <div class="cb-speed" id="cbSpeed" aria-label="읽기 속도">
+          <button type="button" class="cb-speed-chip cb-speed-toggle is-on" data-cb-speed-toggle="1" aria-label="속도 1× — 탭해서 바꾸기" title="속도 1× — 탭해서 바꾸기">1×</button>
+        </div>
         <button type="button" class="cb-page-btn" id="cbNextBtn">다음 쪽 →</button>
-      </div>
-      <!-- 🎧 원음 재생 바 — 원음이 있는 책에서만 보인다 (시크 슬라이더 · 시간) -->
-      <div class="cb-audio" id="cbAudioBar" hidden>
-        <input type="range" class="cb-audio-seek" id="cbAudioSeek" min="0" max="1000" step="1" value="0" aria-label="원음 재생 위치" />
-        <span class="cb-audio-time" id="cbAudioTime">0:00 / 0:00</span>
-      </div>
-      <div class="cb-audio-none" id="cbAudioNone" hidden>원음 없음 · TTS로 읽어요</div>
-      <div class="cb-tools">
-        <div class="cb-speed" id="cbSpeed" role="radiogroup" aria-label="읽어주기 속도">
-          <span class="cb-speed-label" aria-hidden="true">🐢 읽기 속도</span>
-          <button type="button" class="cb-speed-chip" data-cb-speed="0.5" role="radio" aria-checked="false" title="아주 천천히 (0.5배속)">0.5×</button>
-          <button type="button" class="cb-speed-chip" data-cb-speed="0.7" role="radio" aria-checked="false" title="천천히 (0.7배속)">0.7×</button>
-          <button type="button" class="cb-speed-chip is-on" data-cb-speed="1" role="radio" aria-checked="true" title="보통 (1배속)">1×</button>
-        </div>
-        <div class="cb-tools-right">
-          <button type="button" class="cb-read-btn" id="cbReadPage"><svg class="cb-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z"/></svg><span>이 쪽 읽기</span></button>
-        </div>
       </div>
     </div>
   </div>

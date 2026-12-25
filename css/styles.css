@@ -1540,6 +1540,27 @@ body.cb-open { overflow: hidden; }
   text-indent: 1.15em;
 }
 .cb-para.is-cont { text-indent: 0; }
+/* 원작 삽화(figure) — 펜화는 종이에 스며들게 multiply, 컬러 수채화·석판화는 둥근 미세 테두리
+   표시 크기(px)는 조판이 계산해 img 인라인 스타일로 못박는다 — 로드 전에도 높이가 정확 */
+.cb-figure {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  margin: 0.1em 0 0.95em;
+}
+.cb-figure img {
+  display: block;
+  flex: none;
+}
+.cb-figure.is-pen img {
+  mix-blend-mode: multiply;
+  filter: contrast(1.04);
+}
+.cb-figure.is-color img {
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 3px 10px rgba(90, 60, 25, 0.16), 0 0 0 1px rgba(135, 95, 50, 0.14);
+}
 /* 문장 강조 — 사각형 박스(테두리·그림자) 없이 부드러운 형광펜 배경색만 깐다 */
 .cb-sent {
   border: 0;
@@ -1620,32 +1641,44 @@ body.cb-open { overflow: hidden; }
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
-/* 쪽수 진행 바 — 드래그·탭으로 쪽을 옮기는 슬라이더 (원음 시크 바와 구분되는 굵은 금빛 트랙 + 동그란 손잡이) */
-.cb-progress-row {
-  position: relative;
-  display: flex;
-  align-items: center;
-  height: 26px;
-  margin: -3px 0 3px;
+/* 하단 도크 2줄 — 1줄: [▶/⏸][통합 슬라이더][시간] · 2줄: [← 이전 쪽]·쪽수·[1×]·[다음 쪽 →] */
+.cb-play-row { display: flex; align-items: center; gap: 8px; }
+.cb-play-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--cb-accent, #a67c3d), #c68f46);
+  box-shadow: 0 3px 10px rgba(140, 95, 40, 0.28);
+  color: #fff;
+  cursor: pointer;
 }
-.cb-progress {
+.cb-play-btn:active { transform: scale(0.95); }
+.cb-play-btn:focus-visible { outline: 2px solid var(--cb-accent, #a67c3d); outline-offset: 2px; }
+.cb-play-btn .cb-ico { width: 19px; height: 19px; margin: 0; }
+.cb-slider-wrap { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; }
+.cb-seek {
   -webkit-appearance: none;
   appearance: none;
   flex: 1;
   width: 100%;
-  height: 26px;
+  height: 28px;
   margin: 0;
   padding: 0;
   background: transparent;
   cursor: pointer;
   touch-action: none;
 }
-.cb-progress::-webkit-slider-runnable-track {
+.cb-seek::-webkit-slider-runnable-track {
   height: 6px;
   border-radius: 999px;
   background: linear-gradient(90deg, var(--cb-accent, #a67c3d) 0 var(--p, 0%), rgba(150, 110, 65, 0.18) var(--p, 0%) 100%);
 }
-.cb-progress::-webkit-slider-thumb {
+.cb-seek::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 18px;
   height: 18px;
@@ -1655,17 +1688,17 @@ body.cb-open { overflow: hidden; }
   background: #fffaf0;
   box-shadow: 0 2px 6px rgba(90, 60, 25, 0.28);
 }
-.cb-progress::-moz-range-track {
+.cb-seek::-moz-range-track {
   height: 6px;
   border-radius: 999px;
   background: rgba(150, 110, 65, 0.18);
 }
-.cb-progress::-moz-range-progress {
+.cb-seek::-moz-range-progress {
   height: 6px;
   border-radius: 999px;
   background: var(--cb-accent, #a67c3d);
 }
-.cb-progress::-moz-range-thumb {
+.cb-seek::-moz-range-thumb {
   width: 14px;
   height: 14px;
   border: 2px solid var(--cb-accent, #a67c3d);
@@ -1673,10 +1706,11 @@ body.cb-open { overflow: hidden; }
   background: #fffaf0;
   box-shadow: 0 2px 6px rgba(90, 60, 25, 0.28);
 }
-.cb-progress:focus-visible { outline: 2px solid var(--cb-accent, #a67c3d); outline-offset: 2px; border-radius: 999px; }
+.cb-seek:focus-visible { outline: 2px solid var(--cb-accent, #a67c3d); outline-offset: 2px; border-radius: 999px; }
+.cb-seek:disabled { opacity: 0.4; cursor: default; }
 .cb-progress-bubble {
   position: absolute;
-  bottom: 24px;
+  bottom: 26px;
   left: 0;
   z-index: 2;
   transform: translateX(-50%);
@@ -1693,24 +1727,32 @@ body.cb-open { overflow: hidden; }
   transition: opacity 0.12s ease;
 }
 .cb-progress-bubble.is-on { opacity: 1; }
-.cb-dock-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cb-dock-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 4px; }
 .cb-page-btn {
-  padding: 8px 12px;
+  flex: none;
+  padding: 7px 11px;
   border: 1px solid rgba(140, 100, 55, 0.16);
   border-radius: 12px;
   background: #fff;
   box-shadow: 0 2px 5px rgba(90, 60, 25, 0.06);
   color: #5d432b;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 800;
   white-space: nowrap;
 }
 .cb-page-btn:disabled { opacity: 0.38; cursor: default; }
-.cb-counter { color: #80664d; font-size: 12px; font-weight: 700; text-align: center; white-space: nowrap; }
-.cb-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
-.cb-tools-right { display: flex; align-items: center; gap: 6px; flex: none; }
-.cb-speed { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-.cb-speed-label { margin-right: 2px; color: #8f765d; font-size: 11.5px; font-weight: 700; }
+.cb-counter {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: #80664d;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cb-speed { flex: none; display: flex; align-items: center; }
 .cb-speed-chip {
   padding: 5px 8px;
   border: 1px solid transparent;
@@ -1726,10 +1768,10 @@ body.cb-open { overflow: hidden; }
   color: #3e2a1b;
   box-shadow: 0 2px 5px rgba(90, 60, 25, 0.12);
 }
-/* 원음 모드 — 속도 버튼 하나만 두고 탭할 때마다 1× → 1.2× → 0.7× → 0.85× 로 돈다 */
+/* 속도 토글 버튼 1개 — 탭할 때마다 다음 속도로 돈다 */
 .cb-speed-toggle {
-  min-width: 46px;
-  padding: 5px 12px;
+  min-width: 40px;
+  padding: 5px 9px;
   border-color: var(--cb-accent, #a67c3d);
   background: #fff;
   color: #3e2a1b;
@@ -1746,43 +1788,12 @@ body.cb-open { overflow: hidden; }
   margin-right: 5px;
   vertical-align: -0.14em;
 }
-.cb-read-btn, .cb-sel-actions .cb-action, .cb-sheet .cb-action, .cb-word-say {
+.cb-sel-actions .cb-action, .cb-sheet .cb-action, .cb-word-say {
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
-.cb-read-btn .cb-ico, .cb-action .cb-ico, .cb-word-say .cb-ico { margin-right: 5px; }
-.cb-read-btn {
-  padding: 8px 13px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #a67c3d, #c68f46);
-  box-shadow: 0 3px 10px rgba(140, 95, 40, 0.25);
-  color: #fffaf3;
-  font-size: 12.5px;
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-/* 🎧 원음(LibriVox) 재생 바 — 원음 ↔ TTS 전환 · 시크 슬라이더 · 시간 */
-.cb-audio {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-  padding: 5px 8px;
-  border: 1px solid rgba(140, 100, 55, 0.12);
-  border-radius: 12px;
-  background: #fbf0df;
-}
-.cb-audio[hidden] { display: none; }
-.cb-audio-seek {
-  flex: 1;
-  min-width: 0;
-  height: 22px;
-  margin: 0;
-  accent-color: var(--cb-accent, #a67c3d);
-  cursor: pointer;
-}
+.cb-action .cb-ico, .cb-word-say .cb-ico { margin-right: 5px; }
 .cb-audio-time {
   flex: none;
   color: #7a5f46;
@@ -1791,15 +1802,20 @@ body.cb-open { overflow: hidden; }
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.cb-audio-time[hidden] { display: none; }
 .cb-audio-none {
-  margin-top: 8px;
-  padding: 5px 10px;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  padding: 4px 10px;
   border-radius: 999px;
   background: #f6ecdc;
   color: #8a6742;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 800;
   text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .cb-audio-none[hidden] { display: none; }
 .cb-sent.is-audio {
@@ -2142,21 +2158,20 @@ body.cb-open { overflow: hidden; }
   .cb-chaptitle { font-size: 14px; }
   .cb-page-text, .cb-page-measure { font-size: 17px; line-height: 1.74; }
   .cb-dock { padding: 7px 10px 9px; }
-  .cb-page-btn { padding: 7px 10px; font-size: 12.5px; }
-  .cb-speed-label { display: none; }
-  .cb-audio { gap: 6px; padding: 4px 6px; }
+  .cb-page-btn { padding: 7px 9px; font-size: 12px; }
+  .cb-counter { font-size: 11.5px; }
+  .cb-play-btn { width: 38px; height: 38px; }
+  .cb-play-row { gap: 7px; }
   .cb-audio-time { font-size: 10.5px; }
-  .cb-speed { gap: 3px; }
-  .cb-speed-chip { padding: 5px 6px; font-size: 11px; }
-  .cb-read-btn { padding: 8px 10px; font-size: 12px; }
+  .cb-speed-chip { padding: 5px 7px; font-size: 11px; }
+  .cb-speed-toggle { min-width: 38px; }
 }
 @media (max-height: 700px) {
   .cb-top { min-height: 46px; padding-top: 4px; }
   .cb-dock { padding-top: 6px; padding-bottom: 7px; }
-  .cb-tools { margin-top: 6px; }
   .cb-page { padding-top: 14px; padding-bottom: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cb-page.cb-turn-next, .cb-page.cb-turn-prev { animation: none; }
-  .cb-cover, .cb-sent, .cb-progress span { transition: none; }
+  .cb-cover, .cb-sent, .cb-seek span { transition: none; }
 }
