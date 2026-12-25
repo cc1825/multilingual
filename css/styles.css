@@ -1540,21 +1540,24 @@ body.cb-open { overflow: hidden; }
   text-indent: 1.15em;
 }
 .cb-para.is-cont { text-indent: 0; }
+/* 문장 강조 — 사각형 박스(테두리·그림자) 없이 부드러운 형광펜 배경색만 깐다 */
 .cb-sent {
+  border: 0;
   border-radius: 4px;
   padding: 0.04em 0;
+  outline: none;
   cursor: pointer;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
-  transition: background-color 0.18s ease, box-shadow 0.18s ease;
+  transition: background-color 0.18s ease;
 }
 .cb-sent.is-on {
   background: linear-gradient(180deg, transparent 48%, rgba(255, 202, 92, 0.62) 48%, rgba(255, 202, 92, 0.62) 94%, transparent 94%);
-  box-shadow: 0 0 0 2px rgba(255, 202, 92, 0.14);
+  box-shadow: none;
 }
 .cb-sent.is-speaking {
   background: rgba(255, 224, 152, 0.55);
-  box-shadow: 0 0 0 2px rgba(255, 190, 86, 0.32);
+  box-shadow: none;
 }
 .cb-word {
   display: inline;
@@ -1723,6 +1726,32 @@ body.cb-open { overflow: hidden; }
   color: #3e2a1b;
   box-shadow: 0 2px 5px rgba(90, 60, 25, 0.12);
 }
+/* 원음 모드 — 속도 버튼 하나만 두고 탭할 때마다 1× → 1.2× → 0.7× → 0.85× 로 돈다 */
+.cb-speed-toggle {
+  min-width: 46px;
+  padding: 5px 12px;
+  border-color: var(--cb-accent, #a67c3d);
+  background: #fff;
+  color: #3e2a1b;
+  white-space: nowrap;
+}
+.cb-speed-toggle:active { transform: scale(0.96); }
+.cb-speed-toggle:focus-visible { outline: 2px solid var(--cb-accent, #a67c3d); outline-offset: 2px; }
+/* 인라인 SVG 아이콘 (play · pause · speaker · stop · loading) — 글자색(currentColor)을 따라간다 */
+.cb-ico {
+  flex: none;
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 5px;
+  vertical-align: -0.14em;
+}
+.cb-read-btn, .cb-sel-actions .cb-action, .cb-sheet .cb-action, .cb-word-say {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.cb-read-btn .cb-ico, .cb-action .cb-ico, .cb-word-say .cb-ico { margin-right: 5px; }
 .cb-read-btn {
   padding: 8px 13px;
   border-radius: 999px;
@@ -1746,13 +1775,6 @@ body.cb-open { overflow: hidden; }
   background: #fbf0df;
 }
 .cb-audio[hidden] { display: none; }
-.cb-audio-badge {
-  flex: none;
-  color: #8a6742;
-  font-size: 11px;
-  font-weight: 800;
-  white-space: nowrap;
-}
 .cb-audio-seek {
   flex: 1;
   min-width: 0;
@@ -1781,9 +1803,11 @@ body.cb-open { overflow: hidden; }
 }
 .cb-audio-none[hidden] { display: none; }
 .cb-sent.is-audio {
+  border: 0;
   border-radius: 6px;
   background: rgba(255, 214, 120, 0.5);
-  box-shadow: 0 0 0 2px rgba(255, 190, 86, 0.3);
+  outline: none;
+  box-shadow: none;
 }
 
 /* 고른 문장 바 */
@@ -1903,7 +1927,9 @@ body.cb-open { overflow: hidden; }
 .cb-sent.is-pressing { background: rgba(165, 125, 70, 0.22); }
 .cb-sent.is-paused {
   background: rgba(255, 224, 152, 0.48);
-  box-shadow: 0 0 0 2px rgba(255, 190, 86, 0.26);
+  border: 0;
+  outline: none;
+  box-shadow: none;
 }
 
 /* 문장 해석 바텀시트 — 조용한 문학 서재(library)의 문장 주석 시트와 같은 모양 */
@@ -1939,7 +1965,17 @@ body.cb-open { overflow: hidden; }
 }
 .cb-sheet[hidden] { display: none; }
 @keyframes cbSheetUp { from { transform: translate(-50%, 40px); opacity: 0.5; } to { transform: translate(-50%, 0); opacity: 1; } }
-.cbs-grip { width: 38px; height: 4px; border-radius: 4px; background: rgba(140, 100, 55, 0.22); margin: 4px auto 10px; }
+/* 쓸어 내리기 — 손가락을 따라 내려가는 중 · 손을 떘을 때 제자리/닫힘으로 미끄러지는 전환 */
+.cb-sheet.is-dragging {
+  transition: none;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: grabbing;
+}
+.cb-sheet.is-snapping { transition: transform 0.24s cubic-bezier(0.2, 0.85, 0.3, 1); }
+.cb-sheet-backdrop.is-dragging { animation: none; transition: none; }
+.cb-sheet-backdrop.is-snapping { transition: opacity 0.24s ease; }
+.cbs-grip { width: 38px; height: 4px; border-radius: 4px; background: rgba(140, 100, 55, 0.22); margin: 4px auto 10px; cursor: grab; }
 .cbs-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .cbs-kicker {
   display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0;
@@ -2108,7 +2144,6 @@ body.cb-open { overflow: hidden; }
   .cb-dock { padding: 7px 10px 9px; }
   .cb-page-btn { padding: 7px 10px; font-size: 12.5px; }
   .cb-speed-label { display: none; }
-  .cb-audio-badge { display: none; }
   .cb-audio { gap: 6px; padding: 4px 6px; }
   .cb-audio-time { font-size: 10.5px; }
   .cb-speed { gap: 3px; }

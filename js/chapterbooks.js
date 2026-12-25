@@ -110,6 +110,27 @@
   function assetUrl(path) {
     try { return new URL(path, document.baseURI).href; } catch (e) { return path; }
   }
+  /* 인라인 SVG 아이콘 — 이모지(▶ ⏸ 🔊 ⏹) 대신 글자색(currentColor)을 따르는 깔끔한 벡터
+     · play: 삼각형 · pause: 두 줄 막대 · speaker: 스피커 · stop: 네모 · loading: 도는 점 */
+  var ICON_PATHS = {
+    play: '<path d="M8 5v14l11-7z"/>',
+    pause: '<path d="M6 5h4.4v14H6zM13.6 5H18v14h-4.4z"/>',
+    speaker: '<path d="M3 9v6h4l5 4V5L7 9H3z"/><path d="M15.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+    loading: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="34 16"/>'
+  };
+  function svgIcon(kind) {
+    var inner = ICON_PATHS[kind] || ICON_PATHS.play;
+    return '<svg class="cb-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">' + inner + '</svg>';
+  }
+  /** 버튼 안에 [아이콘 + 글자]를 넣는다 — 같은 내용이면 다시 그리지 않는다 */
+  function setBtnIcon(btn, kind, text) {
+    if (!btn) return;
+    var key = kind + '|' + text;
+    if (btn._cbIconKey === key) return;
+    btn._cbIconKey = key;
+    btn.innerHTML = svgIcon(kind) + '<span>' + esc(text) + '</span>';
+  }
   function fetchJson(url) {
     return fetch(url, { cache: 'no-cache' }).then(function (res) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -214,7 +235,7 @@
     for (var i = 0; i < els.length; i += 1) {
       var sid = els[i].getAttribute('data-sent');
       var d = sid ? state.pageSentences[sid] : null;
-      if (d && d.ts !== undefined && d.ts !== null && d.ts >= 0 && list[d.ts]) return Math.max(0, list[d.ts].s - 0.1);
+      if (d && d.ts !== undefined && d.ts !== null && d.ts >= 0 && list[d.ts]) return Math.max(0, list[d.ts].s - 0.15);
     }
     return -1;
   }
@@ -376,9 +397,9 @@
     a.addEventListener('progress', function () { /* 버퍼링 진행 */ });
     a.addEventListener('ended', onAudioEnded);
     a.addEventListener('error', onAudioError);
-    a.addEventListener('playing', function () { if (!state.seg.on) { state.aud.playing = true; state.aud.loading = false; setReadButton(); updateAudioTimeUI(); } });
+    a.addEventListener('playing', function () { if (!state.seg.on) { if (state.aud.pendingSeek >= 0) applyPendingAudioSeek(); state.aud.playing = true; state.aud.loading = false; setReadButton(); updateAudioTimeUI(); } });
     a.addEventListener('waiting', function () { if (state.aud.playing && !state.seg.on) { state.aud.loading = true; setReadButton(); } });
-    a.addEventListener('canplay', function () { if (state.aud.loading) { state.aud.loading = false; setReadButton(); } });
+    a.addEventListener('canplay', function () { if (state.aud.pendingSeek >= 0) applyPendingAudioSeek(); if (state.aud.loading) { state.aud.loading = false; setReadButton(); } });
     state.audEl = a;
     return a;
   }
@@ -412,8 +433,6 @@
     try { a.pause(); } catch (e) { /* */ }
     state.aud.playing = false;
     try { a.src = ch.url; a.load(); } catch (e) { /* */ }
-    var badge = $('#cbAudioBadge');
-    if (badge) badge.textContent = '🎧 LibriVox ' + (ch.len ? '· ' + ch.len : '');
     updateAudioTimeUI();
     setReadButton();
   }
@@ -431,16 +450,27 @@
     }
   }
 
+  /** 메타데이터가 늦게 와도 옮겨 갈 자리(pendingSeek)로 꼭 시크한다
+     · iOS Safari 는 스트리밍 MP3 가 로딩 중일 때 currentTime 대입을 무시할 때가 있어
+       loadedmetadata · canplay · playing 때마다 다시 확인해 옮긴다 */
+  function applyPendingAudioSeek() {
+    var a = state.audEl;
+    if (!a || state.aud.pendingSeek < 0 || a.readyState < 1) return;
+    var dur = (isFinite(a.duration) && a.duration > 0) ? a.duration : (state.aud.duration || 0);
+    var t = state.aud.pendingSeek;
+    if (dur > 0) t = Math.min(t, Math.max(0, dur - 0.3));
+    try { a.currentTime = t; } catch (e) { /* */ }
+    state.aud.pendingSeek = -1;
+    state.aud.pendingResume = 0;
+  }
+
   function onAudioMeta() {
     var a = state.audEl;
     if (!a) return;
     if (isFinite(a.duration) && a.duration > 0) state.aud.duration = a.duration;
     if (state.aud.pendingSeek >= 0) {
       // 쪽 첫 문장 자리로 옮겨서 시작 (메타데이터가 늦게 왔을 때)
-      var tSeek = Math.min(state.aud.pendingSeek, Math.max(0, state.aud.duration - 0.5));
-      try { a.currentTime = tSeek; } catch (e) { /* */ }
-      state.aud.pendingSeek = -1;
-      state.aud.pendingResume = 0;
+      applyPendingAudioSeek();
     } else if (state.aud.pendingResume > 1) {
       var t = Math.min(state.aud.pendingResume, Math.max(0, state.aud.duration - 1));
       try { a.currentTime = t; } catch (e) { /* */ }
@@ -522,10 +552,7 @@
       var target = audioPageStartTime();
       state.aud.pendingResume = 0;
       state.aud.pendingSeek = Math.max(0, target);
-      if (a.readyState >= 1 && a.src) {
-        try { a.currentTime = state.aud.pendingSeek; } catch (e) { /* */ }
-        state.aud.pendingSeek = -1;
-      }
+      if (a.src) applyPendingAudioSeek();
     }
     markAudioPaused(false);
     state.aud.playing = true;
@@ -801,12 +828,12 @@
     if (selBtn) {
       var selData = state.sel ? state.pageSentences[state.sel.sid] : null;
       var mine = on && selData && selData.ts === state.seg.idx;
-      selBtn.textContent = mine ? '⏹ 문장 멈추기' : '🔊 문장 듣기';
+      setBtnIcon(selBtn, mine ? 'pause' : 'speaker', mine ? '문장 멈추기' : '문장 듣기');
     }
     var sheetBtn = $('#cbSheetSpeak');
     if (sheetBtn) {
       var mineS = on && state.sheetOpen && state.sheetTs === state.seg.idx;
-      sheetBtn.textContent = mineS ? '⏹ 문장 멈추기' : '🔊 문장 듣기';
+      setBtnIcon(sheetBtn, mineS ? 'pause' : 'speaker', mineS ? '문장 멈추기' : '문장 듣기');
     }
   }
 
@@ -964,18 +991,43 @@
     return true;
   }
 
+  /** 원음 배속을 도는 순서 — 탭할 때마다 1× → 1.2× → 0.7× → 0.85× → 1× */
+  var AUDIO_RATE_CYCLE = [1, 1.2, 0.7, 0.85];
+  function nextAudioRate(cur) {
+    var i = AUDIO_RATE_CYCLE.indexOf(Number(cur));
+    return AUDIO_RATE_CYCLE[(i + 1) % AUDIO_RATE_CYCLE.length];
+  }
+  function cycleAudioRate() {
+    setAudioRate(nextAudioRate(state.aud.rate));
+    var btn = $('#cbSpeed [data-cb-speed-toggle]');
+    if (btn) {
+      var label = state.aud.rate + '×';
+      btn.textContent = label;
+      btn.setAttribute('aria-label', '원음 속도 ' + label + ' — 탭해서 다음 속도로');
+      btn.setAttribute('title', state.aud.rate === 1 ? '보통 (1배속) — 탭해서 바꾸기' : state.aud.rate + '배속 — 탭해서 바꾸기');
+    }
+  }
+
   function renderSpeed() {
     var box = $('#cbSpeed');
     if (!box) return;
     var isAudio = state.source === 'audio' && state.aud.available;
-    var list = isAudio ? AUDIO_RATES : SPEEDS;
-    var cur = isAudio ? state.aud.rate : state.speed;
-    var label = isAudio ? '🎧 원음 속도' : '🐢 읽기 속도';
-    box.innerHTML = '<span class="cb-speed-label" aria-hidden="true">' + label + '</span>' + list.map(function (v) {
+    if (isAudio) {
+      // 원음 모드 — 버튼 하나만 두고 탭할 때마다 속도가 돈다
+      var curRate = state.aud.rate;
+      box.removeAttribute('role');
+      box.setAttribute('aria-label', '원음 재생 속도');
+      box.innerHTML = '<span class="cb-speed-label" aria-hidden="true">🎧 원음 속도</span>' +
+        '<button type="button" class="cb-speed-chip cb-speed-toggle is-on" data-cb-speed-toggle="1" aria-label="원음 속도 ' + curRate + '× — 탭해서 다음 속도로" title="' + (curRate === 1 ? '보통 (1배속) — 탭해서 바꾸기' : curRate + '배속 — 탭해서 바꾸기') + '">' + curRate + '×</button>';
+      return;
+    }
+    var cur = state.speed;
+    box.setAttribute('role', 'radiogroup');
+    box.setAttribute('aria-label', '읽어주기 속도');
+    box.innerHTML = '<span class="cb-speed-label" aria-hidden="true">🐢 읽기 속도</span>' + SPEEDS.map(function (v) {
       var on = Math.abs(v - cur) < 0.001;
       return '<button type="button" class="cb-speed-chip' + (on ? ' is-on' : '') + '" data-cb-speed="' + v + '" role="radio" aria-checked="' + (on ? 'true' : 'false') + '" title="' + (v === 1 ? '보통 (1배속)' : v + '배속') + '">' + v + '×</button>';
     }).join('');
-    box.setAttribute('aria-label', isAudio ? '원음 재생 속도' : '읽어주기 속도');
   }
 
   function renderSourceUI() {
@@ -1660,7 +1712,7 @@
     var trans = $('#cbTrans'); if (trans) { trans.hidden = true; trans.textContent = ''; }
     var pop = $('#cbWordPop'); if (pop) pop.hidden = true;
     var mean = $('#cbSelMean'); if (mean) mean.textContent = '🇰🇷 뜻 보기';
-    var speak = $('#cbSelSpeak'); if (speak) speak.textContent = '🔊 문장 듣기';
+    var speak = $('#cbSelSpeak'); if (speak) setBtnIcon(speak, 'speaker', '문장 듣기');
   }
 
   function selectSentence(sentEl, wordEl) {
@@ -1752,7 +1804,7 @@
         mean.textContent = ko;
         mean.className = 'cb-word-mean';
       } else {
-        mean.textContent = '뜻을 찾지 못했어요. 🔊 발음으로 소리를 먼저 들어 보세요.';
+        mean.textContent = '뜻을 찾지 못했어요. 발음 버튼으로 소리를 먼저 들어 보세요.';
         mean.className = 'cb-word-mean is-empty';
       }
       placeWordPop(wordEl);
@@ -1847,8 +1899,19 @@
     state.sheetTs = -1;
     state.sheetToken += 1;
     state.sheetOpen = false;
-    var sheet = $('#cbSentenceSheet'); if (sheet) sheet.hidden = true;
-    var back = $('#cbSheetBackdrop'); if (back) back.hidden = true;
+    var sheet = $('#cbSentenceSheet');
+    if (sheet) {
+      sheet.hidden = true;
+      sheet.style.transform = '';
+      sheet.style.animation = '';
+      sheet.classList.remove('is-dragging', 'is-snapping');
+    }
+    var back = $('#cbSheetBackdrop');
+    if (back) {
+      back.hidden = true;
+      back.style.opacity = '';
+      back.classList.remove('is-dragging', 'is-snapping');
+    }
   }
 
   function openSentenceSheet(text, opts) {
@@ -1868,6 +1931,11 @@
     state.sheetTs = (o.ts !== undefined && o.ts !== null) ? o.ts : -1;
     var token = ++state.sheetToken;
     state.sheetOpen = true;
+    // 쓸어 내리기 드래그가 남긴 모양을 지우고 새 시트로 연다 (올라오는 애니메이션도 다시)
+    sheet.style.transform = '';
+    sheet.style.animation = '';
+    sheet.classList.remove('is-dragging', 'is-snapping');
+    if (back) { back.style.opacity = ''; back.classList.remove('is-dragging', 'is-snapping'); }
     var lang = o.lang || 'en';
     sheet.innerHTML =
       '<div class="cbs-grip" aria-hidden="true"></div>' +
@@ -1879,9 +1947,9 @@
         '<span class="cbs-src" id="cbSheetSrc" hidden></span></div>' +
       '<div class="cbs-trans is-empty" id="cbSheetTrans"><div class="cbs-loading"><span class="cbs-dots"><i></i><i></i><i></i></span><span>문장을 옮기는 중…</span></div></div>' +
       '<div class="cbs-actions">' +
-        '<button type="button" class="cb-action is-primary" id="cbSheetSpeak">🔊 문장 듣기</button>' +
+        '<button type="button" class="cb-action is-primary" id="cbSheetSpeak">' + svgIcon('speaker') + '<span>문장 듣기</span></button>' +
         (typeof o.onPlayFrom === 'function'
-          ? '<button type="button" class="cb-action cbs-playfrom" id="cbSheetPlayFrom">▶ 여기부터 이어 듣기</button>'
+          ? '<button type="button" class="cb-action cbs-playfrom" id="cbSheetPlayFrom">' + svgIcon('play') + '<span>여기부터 이어 듣기</span></button>'
           : '') +
         '<button type="button" class="cb-action cbs-close-btn" id="cbSheetClose2">닫기</button>' +
       '</div>';
@@ -2020,15 +2088,15 @@
     if (!btn) return;
     var aud = state.aud;
     if (state.source === 'audio' && aud.available) {
-      if (aud.loading) btn.textContent = '⏳ 원음 불러오는 중…';
-      else if (aud.playing) btn.textContent = '⏸ 일시중지';
-      else if (audioPausedHere()) btn.textContent = '▶ 이어 듣기';
-      else btn.textContent = '▶ 원음 듣기';
+      if (aud.loading) setBtnIcon(btn, 'loading', '원음 불러오는 중…');
+      else if (aud.playing) setBtnIcon(btn, 'pause', '일시중지');
+      else if (audioPausedHere()) setBtnIcon(btn, 'play', '이어 듣기');
+      else setBtnIcon(btn, 'play', '원음 듣기');
       btn.setAttribute('aria-pressed', aud.playing ? 'true' : 'false');
       return;
     }
-    if (state.speakingKind === 'page') btn.textContent = state.readPaused ? '▶ 이어 읽기' : '⏸ 일시중지';
-    else btn.textContent = '🔊 이 쪽 읽기';
+    if (state.speakingKind === 'page') setBtnIcon(btn, state.readPaused ? 'play' : 'pause', state.readPaused ? '이어 읽기' : '일시중지');
+    else setBtnIcon(btn, 'play', '이 쪽 읽기');
     btn.setAttribute('aria-pressed', state.speakingKind === 'page' ? 'true' : 'false');
   }
 
@@ -2048,7 +2116,7 @@
     state.activeSentenceEl = null;
     clearSpeakingMarks();
     setReadButton();
-    var selBtn = $('#cbSelSpeak'); if (selBtn) selBtn.textContent = '🔊 문장 듣기';
+    var selBtn = $('#cbSelSpeak'); if (selBtn) setBtnIcon(selBtn, 'speaker', '문장 듣기');
     dropWordSelection();
   }
 
@@ -2062,8 +2130,8 @@
     stopTts();
     clearSpeakingMarks();
     setReadButton();
-    var selBtn = $('#cbSelSpeak'); if (selBtn) selBtn.textContent = '🔊 문장 듣기';
-    var sheetBtn = $('#cbSheetSpeak'); if (sheetBtn) sheetBtn.textContent = '🔊 문장 듣기';
+    var selBtn = $('#cbSelSpeak'); if (selBtn) setBtnIcon(selBtn, 'speaker', '문장 듣기');
+    var sheetBtn = $('#cbSheetSpeak'); if (sheetBtn) setBtnIcon(sheetBtn, 'speaker', '문장 듣기');
   }
 
   function speakSelectedSentence() {
@@ -2085,7 +2153,7 @@
     state.speakingKind = 'sentence';
     state.activeSentenceEl = state.sel.sentEl;
     state.sel.sentEl.classList.add('is-speaking');
-    var btn = $('#cbSelSpeak'); if (btn) btn.textContent = '⏹ 문장 멈추기';
+    var btn = $('#cbSelSpeak'); if (btn) setBtnIcon(btn, 'pause', '문장 멈추기');
     var started = speakText(state.sel.text, {
       onend: function () { finishSpeech(token); },
       onerror: function () { finishSpeech(token); }
@@ -2188,7 +2256,7 @@
       items[idx].el.classList.add('is-paused');
     }
     setReadButton();
-    toast('⏸ 잠깐 멈췄어요 — ▶ 이어 읽기를 누르면 계속 읽어요');
+    toast('잠깐 멈췄어요 — 이어 읽기를 누르면 계속 읽어요');
   }
 
   function resumePageReading() {
@@ -2404,6 +2472,8 @@
     var speedBox = $('#cbSpeed');
     if (speedBox) {
       speedBox.addEventListener('click', function (e) {
+        var toggle = e.target.closest ? e.target.closest('[data-cb-speed-toggle]') : null;
+        if (toggle) { cycleAudioRate(); return; }
         var btn = e.target.closest ? e.target.closest('[data-cb-speed]') : null;
         if (!btn) return;
         changeSpeed(btn.getAttribute('data-cb-speed'));
@@ -2433,9 +2503,13 @@
         var t = (Number(seek.value) / 1000) * dur;
         if (state.seg.on) stopAudioSegment(false);
         try { a.currentTime = t; } catch (e) { /* */ }
+        // 손으로 고른 자리(예: 0:00 인트로)는 그 자리에서 이어 듣는다 — 누르면 쪽 첫 문장으로 되돌아가지 않는다
+        markAudioPaused(true);
+        state.aud.pendingSeek = -1;
         state.audioHighlightTs = -1;
         clearAudioHighlight();
         updateAudioTimeUI();
+        setReadButton();
         saveAudioPos(true);
         if (state.tsSentences) paintAudioHighlight(t);
       });
@@ -2520,6 +2594,117 @@
       sheetEl.addEventListener('click', function (e) {
         if (e.target === sheetEl) closeSentenceSheet();
       });
+
+      /* 문장 해석 시트 — 아래로 쓸어 내려 닫기
+         · 핸들·헤더(.cbs-grip · .cbs-head)는 어디서나 아래로 끌면 따라 내려온다
+         · 본문은 내부 스크롤이 맨 위(sheet.scrollTop <= 0)일 때만 아래로 당기면 내려온다
+         · 80px 이상 내리거나 빠르게 튕기면 닫힘, 모자라면 탄성 있게 제자리로
+         · 마우스·펜은 Pointer Events, 터치는 Touch Events(본문 스크롤을 가로채지 않도록) */
+      var sheetDrag = null;
+      var sheetDragEndAt = 0;
+      var sheetBackEl = $('#cbSheetBackdrop');
+      var sheetDragBegin = function (target, x, y, src) {
+        if (!state.sheetOpen) return null;
+        var header = !!(target && target.closest && target.closest('.cbs-grip, .cbs-head'));
+        if (!header && sheetEl.scrollTop > 0) return null;
+        return { src: src, startX: x, startY: y, startT: Date.now(), dy: 0, active: false, locked: false, header: header };
+      };
+      var sheetDragMove = function (d, x, y) {
+        var dx = x - d.startX;
+        var dy = y - d.startY;
+        if (!d.active) {
+          if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+          if (d.locked) return;
+          if (Math.abs(dx) > Math.abs(dy)) { d.locked = true; return; }
+          if (dy < 0 && !d.header) { d.locked = true; return; }   // 위로 밀기 = 본문 스크롤에 맡김
+          if (!d.header && sheetEl.scrollTop > 0) { d.locked = true; return; }
+          d.active = true;
+          sheetEl.style.animation = 'none';
+          sheetEl.classList.remove('is-snapping');
+          sheetEl.classList.add('is-dragging');
+          if (sheetBackEl) { sheetBackEl.classList.remove('is-snapping'); sheetBackEl.classList.add('is-dragging'); }
+        }
+        if (d.locked) return;
+        var pull = dy > 0 ? dy : 0;
+        d.dy = pull;
+        sheetEl.style.transform = 'translate(-50%, ' + pull.toFixed(1) + 'px)';
+        if (sheetBackEl) sheetBackEl.style.opacity = String(Math.max(0.12, 1 - pull / 380));
+      };
+      var sheetDragFinish = function (d, cancelled) {
+        if (!d || !d.active) return;
+        sheetDragEndAt = Date.now();
+        sheetEl.classList.remove('is-dragging');
+        if (sheetBackEl) sheetBackEl.classList.remove('is-dragging');
+        var dt = Math.max(1, Date.now() - d.startT);
+        var flick = d.dy > 20 && (d.dy / dt) > 0.5;
+        if (!cancelled && (d.dy >= 80 || flick)) {
+          // 충분히 내렸거나 빠르게 튕겼다 → 아래로 미끄러지며 닫힘 (✕·닫기와 같은 정리)
+          var tk = state.sheetToken;
+          sheetEl.classList.add('is-snapping');
+          if (sheetBackEl) sheetBackEl.classList.add('is-snapping');
+          sheetEl.style.transform = 'translate(-50%, 110%)';
+          if (sheetBackEl) sheetBackEl.style.opacity = '0';
+          root.setTimeout(function () {
+            if (state.sheetOpen && state.sheetToken === tk) closeSentenceSheet();
+          }, 200);
+        } else {
+          // 모자란 드래그 → 탄성 있게 제자리로 복귀
+          sheetEl.classList.add('is-snapping');
+          if (sheetBackEl) sheetBackEl.classList.add('is-snapping');
+          sheetEl.style.transform = '';
+          if (sheetBackEl) sheetBackEl.style.opacity = '';
+          root.setTimeout(function () {
+            sheetEl.classList.remove('is-snapping');
+            if (sheetBackEl) sheetBackEl.classList.remove('is-snapping');
+          }, 260);
+        }
+      };
+      sheetEl.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'touch') return;   // 터치는 아래 touch 이벤트가 맡는다
+        if (e.button !== undefined && e.button !== 0) return;
+        sheetDrag = sheetDragBegin(e.target, e.clientX, e.clientY, 'pointer');
+      });
+      if (root.addEventListener) {
+        root.addEventListener('pointermove', function (e) {
+          if (!sheetDrag || sheetDrag.src !== 'pointer') return;
+          sheetDragMove(sheetDrag, e.clientX, e.clientY);
+        });
+        root.addEventListener('pointerup', function () {
+          if (!sheetDrag || sheetDrag.src !== 'pointer') return;
+          var d = sheetDrag; sheetDrag = null;
+          sheetDragFinish(d, false);
+        });
+        root.addEventListener('pointercancel', function () {
+          if (!sheetDrag || sheetDrag.src !== 'pointer') return;
+          var d = sheetDrag; sheetDrag = null;
+          sheetDragFinish(d, true);
+        });
+      }
+      sheetEl.addEventListener('touchstart', function (e) {
+        if (e.touches.length !== 1) return;
+        var t = e.touches[0];
+        sheetDrag = sheetDragBegin(e.target, t.clientX, t.clientY, 'touch');
+      }, { passive: true });
+      sheetEl.addEventListener('touchmove', function (e) {
+        if (!sheetDrag || sheetDrag.src !== 'touch' || e.touches.length !== 1) return;
+        var t = e.touches[0];
+        sheetDragMove(sheetDrag, t.clientX, t.clientY);
+        if (sheetDrag.active && !sheetDrag.locked && e.cancelable) e.preventDefault();
+      }, { passive: false });
+      sheetEl.addEventListener('touchend', function () {
+        if (!sheetDrag || sheetDrag.src !== 'touch') return;
+        var d = sheetDrag; sheetDrag = null;
+        sheetDragFinish(d, false);
+      });
+      sheetEl.addEventListener('touchcancel', function () {
+        if (!sheetDrag || sheetDrag.src !== 'touch') return;
+        var d = sheetDrag; sheetDrag = null;
+        sheetDragFinish(d, true);
+      });
+      // 드래그를 마친 직후에 생기는 클릭(✕·닫기 버튼)은 누른 것으로 치지 않는다
+      sheetEl.addEventListener('click', function (e) {
+        if (Date.now() - sheetDragEndAt < 320) { e.preventDefault(); e.stopPropagation(); }
+      }, true);
     }
 
     var selClose = $('#cbSelClose');
