@@ -615,6 +615,54 @@
     }
   }
 
+  /** 특정 문장 타임스탬프 자리부터 원음을 연속 재생 (해석 시트 '▶ 여기부터 이어 듣기')
+     · 그 문장의 s - 0.1초로 시크한 뒤, 평소 원음 재생과 같은 길(문장 하이라이트·쪽 넘김·장 자동 연속)로 이어 간다. */
+  function audioPlayFromTs(tsIdx) {
+    if (!state.aud.available || state.source !== 'audio' || !state.book) return false;
+    var list = state.tsSentences;
+    var item = list && list[tsIdx];
+    if (!item) return false;
+    var a = audioEl();
+    if (!state.aud.loadedUrl || state.aud.chapterIdx !== state.chapterIndex) setAudioChapter(state.chapterIndex, {});
+    if (state.seg.on) stopAudioSegment(false);
+    ttsStopAll();
+    var cur = audioChapterMeta(state.aud.chapterIdx);
+    if (cur && a.src !== cur.url) { try { a.src = cur.url; a.load(); } catch (e) { /* */ } }
+    try { a.playbackRate = state.aud.rate; } catch (e) { /* */ }
+    var target = Math.max(0, Number(item.s) - 0.1);
+    state.aud.pendingResume = 0;
+    state.aud.pendingSeek = target;
+    if (a.readyState >= 1 && a.src) {
+      try { a.currentTime = target; } catch (e) { /* */ }
+      state.aud.pendingSeek = -1;
+    }
+    markAudioPaused(false);
+    state.aud.playing = true;
+    state.aud.loading = true;
+    state.audioHighlightTs = -1;
+    clearAudioHighlight();
+    setReadButton();
+    paintAudioHighlight(Number(item.s) || 0);
+    var p;
+    try { p = a.play(); } catch (e) {
+      state.aud.playing = false;
+      state.aud.loading = false;
+      setReadButton();
+      toast('원음을 재생하지 못했어요', true);
+      return false;
+    }
+    if (p && p.catch) {
+      p.catch(function () {
+        if (state.seg.on) return;
+        state.aud.playing = false;
+        state.aud.loading = false;
+        setReadButton();
+      });
+    }
+    saveAudioPos(true);
+    return true;
+  }
+
   function setAudioRate(val) {
     var v = Number(val);
     if (AUDIO_RATES.indexOf(v) < 0) return;
@@ -1758,12 +1806,21 @@
       '<div class="cbs-trans is-empty" id="cbSheetTrans"><div class="cbs-loading"><span class="cbs-dots"><i></i><i></i><i></i></span><span>문장을 옮기는 중…</span></div></div>' +
       '<div class="cbs-actions">' +
         '<button type="button" class="cb-action is-primary" id="cbSheetSpeak">🔊 문장 듣기</button>' +
-        '<button type="button" class="cb-action" id="cbSheetClose2">닫기</button>' +
+        (typeof o.onPlayFrom === 'function'
+          ? '<button type="button" class="cb-action cbs-playfrom" id="cbSheetPlayFrom">▶ 여기부터 이어 듣기</button>'
+          : '') +
+        '<button type="button" class="cb-action cbs-close-btn" id="cbSheetClose2">닫기</button>' +
       '</div>';
     sheet.hidden = false;
     if (back) back.hidden = false;
     var closeBtn = $('#cbSheetClose'); if (closeBtn) closeBtn.addEventListener('click', closeSentenceSheet);
     var closeBtn2 = $('#cbSheetClose2'); if (closeBtn2) closeBtn2.addEventListener('click', closeSentenceSheet);
+    var fromBtn = $('#cbSheetPlayFrom');
+    if (fromBtn) fromBtn.addEventListener('click', function () {
+      var fn = o.onPlayFrom;
+      closeSentenceSheet();
+      if (typeof fn === 'function') fn();
+    });
     var speakBtn = $('#cbSheetSpeak');
     if (speakBtn) speakBtn.addEventListener('click', function () {
       if (typeof o.onSpeak === 'function') o.onSpeak();
@@ -1815,7 +1872,8 @@
       lang: 'en',
       chapterLabel: chapterLabel(),
       ts: data.ts,
-      onSpeak: function () { speakSingle(data.text, data); }
+      onSpeak: function () { speakSingle(data.text, data); },
+      onPlayFrom: canPlayFromSentence(data, sentEl) ? function () { playFromSentence(data, sentEl); } : null
     });
   }
 
@@ -1969,6 +2027,42 @@
       onerror: function () { finishSpeech(token); }
     });
     if (!started) finishSpeech(token);
+  }
+
+  /** 해석 시트의 '▶ 여기부터 이어 듣기' 버튼을 띄울 수 있는지
+     · 원음+타임스탬프: 그 문장 자리로 시크해 연속 재생
+     · TTS 전용(원음 없는 책·원음 실패 폴백): 지금 쪽 고른 문장부터 TTS 연속 읽기
+     · 원음이지만 타임스탬프가 없는 장(비밀의 화원): 어색한 점프가 되지 않게 버튼을 숨긴다 */
+  function canPlayFromSentence(data, sentEl) {
+    if (!state.book || !sentEl) return false;
+    if (state.source === 'audio' && state.aud.available) return sentenceAudioIdx(data) >= 0;
+    var items = pageItems();
+    for (var i = 0; i < items.length; i += 1) if (items[i].el === sentEl) return true;
+    return false;
+  }
+
+  function playFromSentence(data, sentEl) {
+    if (!state.book) return;
+    if (state.source === 'audio' && state.aud.available) {
+      var tsIdx = sentenceAudioIdx(data);
+      if (tsIdx >= 0) audioPlayFromTs(tsIdx);
+      return;
+    }
+    if (!sentEl) return;
+    var items = pageItems();
+    var idx = 0;
+    for (var i = 0; i < items.length; i += 1) {
+      if (items[i].el === sentEl) { idx = i; break; }
+    }
+    if (!items.length) return;
+    stopSpeaking();
+    var token = ++state.speakToken;
+    state.speakingKind = 'page';
+    state.readPaused = false;
+    state.readResumeIndex = idx;
+    setReadButton();
+    if (root.EunseoTTS && typeof root.EunseoTTS.promote === 'function') root.EunseoTTS.promote();
+    runPageReading(items, idx, token);
   }
 
   /** 해석 시트에서 문장 하나만 듣기 */

@@ -1921,6 +1921,9 @@ body.cb-open { overflow: hidden; }
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(140, 100, 55, 0.13);
 }
+.cbs-actions .cb-action { white-space: nowrap; }
+.cbs-playfrom { border-color: rgba(166, 124, 61, 0.42); background: #fff7e8; color: #4b301a; }
+.cbs-actions .cbs-close-btn { margin-left: auto; }
 .cbs-retry { margin-top: 10px; }
 
 /* 내 책 읽기 — 읽고 있는 문장 표시 */
