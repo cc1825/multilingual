@@ -34,6 +34,8 @@
     open: false,
     speakingKind: '',
     speakToken: 0,
+    readPaused: false,
+    readResumeIndex: 0,
     activeSentenceEl: null,
     speed: 1,
     sel: null,
@@ -41,7 +43,11 @@
     wordToken: 0,
     transToken: 0,
     lastSwipeAt: 0,
+    lastLongPressAt: 0,
+    press: null,
     pointer: null,
+    sheetToken: 0,
+    sheetOpen: false,
     tocOpen: false,
     resizeTimer: null,
     anchoredPi: null
@@ -263,6 +269,7 @@
     state.open = true;
     stopSpeaking();
     clearSelection();
+    closeSentenceSheet();
     closeToc();
     var overlay = $('#chapterReader');
     if (overlay) overlay.hidden = false;
@@ -329,6 +336,7 @@
   function closeBook() {
     stopSpeaking();
     clearSelection();
+    closeSentenceSheet();
     closeToc();
     state.open = false;
     state.book = null;
@@ -505,14 +513,15 @@
     return '<p class="cb-para' + (block.cont ? ' is-cont' : '') + '">' + inner + '</p>';
   }
 
-  function renderPage(dir) {
+  function renderPage(dir, opts) {
     var book = state.book;
     if (!book) return;
     var pages = paginateCurrent(false);
     if (!pages.length) return;
     state.pageIndex = clamp(state.pageIndex, 0, pages.length - 1);
+    var keepReading = Boolean(opts && opts.keepReading);
     clearSelection();
-    stopSpeaking();
+    if (!keepReading) stopSpeaking();
     var page = pages[state.pageIndex] || [];
     state.pageSentences = {};
     var pageText = $('#cbPageText');
@@ -776,18 +785,19 @@
     if (btn) btn.textContent = '뜻 숨기기';
     var token = ++state.transToken;
     var zr = root.ZhReader;
-    if (!zr || typeof zr.translateSentence !== 'function') {
+    if (!zr || typeof zr.translateSentenceDetail !== 'function') {
       trans.textContent = '문장 뜻을 볼 수 없어요.';
       trans.className = 'cb-trans is-empty';
       return;
     }
-    zr.translateSentence(state.sel.text, 'en').then(function (ko) {
+    zr.translateSentenceDetail(state.sel.text, 'en').then(function (res) {
       if (token !== state.transToken) return;
+      var ko = res && res.translation;
       if (ko) {
-        trans.textContent = '🇰🇷 ' + ko;
+        trans.innerHTML = '🇰🇷 ' + esc(ko) + (res.source ? ' <span class="cb-trans-src">' + esc(res.source) + '</span>' : '');
         trans.className = 'cb-trans';
       } else {
-        trans.textContent = '문장 뜻은 아직 없어요. 설정의 ‘사진 읽기 도우미’에 Gemini 키를 넣으면 바로 볼 수 있어요.';
+        trans.textContent = '문장 뜻을 찾지 못했어요. 잠시 뒤 다시 눌러 보세요.';
         trans.className = 'cb-trans is-empty';
       }
     }).catch(function (err) {
@@ -798,7 +808,116 @@
     });
   }
 
-  /* ----------------------------------------------------------- 읽어 주기 */
+  /* --------------------------------------- 문장 해석 바텀시트 (서재와 같은 길게 누르기)
+     · 문장을 450ms 이상 길게 누르면 열린다(터치·마우스 공통, 스크롤·쓸어넘기기와 충돌하지 않게 이동 10px 초과 시 취소).
+     · 안드로이드·iOS 의 길게 누르기 메뉴(contextmenu)도 같은 시트로 연결한다.
+     · 번역은 ZhReader.translateSentenceDetail — Gemini 키가 있으면 Gemini, 없으면 무료 번역. */
+  function chapterLabel() {
+    if (!state.book) return '';
+    var ch = state.book.chapters[state.chapterIndex];
+    if (!ch) return '';
+    return 'CHAPTER ' + ch.number + ' · ' + ch.title;
+  }
+
+  function closeSentenceSheet() {
+    state.sheetToken += 1;
+    state.sheetOpen = false;
+    var sheet = $('#cbSentenceSheet'); if (sheet) sheet.hidden = true;
+    var back = $('#cbSheetBackdrop'); if (back) back.hidden = true;
+  }
+
+  function openSentenceSheet(text, opts) {
+    var o = opts || {};
+    var sentence = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!sentence) return;
+    var sheet = $('#cbSentenceSheet');
+    var back = $('#cbSheetBackdrop');
+    if (!sheet) return;
+    closeWordPop();
+    var selBar = $('#cbSel'); if (selBar) selBar.hidden = true;
+    // 책을 읽어 주는 중에 길게 눌렀으면 잠깐 멈춰 준다
+    if (state.speakingKind === 'page') { if (!state.readPaused) pausePageReading(); }
+    else if (state.speakingKind) stopSpeaking();
+    var token = ++state.sheetToken;
+    state.sheetOpen = true;
+    var lang = o.lang || 'en';
+    sheet.innerHTML =
+      '<div class="cbs-grip" aria-hidden="true"></div>' +
+      '<div class="cbs-head"><div class="cbs-kicker">문장 해석' +
+        (o.chapterLabel ? ' <span class="cbs-chap">' + esc(o.chapterLabel) + '</span>' : '') +
+      '</div><button type="button" class="cbs-close" id="cbSheetClose" aria-label="문장 해석 닫기">✕</button></div>' +
+      '<blockquote class="cbs-sentence">' + esc(sentence) + '</blockquote>' +
+      '<div class="cbs-trans-head"><div class="cbs-sec-label">' + (lang === 'ko' ? '현대어 풀이' : '해석 보기') + '</div>' +
+        '<span class="cbs-src" id="cbSheetSrc" hidden></span></div>' +
+      '<div class="cbs-trans is-empty" id="cbSheetTrans"><div class="cbs-loading"><span class="cbs-dots"><i></i><i></i><i></i></span><span>문장을 옮기는 중…</span></div></div>' +
+      '<div class="cbs-actions">' +
+        '<button type="button" class="cb-action is-primary" id="cbSheetSpeak">🔊 문장 듣기</button>' +
+        '<button type="button" class="cb-action" id="cbSheetClose2">닫기</button>' +
+      '</div>';
+    sheet.hidden = false;
+    if (back) back.hidden = false;
+    var closeBtn = $('#cbSheetClose'); if (closeBtn) closeBtn.addEventListener('click', closeSentenceSheet);
+    var closeBtn2 = $('#cbSheetClose2'); if (closeBtn2) closeBtn2.addEventListener('click', closeSentenceSheet);
+    var speakBtn = $('#cbSheetSpeak');
+    if (speakBtn) speakBtn.addEventListener('click', function () {
+      if (typeof o.onSpeak === 'function') o.onSpeak();
+      else if (root.EunseoTTS && root.EunseoTTS.speak) root.EunseoTTS.speak(sentence, 'en-US', 0.88, {});
+    });
+    var transEl = $('#cbSheetTrans');
+    var srcEl = $('#cbSheetSrc');
+    var zr = root.ZhReader;
+    if (!zr || typeof zr.translateSentenceDetail !== 'function') {
+      transEl.className = 'cbs-trans is-empty';
+      transEl.textContent = '해석을 준비하지 못했어요.';
+      return;
+    }
+    zr.translateSentenceDetail(sentence, lang).then(function (res) {
+      if (token !== state.sheetToken) return;
+      var out = (res && res.translation) || '';
+      if (!out) {
+        transEl.className = 'cbs-trans is-empty';
+        transEl.textContent = '해석을 찾지 못했어요. 잠시 뒤 다시 길게 눌러 보세요.';
+        return;
+      }
+      transEl.className = 'cbs-trans';
+      transEl.innerHTML = esc(out) +
+        ((!zr.geminiReady || !zr.geminiReady())
+          ? '<div class="cbs-hintline">설정의 ‘사진 읽기 도우미’에 Gemini 키를 넣으면 문맥에 맞는 더 자연스러운 번역으로 볼 수 있어요.</div>'
+          : '');
+      if (srcEl && res.source) { srcEl.hidden = false; srcEl.textContent = res.source; }
+    }).catch(function (err) {
+      if (token !== state.sheetToken) return;
+      var msg = zr.geminiError ? zr.geminiError(err) : '해석을 불러오지 못했어요';
+      transEl.className = 'cbs-trans is-empty';
+      transEl.innerHTML = '<div class="cbs-error">해석을 불러오지 못했어요 — ' + esc(msg) + '</div>' +
+        '<button type="button" class="cb-action cbs-retry" id="cbSheetRetry">다시 해석하기</button>';
+      var retry = $('#cbSheetRetry');
+      if (retry) retry.addEventListener('click', function () { openSentenceSheet(sentence, o); });
+    });
+  }
+
+  function openSentenceSheetFromEl(sentEl) {
+    if (!sentEl) return;
+    if (state.sheetOpen && state.sel && state.sel.sentEl === sentEl) return;
+    var sid = sentEl.getAttribute('data-sent');
+    var data = state.pageSentences[sid];
+    if (!data) return;
+    if (state.sel && state.sel.sentEl && state.sel.sentEl !== sentEl) state.sel.sentEl.classList.remove('is-on');
+    sentEl.classList.add('is-on');
+    state.sel = { sid: sid, text: data.text, sentEl: sentEl };
+    openSentenceSheet(data.text, {
+      lang: 'en',
+      chapterLabel: chapterLabel(),
+      onSpeak: function () { speakSingle(data.text); }
+    });
+  }
+
+  /* ----------------------------------------------------------- 읽어 주기
+     · 버튼: 🔊 이 쪽 읽기 → ⏸ 일시중지 ↔ ▶ 이어 읽기
+     · speechSynthesis.pause() 는 iOS·안드로이드에서 자주 깨지므로, 멈출 때는 cancel 하고
+       '몇 번째 문장을 읽고 있었는지'(readResumeIndex)만 남겨 두었다가 이어 읽기 때 그 문장부터 다시 읽는다.
+     · 쪽의 마지막 문장이 끝나면 다음 쪽(없으면 다음 장)으로 저절로 넘어가 책 끝까지 연속 재생한다.
+     · speakToken(세대 번호)으로 끊은 뒤 늦게 오는 onend/onerror 가 다음 문장을 깨우지 못하게 막는다. */
   function ttsBaseRate() { return 0.88; }
 
   function stopTts() {
@@ -834,22 +953,63 @@
     }
   }
 
+  function pageItems() {
+    return $$('#cbPageText .cb-sent').map(function (el) {
+      return { el: el, sid: el.getAttribute('data-sent') };
+    }).filter(function (x) { return x.sid && state.pageSentences[x.sid]; });
+  }
+
+  function clearSpeakingMarks() {
+    $$('.cb-sent.is-speaking, .cb-sent.is-paused, .cb-sent.is-pressing').forEach(function (el) {
+      el.classList.remove('is-speaking', 'is-paused', 'is-pressing');
+    });
+  }
+
+  function scrollSentenceIntoView(el) {
+    var box = $('#cbPageText');
+    if (!box || !el || !el.getBoundingClientRect) return;
+    var br = box.getBoundingClientRect();
+    var er = el.getBoundingClientRect();
+    if (er.top < br.top + 2) box.scrollTop -= (br.top + 2 - er.top) + 8;
+    else if (er.bottom > br.bottom - 2) box.scrollTop += (er.bottom - br.bottom) + 8;
+  }
+
+  function setReadButton() {
+    var btn = $('#cbReadPage');
+    if (!btn) return;
+    if (state.speakingKind === 'page') btn.textContent = state.readPaused ? '▶ 이어 읽기' : '⏸ 일시중지';
+    else btn.textContent = '🔊 이 쪽 읽기';
+    btn.setAttribute('aria-pressed', state.speakingKind === 'page' ? 'true' : 'false');
+  }
+
+  function markActive(el) {
+    clearSpeakingMarks();
+    state.activeSentenceEl = el || null;
+    if (!el) return;
+    el.classList.add(state.readPaused ? 'is-paused' : 'is-speaking');
+    if (!state.readPaused) scrollSentenceIntoView(el);
+  }
+
   function finishSpeech(token) {
     if (token !== state.speakToken) return;
     state.speakingKind = '';
+    state.readPaused = false;
+    state.readResumeIndex = 0;
     state.activeSentenceEl = null;
-    $$('.cb-sent.is-speaking').forEach(function (el) { el.classList.remove('is-speaking'); });
-    var readBtn = $('#cbReadPage'); if (readBtn) readBtn.textContent = '🔊 이 쪽 읽기';
+    clearSpeakingMarks();
+    setReadButton();
     var selBtn = $('#cbSelSpeak'); if (selBtn) selBtn.textContent = '🔊 문장 듣기';
   }
 
   function stopSpeaking() {
     state.speakToken += 1;
     state.speakingKind = '';
+    state.readPaused = false;
+    state.readResumeIndex = 0;
     state.activeSentenceEl = null;
     stopTts();
-    $$('.cb-sent.is-speaking').forEach(function (el) { el.classList.remove('is-speaking'); });
-    var readBtn = $('#cbReadPage'); if (readBtn) readBtn.textContent = '🔊 이 쪽 읽기';
+    clearSpeakingMarks();
+    setReadButton();
     var selBtn = $('#cbSelSpeak'); if (selBtn) selBtn.textContent = '🔊 문장 듣기';
   }
 
@@ -883,39 +1043,125 @@
     if (!started) finishSpeech(token);
   }
 
-  function speakPage() {
-    if (state.speakingKind === 'page') { stopSpeaking(); return; }
-    var items = $$('#cbPageText .cb-sent').map(function (el) {
-      return { el: el, sid: el.getAttribute('data-sent') };
-    }).filter(function (x) { return x.sid && state.pageSentences[x.sid]; });
-    if (!items.length) return;
+  /** 해석 시트에서 문장 하나만 듣기 */
+  function speakSingle(text) {
+    stopSpeaking();
+    var token = ++state.speakToken;
+    state.speakingKind = 'sentence';
+    var started = speakText(text, {
+      onend: function () { finishSpeech(token); },
+      onerror: function () { finishSpeech(token); }
+    });
+    if (!started) finishSpeech(token);
+  }
+
+  function togglePageReading() {
+    if (state.speakingKind === 'page') {
+      if (state.readPaused) resumePageReading(); else pausePageReading();
+      return;
+    }
+    var items = pageItems();
+    if (!items.length) { toast('이 쪽에는 읽을 문장이 없어요', true); return; }
     stopSpeaking();
     var token = ++state.speakToken;
     state.speakingKind = 'page';
-    var readBtn = $('#cbReadPage'); if (readBtn) readBtn.textContent = '⏹ 멈추기';
-    var i = 0;
-    function next() {
-      if (token !== state.speakToken) return;
-      $$('.cb-sent.is-speaking').forEach(function (el) { el.classList.remove('is-speaking'); });
-      if (i >= items.length) { finishSpeech(token); return; }
+    state.readPaused = false;
+    state.readResumeIndex = 0;
+    setReadButton();
+    runPageReading(items, 0, token);
+  }
+
+  function pausePageReading() {
+    if (state.speakingKind !== 'page' || state.readPaused) return;
+    state.readPaused = true;
+    state.speakToken += 1;   // 잔여 onend 무시
+    stopTts();
+    // 이어 읽을 자리(readResumeIndex)를 읽던 문장이 있으면 그 자리에 그대로 표시해 둔다
+    clearSpeakingMarks();
+    var items = pageItems();
+    if (items.length) {
+      var idx = clamp(Number(state.readResumeIndex) || 0, 0, items.length - 1);
+      state.activeSentenceEl = items[idx].el;
+      items[idx].el.classList.add('is-paused');
+    }
+    setReadButton();
+    toast('⏸ 잠깐 멈췄어요 — ▶ 이어 읽기를 누르면 계속 읽어요');
+  }
+
+  function resumePageReading() {
+    if (state.speakingKind !== 'page' || !state.readPaused) return;
+    var items = pageItems();
+    if (!items.length) { stopSpeaking(); return; }
+    state.readPaused = false;
+    var token = ++state.speakToken;
+    var start = clamp(Number(state.readResumeIndex) || 0, 0, items.length - 1);
+    setReadButton();
+    if (root.EunseoTTS && typeof root.EunseoTTS.promote === 'function') root.EunseoTTS.promote();
+    runPageReading(items, start, token);
+  }
+
+  function runPageReading(items, startIndex, token) {
+    var i = startIndex;
+    function step() {
+      if (token !== state.speakToken || state.speakingKind !== 'page' || state.readPaused) return;
+      clearSpeakingMarks();
+      if (i >= items.length) { autoContinueReading(token); return; }
       var item = items[i];
-      state.activeSentenceEl = item.el;
-      item.el.classList.add('is-speaking');
+      state.readResumeIndex = i;
+      markActive(item.el);
       var started = speakText(state.pageSentences[item.sid].text, {
         onend: function () {
           if (token !== state.speakToken) return;
+          state.readResumeIndex = i + 1;
           i += 1;
-          root.setTimeout(next, 160);
+          root.setTimeout(function () { if (token === state.speakToken) step(); }, 140);
         },
         onerror: function () {
           if (token !== state.speakToken) return;
+          state.readResumeIndex = i + 1;
           i += 1;
-          root.setTimeout(next, 100);
+          root.setTimeout(function () { if (token === state.speakToken) step(); }, 160);
         }
       });
-      if (!started) finishSpeech(token);
+      if (!started) {
+        stopSpeaking();
+        toast('이 브라우저에서는 소리로 읽어 주기를 쓸 수 없어요', true);
+      }
     }
-    next();
+    step();
+  }
+
+  /** 쪽 끝 → 다음 쪽(없으면 다음 장)으로 저절로 넘겨 책 끝까지 연속 재생 */
+  function autoContinueReading(token) {
+    if (token !== state.speakToken) return;
+    if (!state.book) { finishSpeech(token); return; }
+    var pages = paginateCurrent(false);
+    var moved = false;
+    if (state.pageIndex < pages.length - 1) {
+      state.pageIndex += 1;
+      renderPage('next', { keepReading: true });
+      moved = true;
+    } else if (state.chapterIndex < state.book.chapters.length - 1) {
+      state.chapterIndex += 1;
+      state.pageIndex = 0;
+      state.pages = [];
+      state.dimKey = '';
+      paginateCurrent(true);
+      renderPage('next', { keepReading: true });
+      moved = true;
+    }
+    if (!moved) {
+      finishSpeech(token);
+      toast('📖 책을 끝까지 읽었어요!');
+      return;
+    }
+    state.readResumeIndex = 0;
+    root.setTimeout(function () {
+      if (token !== state.speakToken) return;
+      var items = pageItems();
+      if (!items.length) { autoContinueReading(token); return; }
+      runPageReading(items, 0, token);
+    }, 320);
   }
 
   /* ---------------------------------------------------------- 속도 */
@@ -937,6 +1183,81 @@
     map[state.slug] = v;
     writeLS(LS_SPEED, map);
     renderSpeed();
+  }
+
+  /* ----------------------------------------------------- 쪽 누르기 판정 (탭 · 길게 누르기 · 쓸어넘기기)
+     library 서재와 같은 규칙 — 450ms 이상 누르고 있으면 문장 해석 시트, 10px 넘게 움직이면 길게 누르기 취소,
+     가로 58px 넘게 쓸면 쪽 넘김. */
+  function clearPress() {
+    var g = state.press;
+    if (!g) return;
+    if (g.timer) root.clearTimeout(g.timer);
+    if (g.sentEl) g.sentEl.classList.remove('is-pressing');
+    state.press = null;
+  }
+
+  function onPagePointerDown(e) {
+    if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('.cb-edge-btn') || t.closest('.cb-x')) return;
+    var sentEl = t.closest('.cb-sent');
+    var wordEl = t.closest('.cb-word');
+    clearPress();
+    var g = {
+      x: e.clientX, y: e.clientY, pointerId: e.pointerId,
+      sentEl: sentEl, wordEl: wordEl, moved: false, longFired: false, timer: null
+    };
+    state.press = g;
+    state.pointer = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    if (sentEl) {
+      sentEl.classList.add('is-pressing');
+      g.timer = root.setTimeout(function () {
+        if (state.press !== g || g.moved) return;
+        g.longFired = true;
+        g.sentEl.classList.remove('is-pressing');
+        state.lastLongPressAt = Date.now();
+        openSentenceSheetFromEl(g.sentEl);
+      }, 450);
+    }
+  }
+
+  function onPagePointerMove(e) {
+    var g = state.press;
+    if (!g) return;
+    if (e.pointerId != null && g.pointerId != null && e.pointerId !== g.pointerId) return;
+    if (Math.hypot(e.clientX - g.x, e.clientY - g.y) > 10 && !g.moved) {
+      g.moved = true;
+      if (g.timer) { root.clearTimeout(g.timer); g.timer = null; }
+      if (g.sentEl) g.sentEl.classList.remove('is-pressing');
+      if (state.pointer) state.pointer.moved = true;
+    }
+  }
+
+  function onPagePointerUp(e) {
+    var g = state.press;
+    var p = state.pointer;
+    state.pointer = null;
+    if (g) {
+      if (g.timer) { root.clearTimeout(g.timer); g.timer = null; }
+      if (g.sentEl) g.sentEl.classList.remove('is-pressing');
+      state.press = null;
+      var same = e.pointerId == null || g.pointerId == null || e.pointerId === g.pointerId;
+      if (same && g.longFired) return; // 길게 누르기로 이미 열었다 — 클릭·쓸어넘기기 무시
+    }
+    if (!p) return;
+    if (p.moved) return;
+    var dx = e.clientX - p.x;
+    var dy = e.clientY - p.y;
+    if (Math.abs(dx) > 58 && Math.abs(dy) < 52) {
+      state.lastSwipeAt = Date.now();
+      if (dx < 0) goNext(); else goPrev();
+    }
+  }
+
+  function onPagePointerCancel() {
+    clearPress();
+    state.pointer = null;
   }
 
   /* --------------------------------------------------------- 이벤트 연결 */
@@ -988,12 +1309,14 @@
     }
 
     var readPage = $('#cbReadPage');
-    if (readPage) readPage.addEventListener('click', speakPage);
+    if (readPage) readPage.addEventListener('click', togglePageReading);
 
     var pageText = $('#cbPageText');
     if (pageText) {
       pageText.addEventListener('click', function (e) {
         if (Date.now() - state.lastSwipeAt < 360) return;
+        if (Date.now() - state.lastLongPressAt < 550) return;
+        if (state.sheetOpen) return;
         var word = e.target.closest ? e.target.closest('.cb-word') : null;
         var sent = e.target.closest ? e.target.closest('.cb-sent') : null;
         if (!sent) return;
@@ -1001,25 +1324,31 @@
       });
     }
 
-    // 좌우로 쓸어 넘기기 — 종이책 장 넘기듯
+    // 좌우로 쓸어 넘기기 + 길게 누르기 — 종이책 장 넘기듯
     var page = $('#cbPage');
     if (page) {
-      page.addEventListener('pointerdown', function (e) {
-        if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
-        state.pointer = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      page.addEventListener('pointerdown', onPagePointerDown);
+      page.addEventListener('pointermove', onPagePointerMove);
+      page.addEventListener('pointerup', onPagePointerUp);
+      page.addEventListener('pointercancel', onPagePointerCancel);
+      // 안드로이드·iOS 길게 누르기 메뉴(contextmenu)도 문장 해석 시트로
+      page.addEventListener('contextmenu', function (e) {
+        var sent = e.target.closest ? e.target.closest('.cb-sent') : null;
+        if (!sent) return;
+        e.preventDefault();
+        state.lastLongPressAt = Date.now();
+        openSentenceSheetFromEl(sent);
       });
-      page.addEventListener('pointerup', function (e) {
-        var p = state.pointer;
-        state.pointer = null;
-        if (!p) return;
-        var dx = e.clientX - p.x;
-        var dy = e.clientY - p.y;
-        if (Math.abs(dx) > 58 && Math.abs(dy) < 52) {
-          state.lastSwipeAt = Date.now();
-          if (dx < 0) goNext(); else goPrev();
-        }
+    }
+
+    // 문장 해석 시트 닫기(바깥 탭·✕·닫기·Esc)
+    var sheetBack = $('#cbSheetBackdrop');
+    if (sheetBack) sheetBack.addEventListener('click', closeSentenceSheet);
+    var sheetEl = $('#cbSentenceSheet');
+    if (sheetEl) {
+      sheetEl.addEventListener('click', function (e) {
+        if (e.target === sheetEl) closeSentenceSheet();
       });
-      page.addEventListener('pointercancel', function () { state.pointer = null; });
     }
 
     var selClose = $('#cbSelClose');
@@ -1045,6 +1374,7 @@
     document.addEventListener('keydown', function (e) {
       if (!state.open) return;
       if (e.key === 'Escape') {
+        if (state.sheetOpen) { closeSentenceSheet(); e.preventDefault(); return; }
         if (state.tocOpen) { closeToc(); e.preventDefault(); return; }
         if (state.wordEl) { closeWordPop(); e.preventDefault(); return; }
         if (state.sel) { stopSpeaking(); clearSelection(); e.preventDefault(); return; }
@@ -1099,6 +1429,7 @@
     close: closeBook,
     renderShelf: renderShelf,
     loadIndex: loadIndex,
-    openToc: openToc
+    openToc: openToc,
+    openSentenceSheet: openSentenceSheet
   };
 })(typeof window !== 'undefined' ? window : globalThis);

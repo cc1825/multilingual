@@ -95,6 +95,9 @@
     wordCache: null,
     tipCache: null,
     speakingAll: false,
+    speakingPaused: false,
+    speakAllIndex: 0,
+    speakAllRun: 0,
     /** 노션 연결 상태 — { ok: true|false|null, at: 시각(ms), message: 안내 } */
     sync: { ok: null, at: 0, message: '' },
     syncing: false,
@@ -2590,6 +2593,7 @@
 
   /* ------------------------------------------------------------- 읽기 */
   function openBook(id) {
+    stopSpeakAll();
     var book = findBook(id);
     if (!book) return;
     if (book.textLoaded) {
@@ -3027,6 +3031,36 @@
     if (btn) btn.classList.add('is-on');
   }
 
+  /** '전체 읽기' 버튼 글자 — 읽는 중에는 ⏸ 일시중지, 멈춘 자리에서 쉬는 중에는 ▶ 이어 읽기 */
+  function speakAllButton() {
+    var b = $('#zhReadAll');
+    if (!b) return;
+    if (state.speakingAll) b.textContent = state.speakingPaused ? '▶ 이어 읽기' : '⏸ 일시중지';
+    else b.textContent = '🔊 전체 읽기';
+  }
+  function markReadingSentence(idx) {
+    var on = $$('.zh-sentence.is-speaking');
+    for (var i = 0; i < on.length; i += 1) on[i].classList.remove('is-speaking');
+    if (idx == null) return;
+    var el = $('.zh-sentence[data-idx="' + idx + '"]');
+    if (el) el.classList.add('is-speaking');
+  }
+  /** 전체 읽기를 처음 상태(멈춤)로 되돌린다 — 책을 닫거나 바꿀 때 */
+  function stopSpeakAll() {
+    state.speakAllRun += 1;
+    var was = state.speakingAll || state.speakingPaused;
+    state.speakingAll = false;
+    state.speakingPaused = false;
+    state.speakAllIndex = 0;
+    if (was) {
+      var tts = root.EunseoTTS;
+      var synth = root.speechSynthesis;
+      if (tts && typeof tts.stop === 'function') tts.stop(); else if (synth) { try { synth.cancel(); } catch (e) { /* */ } }
+    }
+    markReadingSentence(null);
+    speakAllButton();
+  }
+
   /** 문장·낱말 하나 읽어 주기 — 지금 열린 책의 배속을 쓴다 */
   function speakNow(text, voice, btn) {
     var synth = root.speechSynthesis;
@@ -3035,9 +3069,15 @@
     var book = currentBook();
     var code = codeOfVoice(voice);
     var rate = speedRate(langInfo(code).rate * (book ? speedOf(book.id) : 1));
-    state.speakingAll = false;
-    var allBtn = $('#zhReadAll');
-    if (allBtn) allBtn.textContent = '🔊 전체 읽기';
+    // 한 문장만 읽으면 '전체 읽기' 상태는 처음으로 돌아간다
+    if (state.speakingAll) {
+      state.speakAllRun += 1;
+      state.speakingAll = false;
+      state.speakingPaused = false;
+      state.speakAllIndex = 0;
+      markReadingSentence(null);
+      speakAllButton();
+    }
     try {
       // 안드로이드 크롬에서 소리가 씹히지 않도록 공용 도우미(js/tts.js)에 맡긴다
       if (root.EunseoTTS && typeof root.EunseoTTS.speak === 'function') {
@@ -3067,18 +3107,64 @@
     }
   }
 
-  /* ----------------------------------------------------------- 읽어 주기 */
+  /* ----------------------------------------------------------- 읽어 주기
+     버튼은 '⏸ 일시중지 ↔ ▶ 이어 읽기' — 멈춘 문장 번호를 기억해 두었다가 그 문장부터 다시 읽는다.
+     speechSynthesis.pause() 는 iOS·안드로이드에서 자주 깨지므로 cancel 후 번호로 재개하는 방식을 쓴다. */
+  function speakAllStep(run) {
+    if (run !== state.speakAllRun || !state.speakingAll || state.speakingPaused) return;
+    var synth = root.speechSynthesis;
+    var Utter = root.SpeechSynthesisUtterance;
+    var tts = root.EunseoTTS;
+    var book = currentBook();
+    if (!book) { stopSpeakAll(); return; }
+    var code = bookLang(book);
+    var sentences = splitSentences(book.text, code);
+    if (state.speakAllIndex >= sentences.length) { stopSpeakAll(); return; }
+    var i = state.speakAllIndex;
+    var rate = speedRate(langInfo(code).rate * speedOf(book.id));
+    markReadingSentence(i);
+    function advance() {
+      if (run !== state.speakAllRun) return;
+      state.speakAllIndex = i + 1;
+      markReadingSentence(null);
+      root.setTimeout(function () { speakAllStep(run); }, 140);
+    }
+    if (tts && typeof tts.speak === 'function') {
+      if (!tts.speak(sentences[i], voiceOf(code), rate, { onend: advance, onerror: advance })) stopSpeakAll();
+      return;
+    }
+    try {
+      synth.cancel();
+      var u = new Utter(sentences[i]);
+      u.lang = voiceOf(code);
+      u.rate = rate;
+      u.onend = advance;
+      u.onerror = advance;
+      synth.speak(u);
+    } catch (e) { stopSpeakAll(); }
+  }
+
   function speakAll() {
     var synth = root.speechSynthesis;
     var Utter = root.SpeechSynthesisUtterance;
     var tts = root.EunseoTTS;
     if (!synth || typeof Utter !== 'function') { toast('이 브라우저에서는 읽어 주기를 쓸 수 없어요', true); return; }
     if (state.speakingAll) {
-      if (tts && typeof tts.stop === 'function') tts.stop(); else synth.cancel();
-      state.speakingAll = false;
-      clearLineSay();
-      var b = $('#zhReadAll');
-      if (b) b.textContent = '🔊 전체 읽기';
+      if (state.speakingPaused) {
+        // 이어 읽기 — 멈춘 문장부터
+        state.speakingPaused = false;
+        var resumeRun = ++state.speakAllRun;
+        speakAllButton();
+        if (tts && typeof tts.promote === 'function') tts.promote();
+        speakAllStep(resumeRun);
+      } else {
+        // 일시중지 — 지금 문장 번호를 그대로 두고 소리만 끊는다
+        state.speakingPaused = true;
+        state.speakAllRun += 1;
+        if (tts && typeof tts.stop === 'function') tts.stop(); else synth.cancel();
+        markReadingSentence(null);
+        speakAllButton();
+      }
       return;
     }
     var book = currentBook();
@@ -3086,35 +3172,13 @@
     var code = bookLang(book);
     var sentences = splitSentences(book.text, code);
     if (!sentences.length) return;
-    state.speakingAll = true;
-    var btn = $('#zhReadAll');
-    if (btn) btn.textContent = '⏹ 멈추기';
-    var i = 0;
-    var rate = speedRate(langInfo(code).rate * speedOf(book.id));
-    function finish() {
-      state.speakingAll = false;
-      if (btn) btn.textContent = '🔊 전체 읽기';
-    }
-    function next() {
-      if (!state.speakingAll || i >= sentences.length) {
-        finish();
-        return;
-      }
-      var onend = function () { i += 1; window.setTimeout(next, 220); };
-      var onerror = function () { i += 1; window.setTimeout(next, 120); };
-      if (tts && typeof tts.speak === 'function') {
-        if (!tts.speak(sentences[i], voiceOf(code), rate, { onend: onend, onerror: onerror })) finish();
-        return;
-      }
-      var u = new Utter(sentences[i]);
-      u.lang = voiceOf(code);
-      u.rate = rate;
-      u.onend = onend;
-      u.onerror = onerror;
-      synth.speak(u);
-    }
     if (tts && typeof tts.stop === 'function') tts.stop(); else synth.cancel();
-    next();
+    state.speakingAll = true;
+    state.speakingPaused = false;
+    state.speakAllIndex = 0;
+    var run = ++state.speakAllRun;
+    speakAllButton();
+    speakAllStep(run);
   }
 
   /* ------------------------------------ 챕터북 단어·문장 조회 (내 캐시·Gemini 공용) */
@@ -3163,6 +3227,107 @@
       }
       return ko || '';
     });
+  }
+
+  /* ------------------------------------------- 무료 번역 폴백 (Gemini 키가 없을 때)
+     library 서재와 같은 순서 — 중국 대륙에서도 열리는 MyMemory 를 먼저, 막히면 Google 번역으로 이어 간다. */
+  function decodeEntities(s) {
+    return String(s == null ? '' : s)
+      .replace(/&quot;/g, '"')
+      .replace(/&#0*39;|&apos;/g, "'")
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&amp;/g, '&')
+      .replace(/&#x([0-9a-fA-F]+);/g, function (m, h) { try { return String.fromCodePoint(parseInt(h, 16)); } catch (e) { return m; } })
+      .replace(/&#(\d+);/g, function (m, d) { try { return String.fromCodePoint(Number(d)); } catch (e) { return m; } });
+  }
+  function fetchWithTimeout(url, opts, ms) {
+    var ctl = null;
+    try { ctl = root.AbortController ? new root.AbortController() : null; } catch (e) { ctl = null; }
+    var timer = null;
+    if (ctl) timer = root.setTimeout(function () { try { ctl.abort(); } catch (e) { /* 이미 끝남 */ } }, ms || 8000);
+    var o = Object.assign({}, opts || {}, { signal: ctl ? ctl.signal : undefined });
+    return root.fetch(url, o).then(function (r) { if (timer) root.clearTimeout(timer); return r; }, function (err) { if (timer) root.clearTimeout(timer); throw err; });
+  }
+  function chunkForTranslate(text, size) {
+    var s = String(text == null ? '' : text);
+    if (s.length <= size) return [s];
+    var chunks = [], cur = '';
+    s.split(/(\s+)/).forEach(function (p) {
+      if ((cur + p).length > size && cur.trim()) { chunks.push(cur.trim()); cur = p.trim() ? p : ''; }
+      else cur += p;
+    });
+    if (cur.trim()) chunks.push(cur.trim());
+    return chunks;
+  }
+  function freeLangCode(lang, forGoogle) {
+    var c = String(lang || 'en').toLowerCase();
+    if (!LANG_INFO[c]) c = 'en';
+    if (c === 'zh') return forGoogle ? 'zh-CN' : 'zh-CN';
+    return c;
+  }
+  function myMemoryTranslate(text, sl, tl) {
+    var chunks = chunkForTranslate(text, 420);
+    var chain = Promise.resolve('');
+    chunks.forEach(function (ch, i) {
+      chain = chain.then(function (prev) {
+        var url = 'https://api.mymemory.translated.net/get?' + new URLSearchParams({ q: ch, langpair: sl + '|' + (tl || 'ko') }).toString();
+        return fetchWithTimeout(url, {}, 8000).then(function (r) { if (!r.ok) throw new Error('mymemory ' + r.status); return r.json(); }).then(function (d) {
+          var t = d && d.responseData && d.responseData.translatedText;
+          if (!t || typeof t !== 'string') throw new Error('mymemory empty');
+          return prev + (prev && i > 0 ? ' ' : '') + decodeEntities(t).trim();
+        });
+      });
+    });
+    return chain;
+  }
+  function googleTranslateFree(text, sl, tl) {
+    var url = 'https://translate.googleapis.com/translate_a/single?' + new URLSearchParams({ client: 'gtx', sl: sl, tl: tl || 'ko', dt: 't', q: String(text) }).toString();
+    return fetchWithTimeout(url, {}, 4200).then(function (r) { if (!r.ok) throw new Error('gtx ' + r.status); return r.text(); }).then(function (txt) {
+      var data;
+      try { data = JSON.parse(txt); } catch (e) { throw new Error('gtx parse'); }
+      if (!Array.isArray(data) || !Array.isArray(data[0])) throw new Error('gtx bad');
+      var out = data[0].map(function (seg) { return (seg && seg[0]) || ''; }).join('').trim();
+      if (!out) throw new Error('gtx empty');
+      return out;
+    });
+  }
+  /** 키 없이도 문장을 한국어로 — MyMemory 먼저, 막히면 Google 번역 */
+  function freeTranslateSentence(text, lang) {
+    var sl = freeLangCode(lang, false);
+    return myMemoryTranslate(text, sl, 'ko').then(function (t) { return { text: t, source: 'MyMemory 번역' }; })
+      .catch(function () {
+        return googleTranslateFree(text, sl, 'ko').then(function (t) { return { text: t, source: 'Google 번역' }; });
+      })
+      .catch(function () { return Promise.reject({ code: 'network' }); });
+  }
+
+  /**
+   * 문장 하나의 해석 — Gemini 키가 있으면 기존 문장 번역 캐시·Gemini, 없거나 막히면 무료 번역.
+   * @returns Promise<{translation:string, note:string, source:string}>
+   */
+  function translateSentenceDetail(sentence, lang) {
+    loadCaches();
+    var code = LANG_INFO[lang] ? lang : 'en';
+    var s = String(sentence || '').trim();
+    if (!s) return Promise.resolve({ translation: '', note: '', source: '' });
+    if (state.sentCache && state.sentCache[s]) {
+      return Promise.resolve({ translation: state.sentCache[s], note: '', source: geminiReady() ? 'Gemini 번역' : '' });
+    }
+    function store(r) {
+      state.sentCache[s] = r.text;
+      saveSentCache();
+      return { translation: r.text, note: '', source: r.source };
+    }
+    if (geminiReady()) {
+      return translateSentence(s, code).then(function (ko) {
+        if (ko) return { translation: ko, note: '', source: 'Gemini 번역' };
+        return freeTranslateSentence(s, code).then(store);
+      }).catch(function () {
+        return freeTranslateSentence(s, code).then(store);
+      });
+    }
+    return freeTranslateSentence(s, code).then(store);
   }
 
   /* ------------------------------------------------------- 공유·내보내기 */
@@ -3361,7 +3526,77 @@
 
     var sentences = $('#zhSentences');
     if (sentences) {
+      // 문장 길게 누르기(450ms) → 서재(library)와 같은 문장 해석 바텀시트
+      var zhPress = null;
+      var zhLongAt = 0;
+      function clearZhPress() {
+        if (!zhPress) return;
+        if (zhPress.timer) root.clearTimeout(zhPress.timer);
+        if (zhPress.art) zhPress.art.classList.remove('is-pressing');
+        zhPress = null;
+      }
+      function openZhSentenceSheet(art) {
+        if (!art) return;
+        var book = currentBook();
+        if (!book) return;
+        var code = bookLang(book);
+        var sidx = Number(art.getAttribute('data-idx'));
+        var sent = splitSentences(book.text, code)[sidx];
+        if (!sent) return;
+        var cb = root.ChapterBooks;
+        if (!cb || typeof cb.openSentenceSheet !== 'function') return;
+        art.classList.add('is-on');
+        cb.openSentenceSheet(sent, {
+          lang: code,
+          chapterLabel: book.title,
+          onSpeak: function () { speakNow(sent, voiceOf(code)); }
+        });
+      }
+      sentences.addEventListener('pointerdown', function (e) {
+        if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+        if (!e.target.closest) return;
+        if (e.target.closest('[data-book-speak]')) return;
+        var art = e.target.closest('.zh-sentence');
+        if (!art) return;
+        clearZhPress();
+        zhPress = { x: e.clientX, y: e.clientY, id: e.pointerId, art: art, moved: false, longFired: false, timer: null };
+        art.classList.add('is-pressing');
+        zhPress.timer = root.setTimeout(function () {
+          if (!zhPress || zhPress.moved) return;
+          zhPress.longFired = true;
+          zhPress.art.classList.remove('is-pressing');
+          zhLongAt = Date.now();
+          openZhSentenceSheet(zhPress.art);
+        }, 450);
+      });
+      sentences.addEventListener('pointermove', function (e) {
+        if (!zhPress) return;
+        if (e.pointerId != null && zhPress.id != null && e.pointerId !== zhPress.id) return;
+        if (Math.hypot(e.clientX - zhPress.x, e.clientY - zhPress.y) > 10 && !zhPress.moved) {
+          zhPress.moved = true;
+          if (zhPress.timer) { root.clearTimeout(zhPress.timer); zhPress.timer = null; }
+          zhPress.art.classList.remove('is-pressing');
+        }
+      });
+      sentences.addEventListener('pointerup', function () {
+        var g = zhPress;
+        if (!g) return;
+        if (g.timer) root.clearTimeout(g.timer);
+        g.art.classList.remove('is-pressing');
+        zhPress = null;
+        if (g.longFired) zhLongAt = Date.now();
+      });
+      sentences.addEventListener('pointercancel', clearZhPress);
+      sentences.addEventListener('contextmenu', function (e) {
+        if (!e.target.closest) return;
+        var art = e.target.closest('.zh-sentence');
+        if (!art) return;
+        e.preventDefault();
+        zhLongAt = Date.now();
+        openZhSentenceSheet(art);
+      });
       sentences.addEventListener('click', function (e) {
+        if (Date.now() - zhLongAt < 550) return;
         var say = e.target.closest('[data-book-speak]');
         if (say) { speakNow(say.getAttribute('data-text'), say.getAttribute('data-book-speak'), say); return; }
         var chip = e.target.closest('.zh-word');
@@ -3433,6 +3668,7 @@
         : '‘' + b.title + '’ 책을 지울까요? 노션에서도 함께 지워지고, 되돌릴 수 없어요.')) return;
       var backup = state.books.slice();
       var serverId = isServerId(b.id);
+      stopSpeakAll();
       deleteBook(b.id);
       state.currentId = '';
       var reader = $('#zhReader');
@@ -3451,6 +3687,7 @@
 
     var closeBook = $('#zhCloseBook');
     if (closeBook) closeBook.addEventListener('click', function () {
+      stopSpeakAll();
       state.currentId = '';
       var reader = $('#zhReader');
       if (reader) reader.hidden = true;
@@ -3545,6 +3782,8 @@
     geminiError: geminiError,
     lookupWord: lookupWord,
     translateSentence: translateSentence,
+    translateSentenceDetail: translateSentenceDetail,
+    freeTranslateSentence: freeTranslateSentence,
     normalizeText: normalizeText,
     normalizeOcrText: normalizeOcrText,
     mergeWrappedLines: mergeWrappedLines,
