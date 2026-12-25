@@ -390,12 +390,17 @@
         if (ch === '.' && ABBREV.test(buf)) continue;
         // '1장.' '제1장.' 처럼 아주 짧은 머리말은 문장 끝으로 보지 않는다 (같은 줄 제목이 이어짐)
         if (ch === '.' && charset(buf.trim().replace(/\.$/, '')).length <= 4) continue;
-        // 닫는 따옴표는 앞 문장에 붙인다
-        while (i + 1 < chars.length && /[”’"')]』」]/.test(chars[i + 1])) {
+        // 닫는 따옴표·괄호는 앞 문장에 붙인다
+        var hadClose = false;
+        while (i + 1 < chars.length && /[”’"')』」\]]/.test(chars[i + 1])) {
           i += 1;
           buf += chars[i];
+          hadClose = true;
         }
-        if (next && next !== ' ' && next !== '　' && code !== 'zh') {
+        next = chars[i + 1] || '';
+        // 닫는 따옴표 뒤에 글이 더 이어지면("...!" said Edmund · “...?” asked the Rabbit) 아직 문장이 끝나지 않았다
+        if (hadClose && next) continue;
+        if (next && next !== ' ' && next !== '\u3000' && code !== 'zh') {
           // 영어·프랑스어·스페인어는 문장부호 뒤에 띄어쓰기가 있어야 문장이 끝난 것으로 본다
           // (스페인어는 다음 문장이 ¿ ¡ 로 시작할 수도 있다)
           if (!/[가-힣]/.test(next) && !/[A-ZÀ-ÖØ-ÞА-ЯЁ¿¡“"«]/.test(next)) continue;

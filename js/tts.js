@@ -94,11 +94,45 @@
 
   var ABBREV_END = /(?:^|[\s(])(?:mr|mrs|ms|dr|st|jr|sr|vs|etc|no|vol|ch|capt|col|gen|rev|prof|hon|sir|chapter)\.$/i;
 
+  /* ------------------------------------------------- 말하기 전 글 다듬기 (sanitizeForSpeech)
+     화면 글은 그대로 두고 소리로 읽기 직전에만 기호를 걷어 낸다.
+     · “ ” ‘ ’ " ' 따옴표는 소리 내어 읽지 않으므로 모두 뺀다
+       — 단, don't · it's · Pooh's · o'clock 처럼 낱말 안의 어포스트로피는 그대로 둔다
+     · _기울임_ · *강조* · [그림] 표시와 긴 대시(--, ----, —)는 말의 쉼으로 바꾼다
+     · 다 걷어 낸 뒤 기호만 남는 조각은 발화 큐에 넣지 않는다 */
+  function sanitizeForSpeech(text) {
+    var s = String(text == null ? '' : text);
+    if (!s) return '';
+    // [illustration] 같은 대괄호 안 지시문
+    s = s.replace(/\[[^\]]*\]/g, ' ');
+    // 줄바꿈·탭 → 공백 하나
+    s = s.replace(/\s+/g, ' ').trim();
+    // 긴 대시(--, ----, —)는 짧은 쉼(쉼표)으로
+    s = s.replace(/\s*(?:--+|—+)\s*/g, ', ');
+    // 기울임·강조 표시(_word_, *word*)
+    s = s.replace(/[_*]+/g, ' ');
+    // 따옴표 — 낱말 안의 어포스트로피는 먼저 표시해 두고 살린다
+    s = s.replace(/([A-Za-zÀ-ÖØ-öø-ÿ])['’‘]([A-Za-zÀ-ÖØ-öø-ÿ])/g, '$1\u0001$2');
+    s = s.replace(/["“”‘’']/g, '');
+    s = s.replace(/\u0001/g, "'");
+    // 쉼표·마침표 앞 공백과 겹친 쉼표 정리
+    s = s.replace(/\s+([,.;:!?…])/g, '$1');
+    s = s.replace(/,(?:\s*,)+/g, ',');
+    s = s.replace(/\s+/g, ' ').trim();
+    return s;
+  }
+
+  /** 소리 내어 읽을 글자가 하나라도 있는가 — 기호·따옴표만 남은 조각은 거른다 */
+  function speakable(text) {
+    return /[A-Za-z0-9\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u0590-\u06FF\u0900-\u0DFF\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF]/.test(String(text || ''));
+  }
+
   function splitForSpeech(text, lang, rate) {
-    var s = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+    // 화면에 보이는 원문은 그대로 두고, 소리로 읽을 글만 다듬는다
+    var s = sanitizeForSpeech(text).replace(/\s+/g, ' ').trim();
     if (!s) return [];
     var limit = chunkLimit(lang, rate);
-    if (s.length <= limit) return [s];
+    if (s.length <= limit) return speakable(s) ? [s] : [];
     var out = [];
     var rest = s;
     while (rest.length > limit) {
@@ -127,11 +161,13 @@
         if (sp > limit * 0.3) cut = sp;
       }
       if (cut <= 0 || cut > limit + 1) cut = limit;
+      // 닫는 괄호·따옴표가 다음 조각 첫머리로 떨어지지 않게 앞 조각 끝에 붙인다
+      while (cut < rest.length && /[)\]}”’"'』」]/.test(rest.charAt(cut))) cut += 1;
       var piece = rest.slice(0, cut).trim();
-      if (piece) out.push(piece);
+      if (piece && speakable(piece)) out.push(piece);
       rest = rest.slice(cut).replace(/^\s+/, '');
     }
-    if (rest) out.push(rest);
+    if (rest && speakable(rest)) out.push(rest);
     return out;
   }
 
@@ -386,6 +422,7 @@
     warmUp: warmUp,
     pickVoice: pickVoice,
     promote: promote,
+    sanitizeForSpeech: sanitizeForSpeech,
     splitForSpeech: splitForSpeech
   };
   root.EunseoTTS = api;
