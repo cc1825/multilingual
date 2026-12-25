@@ -2177,7 +2177,7 @@ body.cb-open { overflow: hidden; }
 }
 
 /* ============================================================
-   중국어 그림 이야기 (Global-ASP 中文故事集) — 선반 + 그림책 읽기
+   6개국어 원음·삽화 그림 이야기 (Global-ASP Storybooks) — 선반 + 그림책 읽기
    ============================================================ */
 .zs-shelves { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin: 18px 0 4px; }
 .zs-shelves[hidden] { display: none; }
