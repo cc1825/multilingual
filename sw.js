@@ -11,7 +11,7 @@
  */
 'use strict';
 
-var CACHE = 'eunseo-playground-v27';
+var CACHE = 'eunseo-playground-v28';
 // 서비스 워커 파일 위치(= 배포 서브패스) 기준 — GitHub Pages 의 /multilingual/ 에서도 같게 동작한다
 var BASE = new URL('./', self.location.href).href;
 // 본문 JSON(data/chapterbooks/*.json)은 책 한 권이 수백 KB~1MB라 설치 때 미리 받지 않고
@@ -25,9 +25,9 @@ var PRECACHE = [
   './js/app.js',
   './js/zh-reader.js',
   './js/chapterbooks.js',
-  './js/zh-stories.js',
+  './js/storybooks.js',
   './data/library.json',
-  './data/zh_stories/index.json',
+  './data/storybooks/index.json',
   './data/chapterbooks/index.json',
   './data/chapterbook_audio.json',
   './data/cb_ts/velveteen-rabbit.json',
@@ -40,6 +40,7 @@ var PRECACHE = [
   './data/cb_ts/childs-garden-of-verses.json',
   './data/cb_ts/old-mother-west-wind.json',
   './data/cb_ts/house-at-pooh-corner.json',
+  './data/cb_ts/through-the-looking-glass.json',
   './data/books.json',
   './data/zh-dict.json',
   './data/chapterbooks/covers/narnia.jpg',

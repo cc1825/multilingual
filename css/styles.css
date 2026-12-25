@@ -2179,6 +2179,9 @@ body.cb-open { overflow: hidden; }
 /* ============================================================
    중국어 그림 이야기 (Global-ASP 中文故事集) — 선반 + 그림책 읽기
    ============================================================ */
+.zs-shelves { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin: 18px 0 4px; }
+.zs-shelves[hidden] { display: none; }
+.zs-shelves .zs-shelf { margin: 0; min-width: 0; }
 .zs-shelf {
   position: relative;
   margin: 18px 0 4px;
@@ -2280,6 +2283,23 @@ body.cb-open { overflow: hidden; }
 .zs-card-author { font-size: 11.5px; color: #7f6c8f; }
 .zs-card-line { font-size: 11px; color: #9a8ba8; }
 .zs-shelf-credit { margin: 2px 4px 2px; font-size: 10.5px; color: #9c8fb0; line-height: 1.4; }
+.zs-shelf-langs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 4px 12px; }
+.zs-lang-pill {
+  padding: 6px 11px;
+  border: 1px solid #e2d5f1;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  color: #6f6385;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.zs-lang-pill.is-on {
+  border-color: transparent;
+  background: var(--zs-accent, #7a5aa6);
+  color: #fff;
+  box-shadow: 0 3px 8px rgba(70, 45, 110, 0.22);
+}
 
 @media (min-width: 700px) {
   .zs-shelf-row {
@@ -2363,6 +2383,7 @@ body.zs-open { overflow: hidden; }
   white-space: nowrap;
 }
 .zs-top-btn[aria-pressed="true"] { border-color: rgba(122, 90, 166, 0.4); color: #5f3f93; }
+.zs-top-btn[hidden] { display: none; }
 .zs-top-title { flex: 1; min-width: 0; display: grid; gap: 1px; text-align: center; }
 .zs-top-series { font-size: 10.5px; font-weight: 800; color: #8c7a9e; letter-spacing: 0.04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .zs-top-title strong {
@@ -2421,7 +2442,7 @@ body.zs-open { overflow: hidden; }
 }
 .zs-figure {
   flex: 1 1 auto;
-  min-height: 0;
+  min-height: 30%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2448,9 +2469,11 @@ body.zs-open { overflow: hidden; }
   min-height: 84px;
   padding: 4px 2px;
   color: #2d2118;
+  font-size: 30px;
   text-align: center;
 }
 .zs-text.is-cover { min-height: 96px; }
+.zs-page.is-cover .zs-text { font-size: 40px; }
 .zs-state {
   flex-direction: column;
   gap: 8px;
@@ -2470,11 +2493,12 @@ body.zs-open { overflow: hidden; }
 }
 .zs-line {
   display: inline-block;
-  font-size: 30px;
+  max-width: 100%;
+  font-size: 1em;
   line-height: 1.28;
   letter-spacing: 0.01em;
 }
-.zs-page.is-cover .zs-line { font-size: 40px; font-weight: 800; }
+.zs-page.is-cover .zs-line { font-weight: 800; }
 .zs-cell { display: inline-flex; align-items: flex-end; }
 .zs-line ruby {
   display: inline-flex;
@@ -2624,8 +2648,8 @@ body.zs-open { overflow: hidden; }
   .zs-top-btn { padding: 8px 10px; font-size: 12px; }
   .zs-top-title strong { font-size: 15px; }
   .zs-page { padding: 14px 12px 10px 18px; }
-  .zs-line { font-size: 28px; }
-  .zs-page.is-cover .zs-line { font-size: 34px; }
+  .zs-text { font-size: 28px; }
+  .zs-page.is-cover .zs-text { font-size: 34px; }
   .zs-line rt { font-size: 0.44em; }
   .zs-dock { padding: 7px 9px 8px; }
   .zs-page-btn { padding: 7px 9px; font-size: 12px; }

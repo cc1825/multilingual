@@ -1124,7 +1124,14 @@
           return '<button type="button" class="chip' + (state.langFilter === l.code ? ' is-on' : '') + '" data-value="' + l.code + '">' +
             l.emoji + ' ' + esc(l.label) + '</button>';
         }).join('');
+      // 그림 이야기만 있는 언어(일본어)는 언어 탭에 자연스럽게 끼워 넣는다
+      if (window.Storybooks && typeof window.Storybooks.decorateLangBar === 'function') {
+        window.Storybooks.decorateLangBar(langBox, state.langFilter);
+      }
     }
+    // 라이브러리 자료는 없고 원음 그림 이야기 선반만 있는 언어인지 (예: 일본어)
+    var storyOnly = state.langFilter !== 'all' && !langs.some(function (l) { return l.code === state.langFilter; }) &&
+      Boolean(window.Storybooks && window.Storybooks.hasLang && window.Storybooks.hasLang(state.langFilter));
 
     var typeBox = $('#typeFilter');
     if (typeBox) {
@@ -1167,7 +1174,14 @@
 
     var list = filteredItems();
     var countEl = $('#resultCount');
-    if (countEl) {
+    if (storyOnly) {
+      var storyN = 0;
+      if (window.Storybooks && window.Storybooks.state && window.Storybooks.state.index) {
+        var sb = window.Storybooks.state.index.books || [];
+        for (var si = 0; si < sb.length; si += 1) if (sb[si].lang === state.langFilter) storyN += 1;
+      }
+      if (countEl) countEl.textContent = '원어민 원음 그림 이야기 ' + (storyN ? storyN + '편' : '') + ' — 위 선반에서 펼쳐 보세요';
+    } else if (countEl) {
       countEl.textContent =
         list.length + '개 자료 · ' + state.data.items.length + '개 중' +
         (state.levelOnly ? ' · ' + childName() + ' 맞춤' : '') +
@@ -1176,13 +1190,17 @@
 
     var box = $('#libraryList');
     if (box) {
-      box.innerHTML = list.length
+      if (storyOnly) box.innerHTML = '';
+      else box.innerHTML = list.length
         ? list.map(libCard).join('')
         : '<div class="empty"><b>찾는 자료가 없어요.</b><br />필터를 바꾸거나 다른 낱말로 찾아보세요.</div>';
     }
 
     var platforms = $('#platformList');
+    var platformHead = $('#platformHead');
+    if (platformHead) platformHead.hidden = storyOnly;
     if (platforms) {
+      platforms.hidden = storyOnly;
       var pool = state.data.platforms.filter(function (p) {
         return state.langFilter === 'all' || p.lang === state.langFilter;
       });
@@ -1211,9 +1229,9 @@
     if (window.ChapterBooks && typeof window.ChapterBooks.renderShelf === 'function') {
       window.ChapterBooks.renderShelf();
     }
-    // 중국어 그림 이야기 선반 — 중국어 탭·전체에서만 보인다 (영어 챕터북 선반과 별도)
-    if (window.ZhStories && typeof window.ZhStories.renderShelf === 'function') {
-      window.ZhStories.renderShelf();
+    // 6개국어 원음·삽화 그림 이야기 선반 — 고른 언어 탭에 맞춰 보여 준다 (영어 챕터북 선반과 별도)
+    if (window.Storybooks && typeof window.Storybooks.renderShelf === 'function') {
+      window.Storybooks.renderShelf();
     }
   }
 

@@ -124,20 +124,10 @@
         </div>
         <div class="cb-shelf-row" id="cbShelfRow"></div>
       </section>
-      <section class="zs-shelf" id="zsStoryShelf" hidden aria-labelledby="zsShelfTitle">
-        <div class="zs-shelf-head">
-          <div>
-            <h2 id="zsShelfTitle">🇨🇳 중국어 그림 이야기</h2>
-            <p>원어민 보통화 원음 + 삽화 + 병음 — 한 쪽씩 넘겨 읽어요</p>
-          </div>
-          <span class="zs-shelf-count" id="zsShelfCount">0권</span>
-        </div>
-        <div class="zs-shelf-row" id="zsShelfRow"></div>
-        <p class="zs-shelf-credit">Global-ASP 中文故事集 (African Storybook) · CC BY 3.0 · 삽화·원음은 온라인에서 바로 불러와요</p>
-      </section>
+      <div class="zs-shelves" id="zsStoryShelves" hidden></div>
       <p class="result-count" id="resultCount" aria-live="polite"></p>
       <div id="libraryList" class="card-grid"></div>
-      <div class="section-head">
+      <div class="section-head" id="platformHead">
         <h2>무료로 읽고 듣는 곳</h2>
         <p>가입 없이 바로 열려요</p>
       </div>
@@ -603,7 +593,7 @@
 <script src="js/tts.js" defer></script>
 <script src="js/zh-reader.js" defer></script>
 <script src="js/chapterbooks.js" defer></script>
-<script src="js/zh-stories.js" defer></script>
+<script src="js/storybooks.js" defer></script>
 <script src="js/app.js" defer></script>
 </body>
 </html>
