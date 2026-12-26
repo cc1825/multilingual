@@ -1540,6 +1540,28 @@ body.cb-open { overflow: hidden; }
   text-indent: 1.15em;
 }
 .cb-para.is-cont { text-indent: 0; }
+/* 시(詩) 본문 (v34) — 《어린이 시집》: 연 안의 줄바꿈은 <br>, 줄 첫머리 들여쓰기 없음,
+   시 제목 문단(chapter.titles)은 가운데 정렬 굵은 제목으로 구분한다. 산문 책에는 붙지 않는다. */
+.cb-para.is-verse {
+  text-indent: 0;
+  padding-bottom: 0.58em;
+}
+.cb-para.is-verse + .cb-para.is-verse:not(.is-verse-title) {
+  padding-top: 0.06em;
+}
+.cb-para.is-verse-title {
+  text-indent: 0;
+  padding-top: 0.85em;
+  padding-bottom: 0.3em;
+  text-align: center;
+  font-weight: 700;
+  font-size: 1.07em;
+  line-height: 1.42;
+  letter-spacing: 0.01em;
+  color: #2e4d6b;
+}
+.cb-para.is-verse-title:first-child { padding-top: 0.1em; }
+.cb-para.is-verse-title + .cb-para.is-verse { padding-top: 0; }
 /* 원작 삽화(figure) — 펜화는 종이에 스며들게 multiply, 컬러 수채화·석판화는 둥근 미세 테두리
    표시 크기(px)는 조판이 계산해 img 인라인 스타일로 못박는다 — 로드 전에도 높이가 정확 */
 .cb-figure {

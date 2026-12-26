@@ -851,10 +851,20 @@
       if (k === key) return i;
     }
     // 쪽에서 잘린 조각이거나 문장 나누기가 조금 다를 때 — 앞뒤가 맞는 항목으로
+    // (반대 방향은 너무 짧은 문장(("Hi!" 같은))이 아무 낱말 안에나 걸리지 않게 8자 이상만)
     for (i = cursor; i < list.length; i += 1) {
       k = tsKeyOf(list, i);
       if (!k) continue;
-      if (k.indexOf(key) >= 0 || key.indexOf(k) >= 0) return i;
+      if (k.indexOf(key) >= 0 || (k.length >= 8 && key.indexOf(k) >= 0)) return i;
+    }
+    // 쪽을 넘어간 긴 문장(시의 긴 연·긴 산문)의 뒷조각 — 앞 조각이 이미 커서를 넘겼어도
+    // 같은 문단(pi)의 타임스탬프 문장 중 이 조각을 품고 있는 항목이 있으면 그 문장으로 맞춘다 (v34)
+    if (key.length >= 8) {
+      for (i = 0; i < list.length; i += 1) {
+        if (list[i].p !== pi) continue;
+        k = tsKeyOf(list, i);
+        if (k && k.indexOf(key) >= 0) return i;
+      }
     }
     return -1;
   }
@@ -887,11 +897,14 @@
       for (var b = 0; b < blocks.length; b += 1) {
         var blk = blocks[b];
         if (blk.fig) continue;
-        var sents = (zr && typeof zr.splitSentences === 'function') ? zr.splitSentences(blk.text, 'en') : [blk.text];
+        var vlist = verseSentences(blk.text);
+        var sents = vlist ? vlist.map(function (v) { return v.text; })
+          : ((zr && typeof zr.splitSentences === 'function') ? zr.splitSentences(blk.text, 'en') : [blk.text]);
         if (!sents || !sents.length) sents = [blk.text];
         for (var si = 0; si < sents.length; si += 1) {
           var idx = matchTsIndex(sents[si], blk.pi, cursor);
-          if (idx >= 0) { map[idx] = pg; cursor = Math.max(cursor, idx + 1); }
+          // 한 문장이 여러 쪽에 걸쳐 나뉜 경우 — 문장이 처음 나오는 쪽을 그 문장의 쪽으로 둔다
+          if (idx >= 0) { if (map[idx] === undefined) map[idx] = pg; cursor = Math.max(cursor, idx + 1); }
         }
       }
     }
@@ -1438,13 +1451,52 @@
   }
 
   /* ------------------------------------------------------- 쪽 나누기 (조판) */
+  /* 시(詩) 본문 (v34) — 《어린이 시집》은 연 안의 줄바꿈이 문단 텍스트의 '\n' 으로 들어 있다.
+     문장 나누기·단어 토큰·문장 싱크 타임스탬프 맞추기는 기존과 똑같이 줄바꿈을 공백으로 본
+     평문(flat) 기준으로 하고, 화면에 그릴 때만 원래 줄바꿈 자리에 <br> 을 넣는다. */
+  function isVerseTitle(chapter, pi) {
+    return !!(chapter && chapter.titles && chapter.titles.indexOf(pi) >= 0);
+  }
+
+  /* 문단 안에 '\n' 이 있으면 [{ text: 평문 문장, raw: '\n' 포함 원문 조각 }] 을 돌려준다.
+     '\n' 이 없으면 null — 호출부는 기존 경로를 그대로 쓴다. */
+  function verseSentences(text) {
+    var orig = String(text || '');
+    if (orig.indexOf('\n') < 0) return null;
+    var flat = orig.replace(/\n/g, ' ');   // orig 와 같은 길이 — 문자 위치가 1:1 로 같다
+    var zr = root.ZhReader;
+    var sents = (zr && typeof zr.splitSentences === 'function') ? zr.splitSentences(flat, 'en') : [];
+    if (!sents || !sents.length) return null;
+    var out = [];
+    var pos = 0;
+    for (var i = 0; i < sents.length; i += 1) {
+      var s = sents[i];
+      var at = flat.indexOf(s, pos);
+      if (at < 0) { at = pos; }
+      var end = at + s.length;
+      var rawEnd = end;
+      // 문장 바로 뒤의 줄바꿈은 이 문장에 붙여 <br> 로 남긴다 (문장 사이 개행이 공백으로 사라지지 않게)
+      while (rawEnd < orig.length && orig.charAt(rawEnd) === '\n') { rawEnd += 1; }
+      out.push({ text: s, raw: orig.slice(at, rawEnd) });
+      pos = end;
+    }
+    return out;
+  }
+
+  function verseParaClass(cont, isTitle, hasBreaks) {
+    return 'cb-para' + (cont ? ' is-cont' : '') + ((isTitle || hasBreaks) ? ' is-verse' : '') + (isTitle ? ' is-verse-title' : '');
+  }
+
   function splitTextPieces(text) {
+    var orig = String(text || '');
+    var hasNl = orig.indexOf('\n') >= 0;
+    var flat = hasNl ? orig.replace(/\n/g, ' ') : orig;
     var zr = root.ZhReader;
     var pieces = [];
     if (zr && typeof zr.splitSentences === 'function') {
-      pieces = zr.splitSentences(text, 'en');
+      pieces = zr.splitSentences(flat, 'en');
     }
-    if (!pieces || pieces.length <= 1) return splitByWords(text);
+    if (!pieces || pieces.length <= 1) return splitByWords(orig);
     // group into chunks of roughly 200 chars so page turns don't split every sentence
     var out = [];
     var cur = '';
@@ -1453,24 +1505,69 @@
       else cur = cur ? cur + ' ' + s : s;
     });
     if (cur) out.push(cur);
-    return out;
+    if (!hasNl) return out;
+    // 시(줄바꿈 포함) — 평문 문장의 위치를 원문에 그대로 대응시켜 조각을 만든다.
+    //   한 문장이 한 쪽보다 길면(긴 연·긴 문장) 시 줄 끝에서 잘게 나누고,
+    //   짧은 문장들은 210자 안팎으로 묶는다.
+    var spans = [];
+    var pos0 = 0;
+    pieces.forEach(function (s) {
+      var at = flat.indexOf(s, pos0);
+      if (at < 0) at = pos0;
+      spans.push({ flat: s, at: at, end: at + s.length });
+      pos0 = at + s.length;
+    });
+    var res = [];
+    var curFlat = '';
+    var curStart = -1, curEnd = -1;
+    function flushRange() {
+      if (curFlat) { res.push(orig.slice(curStart, curEnd)); curFlat = ''; curStart = -1; curEnd = -1; }
+    }
+    spans.forEach(function (sp) {
+      if (sp.flat.length > 210) {
+        flushRange();
+        var lines = orig.slice(sp.at, sp.end).split('\n');
+        var acc = '';
+        lines.forEach(function (ln) {
+          if (acc && (acc + '\n' + ln).length > 110) { res.push(acc); acc = ln; }
+          else acc = acc ? acc + '\n' + ln : ln;
+        });
+        if (acc) res.push(acc);
+        return;
+      }
+      if (curFlat && (curFlat + ' ' + sp.flat).length > 210) flushRange();
+      if (!curFlat) { curStart = sp.at; curFlat = sp.flat; }
+      else curFlat = curFlat + ' ' + sp.flat;
+      curEnd = sp.end;
+    });
+    flushRange();
+    return res;
   }
 
   function splitByWords(text) {
-    var words = String(text || '').split(/\s+/).filter(Boolean);
+    // '\n' 은 한 토큰으로 남겨 앞 낱말에 그대로 붙인다 (시 줄바꿈 보존)
+    var raw = String(text || '');
+    var verse = raw.indexOf('\n') >= 0;
+    var words = raw.match(/\n|[^\s]+/g) || [];
     if (!words.length) return [];
     var out = [];
     var cur = '';
     words.forEach(function (w) {
-      if (cur && (cur + ' ' + w).length > 72) { out.push(cur); cur = w; }
-      else cur = cur ? cur + ' ' + w : w;
+      if (w === '\n') { cur += '\n'; return; }
+      if (cur) {
+        var nextLen = (cur + ' ' + w).replace(/\n/g, ' ').length;
+        // 시는 되도록 시 줄 끝에서 끊는다 (쪽이 줄 중간에서 갈리지 않게)
+        var brk = verse ? ((cur.slice(-1) === '\n' && nextLen > 72) || nextLen > 150) : nextLen > 72;
+        if (brk) { out.push(cur.replace(/\n+$/, '')); cur = w; return; }
+      }
+      if (!cur || cur.slice(-1) === '\n') cur = cur + w;
+      else cur = cur + ' ' + w;
     });
     if (cur) out.push(cur);
-    if (out.length <= 1 && String(text || '').length > 72) {
+    if (out.length <= 1 && raw.length > 72) {
       // 아주 긴 낱말 하나뿐이면 글자 수로 나눈다
       out = [];
-      var t = String(text || '');
-      for (var i = 0; i < t.length; i += 60) out.push(t.slice(i, i + 60));
+      for (var i = 0; i < raw.length; i += 60) out.push(raw.slice(i, i + 60));
     }
     return out;
   }
@@ -1523,16 +1620,16 @@
 
     function fits() { return measure.scrollHeight <= limit + 1; }
     function resetMeasure() { measure.innerHTML = ''; }
-    function appendMeasure(text, cont) {
+    function appendMeasure(text, cont, isTitle) {
       var p = document.createElement('p');
-      p.className = 'cb-para' + (cont ? ' is-cont' : '');
+      p.className = verseParaClass(cont, isTitle, String(text || '').indexOf('\n') >= 0);
       // 본문과 같은 문장·단어 마크업으로 재서 줄바꿈 높이가 렌더와 정확히 같게 한다
       p.innerHTML = measureParagraphHtml(text);
       measure.appendChild(p);
       return p;
     }
     function tryPush(text, pi, cont) {
-      var p = appendMeasure(text, cont);
+      var p = appendMeasure(text, cont, isVerseTitle(chapter, pi));
       if (fits()) {
         current.push({ text: text, pi: pi, cont: Boolean(cont) });
         return true;
@@ -1602,13 +1699,45 @@
       return (Number(a.beforePara) || 0) - (Number(b.beforePara) || 0);
     });
     var figIdx = 0;
-    chapter.paragraphs.forEach(function (para, pi) {
+    var paras = chapter.paragraphs;
+    function probeFits(from, to, nextPi) {
+      var els = [];
+      for (var q = from; q <= to; q += 1) els.push(appendMeasure(paras[q], false, isVerseTitle(chapter, q)));
+      if (nextPi >= 0 && nextPi < paras.length) els.push(appendMeasure(paras[nextPi], false, isVerseTitle(chapter, nextPi)));
+      var okf = fits();
+      els.forEach(function (el) { measure.removeChild(el); });
+      return okf;
+    }
+    for (var pi = 0; pi < paras.length; pi += 1) {
       while (figIdx < figs.length && (Number(figs[figIdx].beforePara) || 0) <= pi) {
         addFigure(figs[figIdx]);
         figIdx += 1;
       }
+      var para = paras[pi];
+      // 시 제목은 뒤따르는 연과 같은 쪽에 — 제목만 쪽 끝에 외톨이로 남지 않게 (v34)
+      if (isVerseTitle(chapter, pi)) {
+        var tj = pi;
+        while (tj + 1 < paras.length && isVerseTitle(chapter, tj + 1)) tj += 1;
+        var nx = tj + 1 < paras.length ? tj + 1 : -1;
+        var together = probeFits(pi, tj, nx);
+        if (!together && current.length) pushPage();
+        // 쪽을 새로 시작했으면 빈 쪽 기준으로 다시 잰다 (제목 + 다음 연이 한 쪽에 들어가면 그대로)
+        var together2 = together || probeFits(pi, tj, nx);
+        for (var ti = pi; ti <= tj; ti += 1) addChunk(paras[ti], ti, false);
+        if (!together2 && nx >= 0 && current.length) {
+          // 아주 긴 연 — 조각으로 나눠 제목과 첫 줄들이 같은 쪽에 이어 붙게 한다
+          var pcs = splitTextPieces(paras[nx]);
+          if (pcs.length > 1) {
+            pcs.forEach(function (piece, idx) { addChunk(piece, nx, idx > 0); });
+            pi = nx;
+          }
+        } else if (tj > pi) {
+          pi = tj;
+        }
+        continue;
+      }
       addChunk(para, pi, false);
-    });
+    }
     while (figIdx < figs.length) {
       addFigure(figs[figIdx]);
       figIdx += 1;
@@ -1647,7 +1776,7 @@
         var tail = m[2] || '';
         out += '<button type="button" class="cb-word" data-word="' + esc(word) + '" data-key="' + esc(normKey(word)) + '">' + esc(word + tail) + '</button>';
       } else {
-        out += esc(m[3] || '');
+        out += esc(m[3] || '').replace(/\n/g, '<br>');
       }
     }
     return out;
@@ -1655,6 +1784,13 @@
 
   function measureParagraphHtml(text) {
     var zr = root.ZhReader;
+    var vlist = verseSentences(text);
+    if (vlist) {
+      return vlist.map(function (v, i) {
+        var raw = i === vlist.length - 1 ? v.raw.replace(/\n+$/, '') : v.raw;
+        return '<span class="cb-sent">' + sentenceHtml(raw) + '</span>';
+      }).join(' ');
+    }
     var sents = (zr && typeof zr.splitSentences === 'function') ? zr.splitSentences(text, 'en') : [];
     if (!sents || !sents.length) sents = [text];
     return sents.map(function (s) { return '<span class="cb-sent">' + sentenceHtml(s) + '</span>'; }).join(' ');
@@ -1687,10 +1823,20 @@
 
   function paragraphHtml(block, blockIndex) {
     var zr = root.ZhReader;
-    var sents = (zr && typeof zr.splitSentences === 'function') ? zr.splitSentences(block.text, 'en') : [];
-    if (!sents || !sents.length) sents = [block.text];
+    var chapter = state.book ? state.book.chapters[state.chapterIndex] : null;
+    var isTitle = isVerseTitle(chapter, block.pi);
+    var vlist = verseSentences(block.text);
+    var items;
+    if (vlist) {
+      items = vlist;
+    } else {
+      var sents = (zr && typeof zr.splitSentences === 'function') ? zr.splitSentences(block.text, 'en') : [];
+      if (!sents || !sents.length) sents = [block.text];
+      items = sents.map(function (s) { return { text: s, raw: s }; });
+    }
     var prefix = 'b' + blockIndex + 's';
-    var inner = sents.map(function (s, si) {
+    var inner = items.map(function (it, si) {
+      var s = it.text;
       var sid = prefix + si;
       var tsIdx = -1;
       if (state.tsSentences) {
@@ -1698,9 +1844,10 @@
         if (tsIdx >= 0) state.tsCursor = tsIdx + 1;
       }
       state.pageSentences[sid] = { text: s, pi: block.pi, ts: tsIdx };
-      return '<span class="cb-sent" data-sent="' + sid + '"' + (tsIdx >= 0 ? ' data-ts="' + tsIdx + '"' : '') + '>' + sentenceHtml(s) + '</span>';
+      var raw = (si === items.length - 1) ? it.raw.replace(/\n+$/, '') : it.raw;
+      return '<span class="cb-sent" data-sent="' + sid + '"' + (tsIdx >= 0 ? ' data-ts="' + tsIdx + '"' : '') + '>' + sentenceHtml(raw) + '</span>';
     }).join(' ');
-    return '<p class="cb-para' + (block.cont ? ' is-cont' : '') + '">' + inner + '</p>';
+    return '<p class="' + verseParaClass(block.cont, isTitle, !!vlist) + '">' + inner + '</p>';
   }
 
   function renderPage(dir, opts) {
