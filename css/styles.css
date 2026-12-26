@@ -1578,6 +1578,7 @@ body.cb-open { overflow: hidden; }
 #zsReader .zs-page,
 #zsReader .zs-text,
 #zsReader .zs-line,
+#zsReader .zs-ko,
 #zsReader .zs-credit {
   -webkit-user-select: none;
   user-select: none;
@@ -2575,6 +2576,23 @@ body.zs-open { overflow: hidden; }
 .zs-page.no-pinyin rt { display: none; }
 .zs-page.no-pinyin .zs-ch.is-punct { padding-top: 0; }
 .zs-page.no-pinyin .zs-line ruby { justify-content: center; }
+/* v33: 외국어 그림 이야기 카드 하단 — 같은 쪽 한국어 뜻을 작고 흐리게 (파랗게 표시된 자리) */
+.zs-ko {
+  flex: none;
+  max-width: 100%;
+  margin: 6px auto 0;
+  padding: 0 8px;
+  color: #8a8178;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  text-align: center;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+.zs-ko[hidden],
+.zs-credit[hidden] { display: none; }
 .zs-credit {
   flex: none;
   margin-top: 8px;
@@ -2698,6 +2716,7 @@ body.zs-open { overflow: hidden; }
   .zs-page { padding: 14px 12px 10px 18px; }
   .zs-text { font-size: 28px; }
   .zs-page.is-cover .zs-text { font-size: 34px; }
+  .zs-ko { font-size: 13px; }
   .zs-line rt { font-size: 0.44em; }
   .zs-dock { padding: 7px 9px 8px; }
   .zs-page-btn { padding: 7px 9px; font-size: 12px; }
@@ -2708,6 +2727,7 @@ body.zs-open { overflow: hidden; }
   .zs-top { min-height: 46px; padding-top: 4px; }
   .zs-page { padding-top: 12px; padding-bottom: 8px; }
   .zs-text { min-height: 64px; }
+  .zs-ko { font-size: 12.5px; line-height: 1.42; }
 }
 @media (prefers-reduced-motion: reduce) {
   .zs-page.zs-turn-next, .zs-page.zs-turn-prev { animation: none; }

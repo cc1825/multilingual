@@ -9,6 +9,9 @@
  *   읽어 주고, 끝까지 들으면 다음 쪽으로 자동 진행한다 — 카드에 TTS 배지로 원음 책과 구분한다
  * · 삽화(raw.githubusercontent)와 원음(globalstorybooks.net)은 온라인에서 바로 불러온다
  * · v32: iOS 길게 누르기 기본 '전체 선택'을 막는다 (본문 user-select: none + contextmenu 차단 + 선택 해제)
+ * · v33: 외국어판(zh·ja·es·fr·de·ru) 카드 하단에 같은 쪽 한국어 뜻(.zs-ko)을 작고 흐리게 띄운다
+ *   — 같은 sourceId의 한국어판(data/storybooks/ko/{sourceId}.json)을 1회 받아 메모리·런타임 캐시.
+ *   한국어판은 뜻 줄 숨김 + 크레딧 유지, 외국어판은 크레딧 줄 숨김(크레딧은 한국어판에 있음).
  */
 (function (root) {
   'use strict';
@@ -37,6 +40,8 @@
     indexPromise: null,
     book: null,
     bookCache: {},
+    koCache: {},
+    koBook: null,
     open: false,
     pageIndex: 0,
     showPinyin: true,
@@ -147,6 +152,54 @@
       state.bookCache[id] = book;
       return book;
     });
+  }
+
+  /** 같은 sourceId의 한국어판 — 책을 열 때 1회 받아 캐시한다 (없으면 null) */
+  function loadKoBook(sourceId) {
+    if (!sourceId) return Promise.resolve(null);
+    if (state.koCache[sourceId]) return state.koCache[sourceId];
+    var p = fetchJson(BOOK_BASE + 'ko/' + encodeURIComponent(sourceId) + '.json').catch(function () { return null; });
+    state.koCache[sourceId] = p;
+    return p;
+  }
+
+  /** 외국어판 책의 sourceId (인덱스에 없더라도 id 에서 뽑는다) */
+  function sourceIdOf(book) {
+    if (!book) return '';
+    if (book.sourceId) return String(book.sourceId);
+    var id = String(book.id || '');
+    var at = id.indexOf('-');
+    return at >= 0 ? id.slice(at + 1) : id;
+  }
+
+  /** 현재 쪽에 맞는 한국어 문장 — 쪽수가 같으면 같은 순서, 다르면 쪽 번호(n)로맞춘다 */
+  function koTextFor(book, page) {
+    if (!book || book.lang === 'ko' || !page) return '';
+    var koBook = state.koBook;
+    var list = (koBook && koBook.pages) || [];
+    if (!list.length) return '';
+    var kp = null;
+    if (list.length === pages().length) kp = list[state.pageIndex] || null;
+    if (!kp || kp.n !== page.n) {
+      for (var i = 0; i < list.length; i += 1) {
+        if (list[i].n === page.n) { kp = list[i]; break; }
+      }
+    }
+    if (!kp) kp = list[state.pageIndex] || list[list.length - 1] || null;
+    var text = kp && kp.text ? String(kp.text).trim() : '';
+    return text;
+  }
+
+  /** 카드 하단 한국어 뜻 줄(.zs-ko) — 외국어판만 표시, 한국어판·뜻 없음이면 숨김 */
+  function updateKoLine() {
+    var ko = $('#zsKo');
+    if (!ko) return;
+    ko.style.fontSize = '';
+    if (!state.book || state.book.lang === 'ko') { ko.hidden = true; ko.innerHTML = ''; return; }
+    var text = koTextFor(state.book, currentPage());
+    if (!text) { ko.hidden = true; ko.innerHTML = ''; return; }
+    ko.innerHTML = esc(text).replace(/\n/g, '<br />');
+    ko.hidden = false;
   }
 
   function currentFilters() {
@@ -280,8 +333,10 @@
     var box = $('#zsText');
     var fig = $('#zsFigure');
     var credit = $('#zsCredit');
+    var ko = $('#zsKo');
     if (fig) fig.hidden = true;
-    if (credit) credit.innerHTML = '';
+    if (credit) { credit.innerHTML = ''; credit.hidden = true; }
+    if (ko) { ko.innerHTML = ''; ko.hidden = true; }
     if (box) {
       box.style.fontSize = '';
       box.className = 'zs-text zs-state' + (isError ? ' is-error' : '');
@@ -377,16 +432,32 @@
   function fitText() {
     var text = $('#zsText');
     var page = $('#zsPage');
+    var ko = $('#zsKo');
     if (!text || !page || !state.book) return;
     var isCover = page.classList.contains('is-cover');
     var narrow = root.matchMedia && root.matchMedia('(max-width: 430px)').matches;
     var size = isCover ? (narrow ? 34 : 40) : (state.book.lang === 'zh' ? (narrow ? 28 : 30) : (narrow ? 28 : 30));
     var min = 11;
     text.style.fontSize = size + 'px';
+    if (ko) ko.style.fontSize = '';
     var guard = 60;
     while (guard-- > 0 && size > min && page.scrollHeight > page.clientHeight + 1) {
       size -= 1;
       text.style.fontSize = size + 'px';
+    }
+    // 한국어 뜻 줄(.zs-ko) — 긴 문단이면 뜻 글자를 13~14px에서 10.5px까지 줄여 쪽 넘침을 막는다
+    if (ko && !ko.hidden) {
+      var ks = narrow ? 13 : 14;
+      while (ks > 10.5 && page.scrollHeight > page.clientHeight) {
+        ks -= 0.5;
+        ko.style.fontSize = ks + 'px';
+      }
+      // 뜻 줄을 줄여도 넘치면 원어 글자를 더 줄인다
+      guard = 60;
+      while (guard-- > 0 && size > min && page.scrollHeight > page.clientHeight) {
+        size -= 1;
+        text.style.fontSize = size + 'px';
+      }
     }
   }
 
@@ -454,7 +525,17 @@
       text.innerHTML = pageTextHtml(book, page);
       text.setAttribute('lang', m.htmlLang);
     }
-    if (credit) credit.innerHTML = creditHtml(book);
+    if (credit) {
+      if (book.lang === 'ko') {
+        credit.hidden = false;
+        credit.innerHTML = creditHtml(book);
+      } else {
+        // 외국어판은 크레딧 줄을 숨긴다 (크레딧은 한국어판에 있고, 그 자리에 한국어 뜻이 온다)
+        credit.hidden = true;
+        credit.innerHTML = '';
+      }
+    }
+    updateKoLine();
     if (pg) {
       pg.classList.remove('zs-turn-next', 'zs-turn-prev');
       if (dir === 'next' || dir === 'prev') {
@@ -630,6 +711,7 @@
     var token = state.token;
     state.open = true;
     state.book = null;
+    state.koBook = null;
     state.pageIndex = 0;
     stopAudio();
     ov.hidden = false;
@@ -642,7 +724,16 @@
       if (token !== state.token || !state.open) return;
       state.book = book;
       state.pageIndex = 0;
+      state.koBook = null;
       renderPage('', { autoplay: false });
+      if (book.lang !== 'ko') {
+        loadKoBook(sourceIdOf(book)).then(function (koBook) {
+          if (token !== state.token || !state.open || state.book !== book) return;
+          state.koBook = koBook;
+          updateKoLine();
+          fitText();
+        });
+      }
     }).catch(function () {
       if (token !== state.token) return;
       setLoading('그림 이야기를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.', true, function () { openBook(id); });
@@ -655,6 +746,7 @@
     state.open = false;
     stopAudio();
     state.book = null;
+    state.koBook = null;
     var ov = overlayEl();
     if (ov) { ov.hidden = true; ov.setAttribute('aria-hidden', 'true'); }
     doc.body.classList.remove('zs-open');
