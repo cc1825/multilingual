@@ -1561,6 +1561,35 @@ body.cb-open { overflow: hidden; }
   background: #fff;
   box-shadow: 0 3px 10px rgba(90, 60, 25, 0.16), 0 0 0 1px rgba(135, 95, 50, 0.14);
 }
+/* iOS 길게 누르기 — 기본 '전체 선택' 파란 영역·복사/공유 콜아웃이 본문에 뜨지 않게 한다 (v32)
+   길게 누르면 문장 해석 시트가 열리므로 그동안 iOS 선택이 잡히지 않도록 리더 본문 전체에 적용.
+   해석 시트 안의 복사할 문장(.cbs-sentence · .cbs-trans)만 선택을 열어 둔다. */
+#chapterReader,
+#chapterReader .cb-page,
+#chapterReader .cb-page-text,
+#chapterReader .cb-page-head,
+#chapterReader .cb-page-foot,
+#chapterReader .cb-para,
+#chapterReader .cb-sent,
+#chapterReader .cb-word,
+#zhSentences .zh-sentence,
+#zhSentences .zh-line,
+#zhSentences .tr-line,
+#zsReader .zs-page,
+#zsReader .zs-text,
+#zsReader .zs-line,
+#zsReader .zs-credit {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.cb-sheet .cbs-sentence,
+.cb-sheet .cbs-trans {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
 /* 문장 강조 — 사각형 박스(테두리·그림자) 없이 부드러운 형광펜 배경색만 깐다 */
 .cb-sent {
   border: 0;
@@ -2177,7 +2206,7 @@ body.cb-open { overflow: hidden; }
 }
 
 /* ============================================================
-   6개국어 원음·삽화 그림 이야기 (Global-ASP Storybooks) — 선반 + 그림책 읽기
+   7개국어 삽화 그림 이야기 (Global-ASP Storybooks) — 선반 + 그림책 읽기 · 러시아어는 TTS
    ============================================================ */
 .zs-shelves { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin: 18px 0 4px; }
 .zs-shelves[hidden] { display: none; }
@@ -2264,6 +2293,21 @@ body.cb-open { overflow: hidden; }
   font-size: 10.5px;
   font-weight: 800;
   box-shadow: 0 2px 6px rgba(45, 25, 70, 0.16);
+}
+/* 원어민 원음이 없어 기기 음성(TTS)으로 읽는 책 표시 (러시아어 17편) */
+.zs-cover-tts {
+  position: absolute;
+  right: 7px;
+  top: 7px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: rgba(63, 95, 168, 0.94);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  box-shadow: 0 2px 6px rgba(20, 35, 80, 0.24);
+  white-space: nowrap;
 }
 .zs-cover-go {
   position: absolute;
@@ -2471,6 +2515,10 @@ body.zs-open { overflow: hidden; }
   color: #2d2118;
   font-size: 30px;
   text-align: center;
+  overflow-wrap: break-word;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 .zs-text.is-cover { min-height: 96px; }
 .zs-page.is-cover .zs-text { font-size: 40px; }

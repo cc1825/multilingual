@@ -1,11 +1,14 @@
-/* 은서의 다국어 놀이터 — 6개국어 원음·삽화 그림 이야기 (Global-ASP Storybooks)
+/* 은서의 다국어 놀이터 — 7개국어 삽화 그림 이야기 (Global-ASP Storybooks)
  *
- * · 라이브러리 언어 탭(한국어·중국어·일본어·스페인어·프랑스어·독일어)에 맞춰
- *   그 언어의 '원음·삽화 그림 이야기' 선반을 띄운다 (174편 = 6개 언어 × 29편, CC BY 3.0/4.0)
+ * · 라이브러리 언어 탭(한국어·중국어·일본어·스페인어·프랑스어·독일어·러시아어)에 맞춰
+ *   그 언어의 '그림 이야기' 선반을 띄운다 (191편 = 6개 언어 × 29편 + 러시아어 17편, CC BY 3.0/4.0)
  * · '전체' 탭에서는 선반 안의 언어 알약(한국어·중국어·…)으로 언어를 골라 본다
  * · 쪽마다 삽화 + 원어 텍스트 + (중국어만) 병음(ruby, 숨기기 토글) + 원어민 원음 MP3
  * · 쪽을 넘기면 그 쪽 원음이 자동 재생되고, 끝까지 들으면 다음 쪽으로 넘어간다
+ * · 러시아어 17편은 원어민 원음이 없어(audio: null) 기기 음성(TTS · ru-RU, 기존 EunseoTTS)으로
+ *   읽어 주고, 끝까지 들으면 다음 쪽으로 자동 진행한다 — 카드에 TTS 배지로 원음 책과 구분한다
  * · 삽화(raw.githubusercontent)와 원음(globalstorybooks.net)은 온라인에서 바로 불러온다
+ * · v32: iOS 길게 누르기 기본 '전체 선택'을 막는다 (본문 user-select: none + contextmenu 차단 + 선택 해제)
  */
 (function (root) {
   'use strict';
@@ -23,8 +26,11 @@
     { code: 'ja', label: '일본어', emoji: '🇯🇵', series: '일본어 그림 이야기', htmlLang: 'ja', accent: '#b44b68', soft: '#fbe6ec' },
     { code: 'es', label: '스페인어', emoji: '🇪🇸', series: '스페인어 그림 이야기', htmlLang: 'es', accent: '#c1442e', soft: '#fff0ea' },
     { code: 'fr', label: '프랑스어', emoji: '🇫🇷', series: '프랑스어 그림 이야기', htmlLang: 'fr', accent: '#7c5cff', soft: '#f1ecff' },
-    { code: 'de', label: '독일어', emoji: '🇩🇪', series: '독일어 그림 이야기', htmlLang: 'de', accent: '#a06a00', soft: '#fff6de' }
+    { code: 'de', label: '독일어', emoji: '🇩🇪', series: '독일어 그림 이야기', htmlLang: 'de', accent: '#a06a00', soft: '#fff6de' },
+    { code: 'ru', label: '러시아어', emoji: '🇷🇺', series: '러시아어 그림 이야기', htmlLang: 'ru', accent: '#3f5fa8', soft: '#e8eefb' }
   ];
+
+  var TTS_RATE = 0.85;
 
   var state = {
     index: null,
@@ -41,7 +47,9 @@
     token: 0,
     swipe: null,
     lastSwipeAt: 0,
-    resizeTimer: 0
+    resizeTimer: 0,
+    playSeq: 0,
+    ttsActive: false
   };
 
   function $(sel, el) { return (el || doc).querySelector(sel); }
@@ -66,6 +74,31 @@
     return null;
   }
 
+  /** 원어민 원음이 없어 기기 음성(TTS)으로 읽는 책인가 (러시아어 17편) */
+  function isTtsBook(b) { return Boolean(b && b.audioMode === 'tts'); }
+  function isTtsPage(page) { return Boolean(page && !page.audio); }
+  function speechLangOf(book) {
+    if (!book) return 'ru-RU';
+    if (book.lang === 'ru') return 'ru-RU';
+    var m = fixedMeta(book.lang);
+    return (m && m.htmlLang) || 'ko';
+  }
+
+  /** iOS 길게 누르기 기본 선택(파란 영역)을 걷어 낸다 */
+  function clearTextSelection() {
+    try { if (root.getSelection) root.getSelection().removeAllRanges(); } catch (e) { /* */ }
+  }
+
+  function toast(message, isError) {
+    var el = $('#toast');
+    if (!el) return;
+    el.textContent = message;
+    el.className = 'toast' + (isError ? ' is-error' : '');
+    el.hidden = false;
+    root.clearTimeout(toast._timer);
+    toast._timer = root.setTimeout(function () { el.hidden = true; }, 3200);
+  }
+
   function langMeta(code) {
     var base = fixedMeta(code) || { code: code, label: code, emoji: '', series: '그림 이야기', htmlLang: 'ko', accent: '#7a5aa6', soft: '#efe8f8' };
     var list = state.index && state.index.langs;
@@ -83,9 +116,9 @@
   }
 
   function seriesSubtitle(code) {
-    return code === 'zh'
-      ? '원어민 보통화 원음 + 삽화 + 병음 — 한 쪽씩 넘겨 읽어요'
-      : '원어민 원음 + 삽화 — 한 쪽씩 넘겨 읽어요';
+    if (code === 'zh') return '원어민 보통화 원음 + 삽화 + 병음 — 한 쪽씩 넘겨 읽어요';
+    if (code === 'ru') return '기기 음성(TTS)으로 읽어 주는 삽화 이야기 — 한 쪽씩 넘겨 읽어요';
+    return '원어민 원음 + 삽화 — 한 쪽씩 넘겨 읽어요';
   }
 
   /* ------------------------------------------------------------- 데이터 */
@@ -133,12 +166,14 @@
     var cover = assetUrl(b.cover || '');
     var second = b.titleKo && b.titleKo !== b.title;
     var sub = b.titlePy || b.author || '';
+    var tts = isTtsBook(b);
     return (
       '<article class="zs-shelf-card" style="--zs-accent:' + esc(b.accent || m.accent) + ';--zs-soft:' + esc(b.accentSoft || m.soft) + '">' +
-        '<button type="button" class="zs-card-btn" data-zs-open="' + esc(b.id) + '" aria-label="' + esc((b.titleKo || b.title) + ' · ' + b.title) + ' 펼치기">' +
+        '<button type="button" class="zs-card-btn" data-zs-open="' + esc(b.id) + '" aria-label="' + esc((b.titleKo || b.title) + ' · ' + b.title) + (tts ? ' · TTS 읽어주기' : '') + ' 펼치기">' +
           '<span class="zs-cover-wrap">' +
             '<img class="zs-cover" src="' + esc(cover) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />' +
             '<span class="zs-cover-level">' + esc(b.levelLabel || 'L1') + '</span>' +
+            (tts ? '<span class="zs-cover-tts" title="원어민 원음 대신 기기 음성(TTS)으로 읽어요">🔊 TTS</span>' : '') +
             '<span class="zs-cover-go" aria-hidden="true">📖 펼치기</span>' +
           '</span>' +
           '<span class="zs-card-copy">' +
@@ -177,7 +212,11 @@
         '</div>' +
         pills +
         '<div class="zs-shelf-row">' + books.map(shelfCard).join('') + '</div>' +
-        '<p class="zs-shelf-credit">Global-ASP Storybooks (African Storybook) · CC BY 3.0 / 4.0 · 삽화·원음은 온라인에서 바로 불러와요</p>' +
+        '<p class="zs-shelf-credit">' + esc(books.length && books.every(isTtsBook)
+          ? 'Global-ASP Storybooks (African Storybook) · CC BY 3.0 / 4.0 · 원어민 원음이 없어 기기 음성(TTS)으로 읽어 드려요'
+          : (books.some(isTtsBook)
+            ? 'Global-ASP Storybooks (African Storybook) · CC BY 3.0 / 4.0 · 🔊 TTS 배지 책은 기기 음성으로 읽어요'
+            : 'Global-ASP Storybooks (African Storybook) · CC BY 3.0 / 4.0 · 삽화·원음은 온라인에서 바로 불러와요')) + '</p>' +
       '</section>'
     );
   }
@@ -215,7 +254,7 @@
         html.push(shelfSection({
           meta: { code: 'all', emoji: '🌍', series: '그림 이야기 검색 결과', accent: '#7a5aa6', soft: '#efe8f8' },
           books: hits,
-          subtitle: '6개국어 그림 이야기에서 "' + String(f.q).trim() + '" 찾기',
+          subtitle: '7개국어 그림 이야기에서 "' + String(f.q).trim() + '" 찾기',
           pills: null
         }));
       }
@@ -311,11 +350,15 @@
   function syncPlayBtn() {
     var btn = $('#zsPlay');
     if (!btn) return;
+    var tts = isTtsPage(currentPage());
     btn.classList.toggle('is-on', state.playing && !state.loading);
     btn.classList.toggle('is-loading', state.playing && state.loading);
     btn.setAttribute('aria-pressed', state.playing ? 'true' : 'false');
-    btn.setAttribute('aria-label', state.playing ? '원음 잠시 멈추기' : '이 쪽 원음 듣기');
-    btn.setAttribute('title', state.playing ? '원음 잠시 멈추기' : '이 쪽 원음 듣기');
+    var stopLabel = tts ? '읽어 주기 잠시 멈추기' : '원음 잠시 멈추기';
+    var playLabel = tts ? '기기 음성(TTS)으로 이 쪽 읽어 주기' : '이 쪽 원음 듣기';
+    btn.setAttribute('aria-label', state.playing ? stopLabel : playLabel);
+    btn.setAttribute('title', state.playing ? stopLabel : playLabel);
+    btn.setAttribute('data-audio-mode', tts ? 'tts' : 'native');
   }
 
   function syncPinyinBtn() {
@@ -354,7 +397,11 @@
     ['#zsPrev', '#zsPrevEdge'].forEach(function (sel) { var b = $(sel); if (b) b.disabled = atStart; });
     ['#zsNext', '#zsNextEdge'].forEach(function (sel) { var b = $(sel); if (b) b.disabled = atEnd; });
     var counter = $('#zsCounter');
-    if (counter) counter.textContent = n ? (state.pageIndex + 1) + ' / ' + n : '0 / 0';
+    if (counter) {
+      var cnt = n ? (state.pageIndex + 1) + ' / ' + n : '0 / 0';
+      if (state.book && isTtsBook(state.book)) cnt += ' · TTS';
+      counter.textContent = cnt;
+    }
     var bar = $('#zsProgressBar');
     if (bar) bar.style.width = n ? Math.round((state.pageIndex + 1) / n * 100) + '%' : '0%';
   }
@@ -417,13 +464,14 @@
       }
     }
     syncPinyinBtn();
+    syncPlayBtn();
     updateNav();
     fitText();
     preloadNext();
     if (o.autoplay) playPageAudio(false);
   }
 
-  /* --------------------------------------------------------------- 원음 */
+  /* ------------------------------------------------------------ 원음/TTS */
   function audioEl() {
     if (state.audio) return state.audio;
     var a = new Audio();
@@ -449,17 +497,69 @@
     return a;
   }
 
+  function stopTts() {
+    if (root.EunseoTTS && typeof root.EunseoTTS.stop === 'function') root.EunseoTTS.stop();
+    else if (root.speechSynthesis) { try { root.speechSynthesis.cancel(); } catch (e) { /* */ } }
+  }
+
   function stopAudio() {
     var a = state.audio;
     state.playing = false;
     state.loading = false;
+    state.playSeq += 1;
     if (a) { try { a.pause(); } catch (e) { /* */ } }
+    if (state.ttsActive) { state.ttsActive = false; stopTts(); }
     syncPlayBtn();
+  }
+
+  /** 원어민 원음이 없는 쪽(러시아어) — 기기 음성(TTS · ru-RU)으로 읽어 주고, 끝나면 다음 쪽으로 */
+  function playPageTts() {
+    var book = state.book;
+    var page = currentPage();
+    if (!book || !page) return;
+    var text = String(page.text || '').trim();
+    if (!text) return;
+    var api = root.EunseoTTS;
+    if (!root.speechSynthesis || !(api && typeof api.speak === 'function')) {
+      state.playing = false; state.loading = false; syncPlayBtn();
+      toast('이 브라우저에서는 읽어 주기를 쓸 수 없어요', true);
+      return;
+    }
+    state.playSeq += 1;
+    var seq = state.playSeq;
+    state.ttsActive = true;
+    state.playing = true;
+    state.loading = false;
+    syncPlayBtn();
+    var started = api.speak(text, speechLangOf(book), TTS_RATE, {
+      onend: function () {
+        if (seq !== state.playSeq) return;
+        state.ttsActive = false;
+        state.playing = false;
+        state.loading = false;
+        syncPlayBtn();
+        onAudioEnded();
+      },
+      onerror: function () {
+        if (seq !== state.playSeq) return;
+        state.ttsActive = false;
+        state.playing = false;
+        state.loading = false;
+        syncPlayBtn();
+      }
+    });
+    if (!started) {
+      state.ttsActive = false;
+      state.playing = false;
+      syncPlayBtn();
+    }
   }
 
   function playPageAudio(restart) {
     var page = currentPage();
-    if (!page || !page.audio) return;
+    if (!page) return;
+    if (!page.audio) { playPageTts(restart); return; }
+    if (state.ttsActive) { state.ttsActive = false; stopTts(); }
     var a = audioEl();
     var same = a.getAttribute('src') === page.audio;
     if (!same) {
@@ -481,7 +581,9 @@
 
   function togglePlay() {
     var page = currentPage();
-    if (!page || !page.audio) return;
+    if (!page) return;
+    var hasText = Boolean(page.text && String(page.text).trim());
+    if (!page.audio && !hasText) return;
     if (state.playing) { stopAudio(); return; }
     playPageAudio(true);
   }
@@ -660,6 +762,13 @@
       stage.addEventListener('pointerup', end);
       stage.addEventListener('pointercancel', function () { state.swipe = null; });
     }
+
+    // iOS 길게 누르기 기본 선택·콜아웃 메뉴를 막는다 (본문은 user-select: none)
+    ov.addEventListener('contextmenu', function (e) {
+      e.preventDefault();
+      clearTextSelection();
+    });
+    ov.addEventListener('selectstart', function (e) { e.preventDefault(); });
 
     doc.addEventListener('keydown', function (e) {
       if (!state.open || ov.hidden) return;

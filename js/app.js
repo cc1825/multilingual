@@ -1229,7 +1229,7 @@
     if (window.ChapterBooks && typeof window.ChapterBooks.renderShelf === 'function') {
       window.ChapterBooks.renderShelf();
     }
-    // 6개국어 원음·삽화 그림 이야기 선반 — 고른 언어 탭에 맞춰 보여 준다 (영어 챕터북 선반과 별도)
+    // 7개국어 삽화 그림 이야기 선반(러시아어는 TTS 읽어주기) — 고른 언어 탭에 맞춰 보여 준다 (영어 챕터북 선반과 별도)
     if (window.Storybooks && typeof window.Storybooks.renderShelf === 'function') {
       window.Storybooks.renderShelf();
     }

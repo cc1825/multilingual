@@ -3571,6 +3571,8 @@
           zhPress.longFired = true;
           zhPress.art.classList.remove('is-pressing');
           zhLongAt = Date.now();
+          // iOS 길게 누르기 기본 '전체 선택'을 걷어 낸다
+          try { if (root.getSelection) root.getSelection().removeAllRanges(); } catch (err) { /* */ }
           openZhSentenceSheet(zhPress.art);
         }, 450);
       });
@@ -3593,13 +3595,15 @@
       });
       sentences.addEventListener('pointercancel', clearZhPress);
       sentences.addEventListener('contextmenu', function (e) {
+        e.preventDefault();
+        try { if (root.getSelection) root.getSelection().removeAllRanges(); } catch (err) { /* */ }
         if (!e.target.closest) return;
         var art = e.target.closest('.zh-sentence');
         if (!art) return;
-        e.preventDefault();
         zhLongAt = Date.now();
         openZhSentenceSheet(art);
       });
+      sentences.addEventListener('selectstart', function (e) { e.preventDefault(); });
       sentences.addEventListener('click', function (e) {
         if (Date.now() - zhLongAt < 550) return;
         var say = e.target.closest('[data-book-speak]');

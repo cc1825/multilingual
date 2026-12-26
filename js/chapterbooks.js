@@ -2566,6 +2566,8 @@
     if (t.closest('.cb-edge-btn') || t.closest('.cb-x')) return;
     var sentEl = t.closest('.cb-sent');
     var wordEl = t.closest('.cb-word');
+    // 누르기 시작할 때 남아 있는 이전 선택도 걷어 낸다
+    try { if (root.getSelection) root.getSelection().removeAllRanges(); } catch (err) { /* */ }
     clearPress();
     var g = {
       x: e.clientX, y: e.clientY, pointerId: e.pointerId,
@@ -2580,6 +2582,8 @@
         g.longFired = true;
         g.sentEl.classList.remove('is-pressing');
         state.lastLongPressAt = Date.now();
+        // iOS 길게 누르기 기본 '전체 선택'(파란 영역)이 잡히면 걷어 낸다 — 해석 시트로
+        try { if (root.getSelection) root.getSelection().removeAllRanges(); } catch (err) { /* */ }
         openSentenceSheetFromEl(g.sentEl);
       }, 450);
     }
@@ -2767,14 +2771,17 @@
       page.addEventListener('pointermove', onPagePointerMove);
       page.addEventListener('pointerup', onPagePointerUp);
       page.addEventListener('pointercancel', onPagePointerCancel);
-      // 안드로이드·iOS 길게 누르기 메뉴(contextmenu)도 문장 해석 시트로
+      // 안드로이드·iOS 길게 누르기 메뉴(contextmenu)는 막고 — 문장이면 해석 시트로 연결한다
       page.addEventListener('contextmenu', function (e) {
+        e.preventDefault();
+        try { if (root.getSelection) root.getSelection().removeAllRanges(); } catch (err) { /* */ }
         var sent = e.target.closest ? e.target.closest('.cb-sent') : null;
         if (!sent) return;
-        e.preventDefault();
         state.lastLongPressAt = Date.now();
         openSentenceSheetFromEl(sent);
       });
+      // iOS 가 텍스트 선택을 새로 시작하려 하면 막는다 (본문 CSS 의 user-select: none 과 함께)
+      page.addEventListener('selectstart', function (e) { e.preventDefault(); });
     }
 
     // 문장 해석 시트 닫기(바깥 탭·✕·닫기·Esc)
