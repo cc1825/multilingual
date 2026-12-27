@@ -11,7 +11,7 @@
  */
 'use strict';
 
-var CACHE = 'eunseo-playground-v35';
+var CACHE = 'eunseo-playground-v36';
 // 서비스 워커 파일 위치(= 배포 서브패스) 기준 — GitHub Pages 의 /multilingual/ 에서도 같게 동작한다
 var BASE = new URL('./', self.location.href).href;
 // 본문 JSON(data/chapterbooks/*.json)은 책 한 권이 수백 KB~1MB라 설치 때 미리 받지 않고
@@ -19,6 +19,7 @@ var BASE = new URL('./', self.location.href).href;
 // 문장 타임스탬프(data/cb_ts/*.json)도 v30 이후의 큰 책들(마법의 성·스위스 가족 로빈슨·닐스의 모험·작은 아씨들, 합계 약 4.0MB)은
 // 첫 로딩을 가볍게 두려고 PRECACHE에 넣지 않고 같은 런타임 캐시를 쓴다(앞선 책들의 작은 타임스탬프·표지만 PRECACHE).
 // 그림 이야기 본문 JSON(data/storybooks/{lang}/*.json)도 v28부터 같은 런타임 캐시를 쓴다 — v33의 한국어 뜻(data/storybooks/ko/*.json)도 PRECACHE 제외.
+// v36 문장 타임스탬프(data/storybooks/ts/zh.json, 약 77KB)는 작아서 PRECACHE 에 넣는다(오프라인에서도 하이라이트·문장 듣기).
 var PRECACHE = [
   './',
   './index.html',
@@ -31,6 +32,7 @@ var PRECACHE = [
   './js/storybooks.js',
   './data/library.json',
   './data/storybooks/index.json',
+  './data/storybooks/ts/zh.json',
   './data/chapterbooks/index.json',
   './data/chapterbook_audio.json',
   './data/cb_ts/velveteen-rabbit.json',

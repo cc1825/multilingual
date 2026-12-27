@@ -17,6 +17,11 @@
  *   — TTS(러시아어) 쪽: 글을 문장 단위(.zs-sent)로 나눠 한 문장씩 읽고, 읽는 문장에 따뜻한 하이라이트(.is-speaking).
  *     멈추면 그 문장 번호를 기억했다가 이어 듣기 때 그 문장 처음부터 다시 읽는다.
  *   — 도크의 « 버튼 하나로 MP3 는 5초 뒤로, TTS 는 이전 문장으로. 문장을 누르면 한국어 뜻 시트(#zsSheet).
+ * · v36: 중국어 29권 MP3 문장 타임스탬프(data/storybooks/ts/zh.json — 책을 열 때 1회 지연 로딩)
+ *   — 재생 중 지금 읽는 문장에 하이라이트(.is-speaking), 멈추면 .is-paused 와 자리를 기억(이어 듣기는 −1.2초).
+ *   — « 버튼: MP3 5초 뒤로 (재생/멈춤 상태 유지, 하이라이트도 그 자리 문장으로).
+ *   — 문장 뜻 시트: 문장 듣기 = 그 문장의 [start, end] MP3 조각만 재생, 여기부터 듣기 = start 로 시크해 재생.
+ *   — 문장 나누기: 중국어·일본어 전각 문장 끝(。！？…)은 띄어쓰기 없이 다음 글자에서도 나눈다(타임스탬프와 1:1).
  */
 (function (root) {
   'use strict';
@@ -65,8 +70,16 @@
     cursor: { key: '', audioTime: 0, sentIdx: 0 },
     sheetOpen: false,
     sheetToken: 0,
-    sheetSpeak: false
+    sheetSpeak: false,
+    tsCache: {},
+    tsIndex: null,
+    segment: null,
+    hlIdx: -1,
+    hlKind: ''
   };
+
+  // v36: 문장 타임스탬프 파일이 있는 언어 — 없으면 받지 않는다(404 방지)
+  var TS_LANGS = { zh: 'data/storybooks/ts/zh.json' };
 
   var RESUME_REWIND = 1.2; // v35: 이어 듣기 전에 살짝 되감는 초
   var REWIND_STEP = 5;     // v35: « 버튼 — MP3 5초 뒤로 / TTS 이전 문장
@@ -89,6 +102,9 @@
      · 나눈 조각을 그대로 이어 붙이면 원문과 똑같아야 한다 (띄어쓰기·줄바꿈 보존). */
   var SENT_END = /[.!?…。！？]/;
   var SENT_CLOSE = /[»”"’')\]』」〉》]/;
+  var SENT_CJK_END = /[。！？…]/;
+  var SENT_CJK = /[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]/;
+  var SENT_CONTENT = /[\p{L}\p{N}]/u; // 글자·숫자가 하나라도 있는가 (러시아어 키릴·한글·한자 모두)
   function isAbbrevHead(head) {
     if (/(^|[\s(])[A-ZА-ЯЁ]$/.test(head)) return true; // 이름 머리글자 (J. / А. — 소문자 я·а 같은 낱말은 문장 끝으로 본다)
     return /(^|[\s(])(?:т|д|ст|г|гг|ул|им|etc|vs|mr|mrs|ms|dr|st|jr|sr|no|vol|ch|prof)\.$/i.test(head + '.');
@@ -121,10 +137,15 @@
       while (j + 1 < n && SENT_CLOSE.test(chars[j + 1])) j += 1;
       var next = j + 1 < n ? chars[j + 1] : '';
       var boundary = (j + 1 >= n) || /\s/.test(next);
+      // v36: 중국어·일본어는 문장 끝 뒤에 띄어쓰기가 없다 — 전각 문장 끝(。！？…)은 다음 글자에서 바로 나눈다
+      if (!boundary && SENT_CJK_END.test(ch) &&
+          (SENT_CJK.test(chars.slice(start, i + 1).join('')) || SENT_CJK.test(next))) boundary = true;
       if (ch === '.' && boundary) {
         if (/[0-9]/.test(chars[i - 1] || '') && /[0-9]/.test(next)) boundary = false; // 3.5 같은 숫자
         else if (isAbbrevHead(chars.slice(start, i).join(''))) boundary = false;
       }
+      // 구두점만 있는 조각(…… 같은 것)은 문장으로 떼지 않는다 — 타임스탬프 문장 나누기와 같은 규칙
+      if (boundary && !SENT_CONTENT.test(chars.slice(start, j + 1).join(''))) boundary = false;
       if (boundary) {
         pushPiece(start, j + 1);
         start = j + 1;
@@ -238,6 +259,15 @@
     if (state.koCache[sourceId]) return state.koCache[sourceId];
     var p = fetchJson(BOOK_BASE + 'ko/' + encodeURIComponent(sourceId) + '.json').catch(function () { return null; });
     state.koCache[sourceId] = p;
+    return p;
+  }
+
+  /** v36: 문장 타임스탬프(data/storybooks/ts/<lang>.json) — 책을 열 때 1회 지연 로딩해 캐시한다 (없는 언어는 받지 않는다) */
+  function loadTsIndex(lang) {
+    if (!lang || !TS_LANGS[lang]) return Promise.resolve(null);
+    if (state.tsCache[lang]) return state.tsCache[lang];
+    var p = fetchJson(TS_LANGS[lang]).catch(function () { return null; });
+    state.tsCache[lang] = p;
     return p;
   }
 
@@ -407,6 +437,49 @@
   function pages() { return (state.book && state.book.pages) || []; }
   function currentPage() { return pages()[state.pageIndex] || null; }
 
+  /* ------------------------------------------- v36: 문장 타임스탬프 (MP3)
+     data/storybooks/ts/zh.json — book.id → pageIndex → [{ text, start, end }].
+     타임스탬프 수와 이 쪽 문장 수(.zs-sent)가 같을 때만 쓴다. */
+  function pageTimings() {
+    var book = state.book;
+    if (!book || !state.tsIndex) return null;
+    var pagesTs = state.tsIndex[book.id];
+    var list = pagesTs && pagesTs[state.pageIndex];
+    return (Array.isArray(list) && list.length) ? list : null;
+  }
+  function sentenceTiming(idx) {
+    var list = pageTimings();
+    if (!list || list.length !== (state.sentences || []).length) return null;
+    var s = list[idx];
+    if (!s || typeof s.start !== 'number' || typeof s.end !== 'number') return null;
+    return s;
+  }
+  function sentenceIdxAtTime(t) {
+    var list = pageTimings();
+    if (!list || list.length !== (state.sentences || []).length) return -1;
+    var last = -1;
+    for (var i = 0; i < list.length; i += 1) {
+      var s = list[i];
+      if (!s) continue;
+      if (t < s.start) break;
+      if (t <= s.end) return i;
+      last = i;
+    }
+    return last; // 문장 사이 여백이면 방금 끝난 문장을 그대로 표시한다
+  }
+  /** 재생 위치(초)에 맞는 문장에 is-speaking / is-paused 표시 — 바뀔 때만 DOM 을 건드린다 */
+  function paintNativeTime(t, kind) {
+    var list = pageTimings();
+    if (!list || list.length !== (state.sentences || []).length) return;
+    var idx = sentenceIdxAtTime(t);
+    if (idx < 0) {
+      if (state.hlIdx !== -2 || state.hlKind !== '') { clearSentenceMarks(); state.hlIdx = -2; state.hlKind = ''; }
+      return;
+    }
+    if (state.hlIdx === idx && state.hlKind === kind) return;
+    paintSentence(idx, kind);
+  }
+
   function setLoading(message, isError, onRetry) {
     var box = $('#zsText');
     var fig = $('#zsFigure');
@@ -495,6 +568,8 @@
     $$('#zsText .zs-sent').forEach(function (el) {
       el.classList.remove('is-speaking', 'is-paused', 'is-picked');
     });
+    state.hlIdx = -1;
+    state.hlKind = '';
   }
   /** idx 번째 문장에 표시를 단다 — kind: 'is-speaking' | 'is-paused' */
   function paintSentence(idx, kind) {
@@ -504,6 +579,8 @@
       el.classList.remove('is-speaking', 'is-paused');
       el.classList.add(kind);
     }
+    state.hlIdx = idx;
+    state.hlKind = kind;
   }
 
   function creditHtml(book) {
@@ -702,10 +779,21 @@
     });
     // v35: 재생 중 자리를 기억한다 (멈췄을 때 이어 듣기·« 되감기의 기준)
     a.addEventListener('timeupdate', function () {
-      if (!state.playing) return;
       var pg = currentPage();
       if (!pg || !pg.audio || a.getAttribute('src') !== pg.audio) return;
-      setCursor({ audioTime: Number(a.currentTime) || 0 });
+      if (a.seeking) return; // v36: 시크 중 옛 위치로 하이라이트하지 않는다
+      var ct = Number(a.currentTime) || 0;
+      // v36: 문장 듣기([start, end] 조각) 중 — 끝에 닿으면 멈춘다
+      if (state.segment) {
+        if (ct >= state.segment.end - 0.02) finishSentenceSegment();
+        else paintNativeTime(ct, 'is-speaking');
+        return;
+      }
+      if (!state.playing) return;
+      // v35: 재생 중 자리를 기억한다 (멈췄을 때 이어 듣기·« 되감기의 기준)
+      setCursor({ audioTime: ct });
+      // v36: 문장 타임스탬프가 있으면 지금 읽는 문장에 하이라이트
+      paintNativeTime(ct, 'is-speaking');
     });
     a.addEventListener('ended', onAudioEnded);
     a.addEventListener('error', function () {
@@ -729,6 +817,7 @@
       var pg = currentPage();
       if (pg && pg.audio && a.getAttribute('src') === pg.audio) setCursor({ audioTime: Number(a.currentTime) || 0 });
     }
+    state.segment = null;
     state.playing = false;
     state.loading = false;
     state.playSeq += 1;
@@ -886,6 +975,7 @@
     if (!page.audio) { playPageTts(restart); return; }
     if (state.ttsActive) { state.ttsActive = false; stopTts(); }
     state.ttsIdx = -1;
+    state.segment = null;
     clearSentenceMarks();
     var a = audioEl();
     var same = a.getAttribute('src') === page.audio;
@@ -898,6 +988,7 @@
     var seq = state.playSeq;
     state.playing = true;
     state.loading = true;
+    paintNativeTime(target, 'is-speaking'); // v36: 시작 자리의 문장을 바로 표시
     syncPlayBtn();
     if (target > 0) {
       seekNative(a, target, seq, true);
@@ -905,6 +996,65 @@
     }
     if (same) { try { a.currentTime = 0; } catch (e) { /* */ } }
     nativePlayNow(a, seq);
+  }
+
+  /* ------------------------------------ v36: 문장 듣기 · 여기부터 듣기 (MP3 타임스탬프)
+     · 문장 듣기: 그 문장의 [start, end] 구간만 재생하고 end 에서 멈춘다.
+     · 여기부터 듣기: start 로 시크해 이어서 재생한다 (끝나면 다음 쪽). */
+  function audioForPage(page) {
+    var a = audioEl();
+    if (a.getAttribute('src') !== page.audio) {
+      try { a.setAttribute('src', page.audio); a.load(); } catch (e) { /* */ }
+    }
+    return a;
+  }
+  function playSentenceSegment(idx) {
+    var page = currentPage();
+    var tim = sentenceTiming(idx);
+    if (!page || !page.audio || !tim) return;
+    if (state.ttsActive) { state.ttsActive = false; stopTts(); }
+    state.ttsIdx = -1;
+    var a = audioForPage(page);
+    state.playSeq += 1;
+    var seq = state.playSeq;
+    state.segment = { idx: idx, start: tim.start, end: tim.end };
+    state.playing = true;
+    state.loading = true;
+    clearSentenceMarks();
+    paintSentence(idx, 'is-speaking');
+    syncPlayBtn();
+    seekNative(a, tim.start, seq, true);
+  }
+  function finishSentenceSegment() {
+    var seg = state.segment;
+    if (!seg) return;
+    state.segment = null;
+    state.playSeq += 1;
+    var a = state.audio;
+    state.playing = false;
+    state.loading = false;
+    if (a) { try { a.pause(); } catch (e) { /* */ } }
+    setCursor({ audioTime: seg.end });
+    paintNativeTime(seg.end, 'is-paused');
+    syncPlayBtn();
+  }
+  function playFromSentenceTiming(idx) {
+    var page = currentPage();
+    var tim = sentenceTiming(idx);
+    if (!page || !page.audio || !tim) return;
+    if (state.ttsActive) { state.ttsActive = false; stopTts(); }
+    state.ttsIdx = -1;
+    state.segment = null;
+    var a = audioForPage(page);
+    state.playSeq += 1;
+    var seq = state.playSeq;
+    state.playing = true;
+    state.loading = true;
+    setCursor({ audioTime: tim.start });
+    clearSentenceMarks();
+    paintSentence(idx, 'is-speaking');
+    syncPlayBtn();
+    seekNative(a, tim.start, seq, true);
   }
 
   /** 일시정지 — 지금 자리(MP3 초 / TTS 문장)를 커서에 남기고 멈춘다 */
@@ -920,6 +1070,9 @@
       return;
     }
     stopAudio();
+    // v36: MP3 도 멈춘 자리의 문장에 is-paused 표시를 남긴다 (타임스탬프가 있을 때)
+    var cur = cursorForPage();
+    if (cur && cur.audioTime > 0) paintNativeTime(cur.audioTime, 'is-paused');
   }
 
   function togglePlay() {
@@ -950,6 +1103,7 @@
       return;
     }
     // 원음(MP3) — 5초 뒤로
+    state.segment = null;
     var a = audioEl();
     var same = a.getAttribute('src') === page.audio;
     var cur = cursorForPage();
@@ -958,15 +1112,21 @@
     if (state.playing) {
       state.playSeq += 1;
       var seq = state.playSeq;
-      if (same) { seekNative(a, targetT, seq, true); return; }
+      if (same) {
+        paintNativeTime(targetT, 'is-speaking'); // v36: 되감은 자리 문장으로 바로 옮긴다
+        seekNative(a, targetT, seq, true);
+        return;
+      }
       playPageAudio(true);
       return;
     }
     if (same && a.readyState >= 1) { try { a.pause(); a.currentTime = targetT; } catch (e) { /* */ } }
     setCursor({ audioTime: targetT });
+    paintNativeTime(targetT, 'is-paused'); // v36: 멈춘 채 되감아도 하이라이트가 그 자리 문장으로
   }
 
   function onAudioEnded() {
+    if (state.segment) { finishSentenceSegment(); return; }
     state.playing = false;
     state.loading = false;
     resetCursor();
@@ -1012,16 +1172,21 @@
     state.sheetOpen = false;
     state.sheetToken += 1;
     if (state.sheetSpeak) { state.sheetSpeak = false; stopTts(); }
+    // v36: 시트에서 띄운 문장 듣기(MP3 조각)가 아직 재생 중이면 멈춘다
+    if (state.segment) stopAudio();
     var sh = $('#zsSheet');
     if (sh) sh.hidden = true;
     var bk = $('#zsSheetBackdrop');
     if (bk) bk.hidden = true;
     $$('#zsText .zs-sent.is-picked').forEach(function (el) { el.classList.remove('is-picked'); });
-    // 멈춰 둔 자리가 있으면 그 문장(TTS)에 다시 표시를 단다
+    // 멈춰 둔 자리가 있으면 그 문장에 다시 표시를 단다 (TTS = 문장 번호 · MP3 타임스탬프 = 재생 위치)
     if (!state.playing) {
       var pg = currentPage();
       var cur = cursorForPage();
-      if (pg && cur && !pg.audio) paintSentence(cur.sentIdx, 'is-paused');
+      if (pg && cur) {
+        if (!pg.audio) paintSentence(cur.sentIdx, 'is-paused');
+        else if (cur.audioTime > 0) paintNativeTime(cur.audioTime, 'is-paused');
+      }
     }
     clearTextSelection();
   }
@@ -1106,6 +1271,8 @@
     state.sheetSpeak = false;
     var token = ++state.sheetToken;
     paintSentence(idx, 'is-picked');
+    var tim = sentenceTiming(idx);
+    var mp3Timed = !isTtsPage(page) && Boolean(tim);
     var m = langMeta(book.lang);
     var chap = (m.emoji ? m.emoji + ' ' : '') + (book.title || '') + ' · ' + page.n + '쪽';
     sh.innerHTML =
@@ -1119,7 +1286,7 @@
       wordRowHtml(sentence, book.lang) +
       '<div class="cbs-actions">' +
         '<button type="button" class="cb-action is-primary" id="zsSheetSpeak">' + ZS_SPEAKER_SVG + '<span>문장 듣기</span></button>' +
-        (isTtsPage(page) ? '<button type="button" class="cb-action cbs-playfrom" id="zsSheetPlayFrom">여기부터 듣기</button>' : '') +
+        (isTtsPage(page) || mp3Timed ? '<button type="button" class="cb-action cbs-playfrom" id="zsSheetPlayFrom">여기부터 듣기</button>' : '') +
         '<button type="button" class="cb-action cbs-close-btn" id="zsSheetClose2">닫기</button>' +
       '</div>';
     sh.hidden = false;
@@ -1128,6 +1295,8 @@
     var c2 = $('#zsSheetClose2'); if (c2) c2.addEventListener('click', closeSentenceSheet);
     var speakBtn = $('#zsSheetSpeak');
     if (speakBtn) speakBtn.addEventListener('click', function () {
+      // v36: MP3 타임스탬프가 있으면 그 문장 [start, end] 구간만 원음으로 듣는다
+      if (mp3Timed) { state.sheetSpeak = false; playSentenceSegment(idx); return; }
       var api = root.EunseoTTS;
       if (!root.speechSynthesis || !(api && typeof api.speak === 'function')) { toast('이 브라우저에서는 읽어 주기를 쓸 수 없어요', true); return; }
       state.sheetSpeak = true;
@@ -1135,6 +1304,8 @@
     });
     var fromBtn = $('#zsSheetPlayFrom');
     if (fromBtn) fromBtn.addEventListener('click', function () {
+      // v36: MP3 타임스탬프 쪽은 그 문장 start 로 시크해 이어서 재생한다
+      if (mp3Timed) { closeSentenceSheet(); playFromSentenceTiming(idx); return; }
       closeSentenceSheet();
       state.playSeq += 1;
       state.ttsActive = true;
@@ -1192,7 +1363,17 @@
       state.book = book;
       state.pageIndex = 0;
       state.koBook = null;
+      state.tsIndex = null;
       renderPage('', { autoplay: false });
+      // v36: 문장 타임스탬프(있으면)를 지연 로딩 — 받는 동안에도 책은 바로 쓴다
+      loadTsIndex(book.lang).then(function (ts) {
+        if (token !== state.token || !state.open || state.book !== book) return;
+        state.tsIndex = ts;
+        if (ts && state.playing && state.audio && !state.segment) {
+          var pgNow = currentPage();
+          if (pgNow && pgNow.audio) paintNativeTime(Number(state.audio.currentTime) || 0, 'is-speaking');
+        }
+      });
       if (book.lang !== 'ko') {
         loadKoBook(sourceIdOf(book)).then(function (koBook) {
           if (token !== state.token || !state.open || state.book !== book) return;
@@ -1216,6 +1397,7 @@
     resetCursor();
     state.book = null;
     state.koBook = null;
+    state.tsIndex = null;
     var ov = overlayEl();
     if (ov) { ov.hidden = true; ov.setAttribute('aria-hidden', 'true'); }
     doc.body.classList.remove('zs-open');
