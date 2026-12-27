@@ -22,6 +22,10 @@
  *   — « 버튼: MP3 5초 뒤로 (재생/멈춤 상태 유지, 하이라이트도 그 자리 문장으로).
  *   — 문장 뜻 시트: 문장 듣기 = 그 문장의 [start, end] MP3 조각만 재생, 여기부터 듣기 = start 로 시크해 재생.
  *   — 문장 나누기: 중국어·일본어 전각 문장 끝(。！？…)은 띄어쓰기 없이 다음 글자에서도 나눈다(타임스탬프와 1:1).
+ * · v37: 중국어 하이라이트가 병음이 아니라 한자 뒤에 오게 한다 (.zs-line-ruby 의 ruby·문장부호 칸에만 띠를 칠함)
+ *   — 문장 시트는 '고른 낱말 뜻 + 단어장에 추가'만 남긴다(한국어 뜻·이 쪽 전체는 본문 아래 .zs-ko 로 충분).
+ *   — 낱말 단어장(localStorage eunseo-wordbook-v1): 문장 시트의 '+ 단어장에 추가', 선반·시트의 '📒 단어장'에서 목록·
+ *     발음·빼기.
  */
 (function (root) {
   'use strict';
@@ -75,7 +79,11 @@
     tsIndex: null,
     segment: null,
     hlIdx: -1,
-    hlKind: ''
+    hlKind: '',
+    sheetWords: [],
+    sheetWord: null,
+    wbOpen: false,
+    wbSpeak: false
   };
 
   // v36: 문장 타임스탬프 파일이 있는 언어 — 없으면 받지 않는다(404 방지)
@@ -369,7 +377,10 @@
             '<h2>' + m.emoji + ' ' + esc(m.series) + '</h2>' +
             '<p>' + esc(opts.subtitle || seriesSubtitle(m.code)) + '</p>' +
           '</div>' +
-          '<span class="zs-shelf-count">' + books.length + '권</span>' +
+          '<div class="zs-shelf-tools">' +
+            '<button type="button" class="zs-wb-pill" data-zs-wordbook aria-label="낱말 단어장 열기">📒 단어장 <b data-zs-wb-count>' + readWordbook().length + '</b></button>' +
+            '<span class="zs-shelf-count">' + books.length + '권</span>' +
+          '</div>' +
         '</div>' +
         pills +
         '<div class="zs-shelf-row">' + books.map(shelfCard).join('') + '</div>' +
@@ -551,7 +562,7 @@
         out += '<span class="zs-sent" data-zs-sent="' + k + '">' + rubyInnerHtml(sub, subPy) + '</span>';
         k += 1;
       });
-      return '<span class="zs-line">' + out + '</span>';
+      return '<span class="zs-line zs-line-ruby">' + out + '</span>';
     }
     if (!state.sentences.length) return plainHtml(text);
     var out2 = '';
@@ -1171,6 +1182,8 @@
     if (!state.sheetOpen) return;
     state.sheetOpen = false;
     state.sheetToken += 1;
+    state.sheetWord = null;
+    state.sheetWords = [];
     if (state.sheetSpeak) { state.sheetSpeak = false; stopTts(); }
     // v36: 시트에서 띄운 문장 듣기(MP3 조각)가 아직 재생 중이면 멈춘다
     if (state.segment) stopAudio();
@@ -1191,74 +1204,64 @@
     clearTextSelection();
   }
 
-  /** 같은 쪽 한국어 뜻 — 문장 수가 같으면 같은 번호 문장, 다르면 쪽 전체만 */
-  function koSentenceFor(idx) {
-    var book = state.book, page = currentPage();
-    if (!book || book.lang === 'ko' || !page) return null;
-    var ko = koTextFor(book, page);
-    if (!ko) return null;
-    var texts = splitPageSentences(ko).filter(function (p) { return p.kind === 'sent'; }).map(function (p) { return p.text; });
-    if (texts.length && texts.length === (state.sentences || []).length) return { sent: texts[idx] || '', page: ko, aligned: Boolean(texts[idx]) };
-    return { sent: '', page: ko, aligned: false };
+  /* ------------------------------------------------- v37: 낱말 단어장 (localStorage)
+     · 문장 시트에서 고른 낱말을 '+ 단어장에 추가'로 담는다 (eunseo-wordbook-v1).
+     · 담은 낱말은 선반·문장 시트의 '📒 단어장'에서 보고, 발음을 듣거나 뺄 수 있다. */
+  var LS_WORDBOOK = 'eunseo-wordbook-v1';
+
+  function readWordbook() {
+    try {
+      var list = JSON.parse(root.localStorage.getItem(LS_WORDBOOK) || '[]');
+      return Array.isArray(list) ? list.filter(function (w) { return w && w.word; }) : [];
+    } catch (e) { return []; }
+  }
+  function writeWordbook(list) {
+    try { root.localStorage.setItem(LS_WORDBOOK, JSON.stringify(list)); } catch (e) { /* 저장 공간 없음 */ }
+  }
+  function wordbookKey(lang, word) { return String(lang || '') + '|' + String(word || '').toLowerCase(); }
+  function wordbookFind(list, lang, word) {
+    var k = wordbookKey(lang, word);
+    for (var i = 0; i < list.length; i += 1) if (wordbookKey(list[i].lang, list[i].word) === k) return i;
+    return -1;
+  }
+  function syncWordbookBadges() {
+    var n = String(readWordbook().length);
+    $$('[data-zs-wb-count]').forEach(function (el) { el.textContent = n; });
+  }
+  /** 문장 시트의 '+ 단어장에 추가' 버튼 — 고른 낱말이 이미 담겨 있으면 '✓ 단어장에 추가됨' */
+  function syncSheetAddBtn() {
+    var btn = $('#zsSheetAdd');
+    if (!btn) return;
+    var w = state.sheetWord;
+    if (!w) { btn.hidden = true; return; }
+    btn.hidden = false;
+    var saved = wordbookFind(readWordbook(), w.lang, w.word) >= 0;
+    btn.classList.toggle('is-on', saved);
+    btn.setAttribute('aria-pressed', saved ? 'true' : 'false');
+    btn.disabled = Boolean(w.loading);
+    btn.textContent = saved ? '✓ 단어장에 추가됨' : '+ 단어장에 추가';
   }
 
   function wordRowHtml(sentence, lang) {
     var zr = root.ZhReader;
+    state.sheetWords = [];
     if (lang === 'ko' || !zr || typeof zr.wordTokensFor !== 'function' || !zr.LANG_INFO || !zr.LANG_INFO[lang]) return '';
     var toks = [];
     try { toks = zr.wordTokensFor(sentence, lang) || []; } catch (e) { toks = []; }
     var words = toks.filter(function (t) { return t && t.type === 'word'; }).slice(0, 8);
     if (!words.length) return '';
-    return '<div class="cbs-trans-head"><div class="cbs-sec-label">낱말 뜻</div></div>' +
-      '<div class="zs-words" id="zsSheetWords">' + words.map(function (t) {
-        return '<button type="button" class="zs-word" data-zs-word="' + esc(t.key || t.w) + '">' + esc(t.w) + '</button>';
+    state.sheetWords = words;
+    return '<div class="cbs-trans-head"><div class="cbs-sec-label">낱말</div></div>' +
+      '<div class="zs-words" id="zsSheetWords">' + words.map(function (t, i) {
+        return '<button type="button" class="zs-word" data-zs-word-idx="' + i + '" data-zs-word="' + esc(t.key || t.w) + '">' + esc(t.w) + '</button>';
       }).join('') + '</div>' +
-      '<p class="zs-word-out" id="zsSheetWordOut" hidden></p>';
+      '<div class="zs-word-detail" id="zsSheetWordDetail" hidden>' +
+        '<p class="zs-word-out" id="zsSheetWordOut"></p>' +
+        '<button type="button" class="zs-word-add" id="zsSheetAdd" aria-pressed="false" disabled>+ 단어장에 추가</button>' +
+      '</div>';
   }
 
-  function fillSheetMeaning(token, idx, sentence, lang) {
-    var transEl = $('#zsSheetTrans'), srcEl = $('#zsSheetSrc');
-    if (!transEl) return;
-    var ko = koSentenceFor(idx);
-    var pageKo = (ko && ko.page) ? ko.page : '';
-    var multi = (state.sentences || []).length > 1;
-    function show(main, src, sub, note) {
-      if (token !== state.sheetToken) return;
-      transEl.className = 'cbs-trans';
-      transEl.innerHTML = esc(main) +
-        (sub ? '<div class="zs-sheet-pageko"><span class="zs-sheet-pageko-label">이 쪽 전체</span>' + esc(sub) + '</div>' : '') +
-        (note ? '<div class="cbs-hintline">' + esc(note) + '</div>' : '');
-      if (srcEl) {
-        if (src) { srcEl.hidden = false; srcEl.textContent = src; }
-        else { srcEl.hidden = true; srcEl.textContent = ''; }
-      }
-    }
-    function fail(note) {
-      if (token !== state.sheetToken) return;
-      if (pageKo) { show(pageKo, '한국어판', '', note || '이 쪽의 한국어 뜻이에요.'); return; }
-      transEl.className = 'cbs-trans is-empty';
-      transEl.textContent = note || '문장 뜻을 찾지 못했어요. 잠시 뒤 다시 눌러 보세요.';
-    }
-    if (ko && ko.aligned && ko.sent) {
-      show(ko.sent, '한국어판', (multi && pageKo && pageKo !== ko.sent) ? pageKo : '', '');
-      return;
-    }
-    var zr = root.ZhReader;
-    var canTranslate = Boolean(zr && typeof zr.translateSentenceDetail === 'function' && zr.LANG_INFO && zr.LANG_INFO[lang]);
-    if (!canTranslate) {
-      fail(pageKo ? '문장별 해석은 준비되지 않았어요 — 이 쪽의 한국어 뜻이에요.' : '문장별 해석은 준비되지 않았어요.');
-      return;
-    }
-    zr.translateSentenceDetail(sentence, lang).then(function (res) {
-      if (token !== state.sheetToken) return;
-      var out = (res && res.translation) || '';
-      if (!out) { fail(pageKo ? '문장 뜻을 찾지 못했어요 — 이 쪽의 한국어 뜻이에요.' : ''); return; }
-      show(out, res.source || '번역', (pageKo && pageKo !== out) ? pageKo : '', '');
-    }).catch(function () {
-      fail(pageKo ? '문장 뜻을 불러오지 못했어요 — 이 쪽의 한국어 뜻이에요.' : '문장 뜻을 불러오지 못했어요.');
-    });
-  }
-
+  /* v37: 문장 시트 — 본문 아래에 한국어 뜻(.zs-ko)이 이미 있어서 시트는 '고른 낱말 뜻 + 단어장에 추가'만 담는다. */
   function openSentenceSheet(idx) {
     var book = state.book, page = currentPage();
     if (!book || !page) return;
@@ -1269,6 +1272,7 @@
     if (state.playing) pausePlayback(); // 읽어 주는 중이면 잠깐 멈춰 둔다 (자리는 기억)
     state.sheetOpen = true;
     state.sheetSpeak = false;
+    state.sheetWord = null;
     var token = ++state.sheetToken;
     paintSentence(idx, 'is-picked');
     var tim = sentenceTiming(idx);
@@ -1277,12 +1281,12 @@
     var chap = (m.emoji ? m.emoji + ' ' : '') + (book.title || '') + ' · ' + page.n + '쪽';
     sh.innerHTML =
       '<div class="cbs-grip" aria-hidden="true"></div>' +
-      '<div class="cbs-head"><div class="cbs-kicker">문장 뜻 <span class="cbs-chap">' + esc(chap) + '</span></div>' +
-        '<button type="button" class="cbs-close" id="zsSheetClose" aria-label="문장 뜻 닫기">✕</button></div>' +
+      '<div class="cbs-head"><div class="cbs-kicker">문장 <span class="cbs-chap">' + esc(chap) + '</span></div>' +
+        '<div class="cbs-head-tools">' +
+          '<button type="button" class="zs-wb-link" id="zsSheetWordbook">📒 단어장 <b data-zs-wb-count>' + readWordbook().length + '</b></button>' +
+          '<button type="button" class="cbs-close" id="zsSheetClose" aria-label="문장 뜻 닫기">✕</button>' +
+        '</div></div>' +
       '<blockquote class="cbs-sentence" lang="' + esc(m.htmlLang) + '">' + esc(sentence) + '</blockquote>' +
-      (book.lang === 'ko' ? '' :
-        '<div class="cbs-trans-head"><div class="cbs-sec-label">한국어 뜻</div><span class="cbs-src" id="zsSheetSrc" hidden></span></div>' +
-        '<div class="cbs-trans is-empty" id="zsSheetTrans"><div class="cbs-loading"><span class="cbs-dots"><i></i><i></i><i></i></span><span>뜻을 찾고 있어요…</span></div></div>') +
       wordRowHtml(sentence, book.lang) +
       '<div class="cbs-actions">' +
         '<button type="button" class="cb-action is-primary" id="zsSheetSpeak">' + ZS_SPEAKER_SVG + '<span>문장 듣기</span></button>' +
@@ -1293,6 +1297,7 @@
     if (bk) bk.hidden = false;
     var c1 = $('#zsSheetClose'); if (c1) c1.addEventListener('click', closeSentenceSheet);
     var c2 = $('#zsSheetClose2'); if (c2) c2.addEventListener('click', closeSentenceSheet);
+    var wbLink = $('#zsSheetWordbook'); if (wbLink) wbLink.addEventListener('click', openWordbook);
     var speakBtn = $('#zsSheetSpeak');
     if (speakBtn) speakBtn.addEventListener('click', function () {
       // v36: MP3 타임스탬프가 있으면 그 문장 [start, end] 구간만 원음으로 듣는다
@@ -1316,26 +1321,134 @@
     });
     var wordBox = $('#zsSheetWords');
     if (wordBox) wordBox.addEventListener('click', function (e) {
-      var btn = e.target && e.target.closest ? e.target.closest('[data-zs-word]') : null;
+      var btn = e.target && e.target.closest ? e.target.closest('[data-zs-word-idx]') : null;
       if (!btn) return;
-      var word = btn.getAttribute('data-zs-word');
-      var out = $('#zsSheetWordOut');
-      if (!out) return;
-      $$('[data-zs-word]', wordBox).forEach(function (b) { b.classList.toggle('is-on', b === btn); });
-      out.hidden = false;
-      out.textContent = '…';
+      var tok = state.sheetWords[Number(btn.getAttribute('data-zs-word-idx'))];
+      if (!tok) return;
+      var word = tok.w;
+      var out = $('#zsSheetWordOut'), detail = $('#zsSheetWordDetail');
+      $$('[data-zs-word-idx]', wordBox).forEach(function (b) { b.classList.toggle('is-on', b === btn); });
+      if (detail) detail.hidden = false;
+      if (out) out.textContent = word + ' — …';
+      state.sheetWord = { word: word, reading: tok.py || '', meaning: '', lang: book.lang, loading: true };
+      syncSheetAddBtn();
       var zr = root.ZhReader;
-      if (!zr || typeof zr.lookupWord !== 'function') { out.textContent = word + ' — 뜻을 찾을 수 없어요.'; return; }
+      if (!zr || typeof zr.lookupWord !== 'function') {
+        state.sheetWord.loading = false;
+        if (out) out.innerHTML = '<strong>' + esc(word) + '</strong> — <span class="zs-word-miss">뜻을 찾을 수 없어요</span>';
+        syncSheetAddBtn();
+        return;
+      }
       zr.lookupWord(word, book.lang).then(function (ko) {
-        if (token !== state.sheetToken) return;
-        if (ko) out.innerHTML = '<strong>' + esc(word) + '</strong> — ' + esc(ko);
-        else out.innerHTML = '<strong>' + esc(word) + '</strong> — <span class="zs-word-miss">뜻을 찾지 못했어요</span>';
+        if (token !== state.sheetToken || !state.sheetWord || state.sheetWord.word !== word) return;
+        state.sheetWord.meaning = ko || '';
+        state.sheetWord.loading = false;
+        if (out) out.innerHTML = ko ? '<strong>' + esc(word) + '</strong> — ' + esc(ko) : '<strong>' + esc(word) + '</strong> — <span class="zs-word-miss">뜻을 찾지 못했어요</span>';
+        syncSheetAddBtn();
       }).catch(function () {
-        if (token !== state.sheetToken) return;
-        out.innerHTML = '<strong>' + esc(word) + '</strong> — <span class="zs-word-miss">뜻을 불러오지 못했어요</span>';
+        if (token !== state.sheetToken || !state.sheetWord || state.sheetWord.word !== word) return;
+        state.sheetWord.loading = false;
+        if (out) out.innerHTML = '<strong>' + esc(word) + '</strong> — <span class="zs-word-miss">뜻을 불러오지 못했어요</span>';
+        syncSheetAddBtn();
       });
     });
-    if (book.lang !== 'ko') fillSheetMeaning(token, idx, sentence, book.lang);
+    var addBtn = $('#zsSheetAdd');
+    if (addBtn) addBtn.addEventListener('click', function () {
+      var w = state.sheetWord;
+      if (!w || w.loading) return;
+      var list = readWordbook();
+      var at = wordbookFind(list, w.lang, w.word);
+      if (at >= 0) {
+        list.splice(at, 1); // 한 번 더 누르면 단어장에서 뺀다
+      } else {
+        list.unshift({
+          word: w.word, reading: w.reading || '', meaning: w.meaning || '', lang: w.lang,
+          bookId: book.id || '', bookTitle: book.title || '', pageIndex: state.pageIndex, pageN: page.n || 0,
+          addedAt: Date.now()
+        });
+      }
+      writeWordbook(list);
+      syncWordbookBadges();
+      syncSheetAddBtn();
+    });
+  }
+
+  /* ------------------------------------------------- v37: 단어장 바텀시트 */
+  function wordbookRowHtml(w, i) {
+    var m = langMeta(w.lang);
+    var pageLabel = (w.pageN || (Number(w.pageIndex) + 1)) + '쪽';
+    var where = w.bookTitle ? (w.bookTitle + ' · ' + pageLabel) : pageLabel;
+    return '<div class="zs-wb-row">' +
+      '<div class="zs-wb-main">' +
+        '<div class="zs-wb-word"><strong lang="' + esc(m.htmlLang) + '">' + esc(w.word) + '</strong>' +
+          (w.reading ? ' <span class="zs-wb-py">' + esc(w.reading) + '</span>' : '') + '</div>' +
+        (w.meaning ? '<div class="zs-wb-mean">' + esc(w.meaning) + '</div>' : '') +
+        '<div class="zs-wb-src">' + esc((m.emoji ? m.emoji + ' ' : '') + where) + '</div>' +
+      '</div>' +
+      '<button type="button" class="zs-wb-say" data-zs-wb-say="' + i + '" aria-label="' + esc(w.word) + ' 발음 듣기">' + ZS_SPEAKER_SVG + '</button>' +
+      '<button type="button" class="zs-wb-del" data-zs-wb-del="' + i + '" aria-label="' + esc(w.word) + ' 단어장에서 빼기">✕</button>' +
+    '</div>';
+  }
+
+  function renderWordbookSheet() {
+    var sh = $('#zsWordbookSheet');
+    if (!sh) return;
+    var list = readWordbook();
+    sh.innerHTML =
+      '<div class="cbs-grip" aria-hidden="true"></div>' +
+      '<div class="cbs-head"><div class="cbs-kicker">📒 단어장 <span class="cbs-chap">' + (list.length ? list.length + '개' : '아직 비었어요') + '</span></div>' +
+        '<button type="button" class="cbs-close" id="zsWbClose" aria-label="단어장 닫기">✕</button></div>' +
+      (list.length
+        ? '<div class="zs-wb-list" id="zsWbList">' + list.map(wordbookRowHtml).join('') + '</div>'
+        : '<p class="zs-wb-empty">아직 담은 낱말이 없어요.<br />그림 이야기에서 문장을 누르고, 낱말을 골라 <b>+ 단어장에 추가</b>를 눌러 보세요.</p>');
+    sh.scrollTop = 0;
+  }
+
+  function openWordbook() {
+    var sh = $('#zsWordbookSheet'), bk = $('#zsWordbookBackdrop');
+    if (!sh) return;
+    if (state.sheetOpen) closeSentenceSheet();
+    state.wbOpen = true;
+    renderWordbookSheet();
+    sh.hidden = false;
+    if (bk) bk.hidden = false;
+  }
+
+  function closeWordbook() {
+    if (!state.wbOpen) return;
+    state.wbOpen = false;
+    var sh = $('#zsWordbookSheet'); if (sh) sh.hidden = true;
+    var bk = $('#zsWordbookBackdrop'); if (bk) bk.hidden = true;
+    if (state.wbSpeak) { state.wbSpeak = false; stopTts(); }
+  }
+
+  function onWordbookSheetClick(e) {
+    var t = e.target;
+    if (t && t.closest && t.closest('#zsWbClose')) { closeWordbook(); return; }
+    var del = t && t.closest ? t.closest('[data-zs-wb-del]') : null;
+    if (del) {
+      var list = readWordbook();
+      var d = Number(del.getAttribute('data-zs-wb-del'));
+      if (list[d]) { list.splice(d, 1); writeWordbook(list); syncWordbookBadges(); }
+      renderWordbookSheet();
+      return;
+    }
+    var say = t && t.closest ? t.closest('[data-zs-wb-say]') : null;
+    if (say) {
+      var it = readWordbook()[Number(say.getAttribute('data-zs-wb-say'))];
+      if (it) speakWordbookWord(it);
+    }
+  }
+
+  function speakWordbookWord(w) {
+    var api = root.EunseoTTS;
+    if (!root.speechSynthesis || !(api && typeof api.speak === 'function')) return;
+    var m = fixedMeta(w.lang);
+    state.wbSpeak = true;
+    api.speak(w.word, (m && m.htmlLang) || 'ko', TTS_RATE, {
+      onend: function () { state.wbSpeak = false; },
+      onerror: function () { state.wbSpeak = false; }
+    });
   }
 
   /* ---------------------------------------------------------- 열기/닫기 */
@@ -1344,6 +1457,7 @@
     var ov = overlayEl();
     if (!ov) return;
     closeSentenceSheet();
+    closeWordbook();
     state.token += 1;
     var token = state.token;
     state.open = true;
@@ -1391,6 +1505,7 @@
   function closeBook() {
     if (!state.open) return;
     closeSentenceSheet();
+    closeWordbook();
     state.token += 1;
     state.open = false;
     stopAudio();
@@ -1449,6 +1564,8 @@
           }
           return;
         }
+        var wb = e.target.closest ? e.target.closest('[data-zs-wordbook]') : null;
+        if (wb) { openWordbook(); return; }
         var open = e.target.closest ? e.target.closest('[data-zs-open]') : null;
         if (open) openBook(open.getAttribute('data-zs-open'));
       });
@@ -1487,6 +1604,10 @@
     }
     var sheetBack = $('#zsSheetBackdrop');
     if (sheetBack) sheetBack.addEventListener('click', closeSentenceSheet);
+    var wbBack = $('#zsWordbookBackdrop');
+    if (wbBack) wbBack.addEventListener('click', closeWordbook);
+    var wbSheet = $('#zsWordbookSheet');
+    if (wbSheet) wbSheet.addEventListener('click', onWordbookSheetClick);
     var py = $('#zsPinyinToggle');
     if (py) py.addEventListener('click', function () {
       state.showPinyin = !state.showPinyin;
@@ -1537,6 +1658,10 @@
     ov.addEventListener('selectstart', function (e) { e.preventDefault(); });
 
     doc.addEventListener('keydown', function (e) {
+      if (state.wbOpen) {
+        if (e.key === 'Escape') { closeWordbook(); e.preventDefault(); }
+        return;
+      }
       if (!state.open || ov.hidden) return;
       if (state.sheetOpen) {
         if (e.key === 'Escape') { closeSentenceSheet(); e.preventDefault(); }
@@ -1591,6 +1716,8 @@
     rewind: rewindPlayback,
     openSentenceSheet: openSentenceSheet,
     closeSentenceSheet: closeSentenceSheet,
+    openWordbook: openWordbook,
+    closeWordbook: closeWordbook,
     splitPageSentences: splitPageSentences,
     hasLang: function (code) { return Boolean(fixedMeta(code)); },
     langCodes: function () { return STORY_LANGS.map(function (l) { return l.code; }); }
