@@ -2595,6 +2595,24 @@ body.zs-open { overflow: hidden; }
 .zs-tail { font-size: 1em; line-height: 1.22; }
 .zs-gap { display: inline-block; width: 0.32em; }
 .zs-punct { color: #a2938a; }
+/* v35: 문장 단위 — 누르면 뜻 시트, TTS 는 읽는 문장에 따뜻한 형광펜 하이라이트 (사각 테두리 없음) */
+.zs-sent {
+  border: 0;
+  border-radius: 5px;
+  padding: 0.02em 0.02em;
+  outline: none;
+  cursor: pointer;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-color 0.18s ease;
+}
+.zs-sent.is-speaking {
+  background: linear-gradient(180deg, rgba(255, 207, 112, 0) 16%, rgba(255, 207, 112, 0.46) 32%, rgba(255, 207, 112, 0.46) 88%, rgba(255, 207, 112, 0) 96%);
+}
+.zs-sent.is-paused {
+  background: linear-gradient(180deg, rgba(255, 207, 112, 0) 22%, rgba(255, 207, 112, 0.24) 34%, rgba(255, 207, 112, 0.24) 86%, rgba(255, 207, 112, 0) 94%);
+}
+.zs-sent.is-picked { background: rgba(140, 100, 55, 0.11); }
 .zs-page.no-pinyin rt { display: none; }
 .zs-page.no-pinyin .zs-ch.is-punct { padding-top: 0; }
 .zs-page.no-pinyin .zs-line ruby { justify-content: center; }
@@ -2673,6 +2691,27 @@ body.zs-open { overflow: hidden; }
   color: #fff;
   transition: transform 0.12s ease;
 }
+/* v35: « 되감기 버튼 — 재생 버튼 왼쪽에 붙은 작은 원 (MP3 5초 뒤로 · TTS 이전 문장) */
+.zs-rew-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0 0 3px;
+  border: 1px solid rgba(140, 100, 55, 0.22);
+  border-radius: 50%;
+  background: #fffaf2;
+  box-shadow: 0 2px 5px rgba(90, 60, 25, 0.06);
+  color: #5d432b;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.08em;
+  transition: transform 0.12s ease;
+}
+.zs-rew-btn:active { transform: scale(0.94); }
+.zs-rew-btn[data-audio-mode="tts"] { color: var(--zs-accent, #3f5fa8); border-color: rgba(63, 95, 168, 0.3); }
 .zs-play-btn:active { transform: scale(0.94); }
 .zs-play-btn .zs-ico { width: 22px; height: 22px; grid-area: 1 / 1; }
 .zs-play-btn .zs-ico-pause { display: none; }
@@ -2743,7 +2782,41 @@ body.zs-open { overflow: hidden; }
   .zs-dock { padding: 7px 9px 8px; }
   .zs-page-btn { padding: 7px 9px; font-size: 12px; }
   .zs-play-btn { width: 40px; height: 40px; }
+  .zs-rew-btn { width: 34px; height: 34px; font-size: 20px; }
   .zs-counter { font-size: 11.5px; }
+}
+
+/* v35: 그림 이야기 문장 뜻 시트 — 챕터북 해석 시트(.cb-sheet) 모양을 그대로 쓰고 안쪽만 조금 다듬는다 */
+.zs-sheet .cbs-sentence { font-size: 19px; }
+.zs-words { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.zs-word {
+  padding: 5px 11px;
+  border: 1px solid rgba(140, 100, 55, 0.2);
+  border-radius: 999px;
+  background: #fffaf2;
+  color: #5d432b;
+  font-size: 13px;
+  font-weight: 700;
+}
+.zs-word.is-on { border-color: #a67c3d; background: #fff3dd; }
+.zs-word-out { margin-top: 8px; color: #3b2c20; font-size: 14.5px; line-height: 1.55; }
+.zs-word-out[hidden] { display: none; }
+.zs-word-miss { color: #a18a72; }
+.zs-sheet-pageko {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(140, 100, 55, 0.2);
+  color: #6f5a45;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.zs-sheet-pageko-label {
+  display: block;
+  margin-bottom: 2px;
+  color: #a18a72;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
 }
 @media (max-height: 700px) {
   .zs-top { min-height: 46px; padding-top: 4px; }

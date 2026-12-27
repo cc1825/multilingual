@@ -3196,6 +3196,12 @@
     var cacheKey = code === 'zh' ? key : code + ':' + key;
     if (state.wordCache && state.wordCache[cacheKey]) return Promise.resolve(state.wordCache[cacheKey]);
     var builtin = code === 'ru' ? ruGloss(key) : glossaryOf(code, key);
+    if (!builtin && code === 'zh') {
+      // v35: 중국어는 내장 사전(data/zh-dict.json)을 먼저 본다 — 그림 이야기 문장 뜻 시트의 낱말 칩
+      if (!state.dict) return loadDict().then(function () { return lookupWord(word, lang); });
+      var zh = dictLookup(key);
+      if (zh && zh.length) builtin = zh[0][1] || '';
+    }
     if (builtin) return Promise.resolve(builtin);
     if (!geminiReady()) return Promise.resolve('');
     return geminiTranslate({ src: code, words: [key] }).then(function (res) {

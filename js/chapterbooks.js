@@ -681,6 +681,10 @@
       state.aud.pendingResume = 0;
       state.aud.pendingSeek = Math.max(0, target);
       if (a.src) applyPendingAudioSeek();
+    } else if (a.readyState >= 1) {
+      // v35: 멈춘 자리에서 이어 들을 때는 1.2초만 되감아 말이 잘리지 않게
+      var back = Math.max(0, (Number(a.currentTime) || 0) - 1.2);
+      if ((Number(a.currentTime) || 0) - back > 0.05) { try { a.currentTime = back; } catch (e) { /* */ } }
     }
     markAudioPaused(false);
     state.aud.playing = true;

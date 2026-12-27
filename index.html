@@ -461,6 +461,7 @@
       <div class="zs-dock-row">
         <button type="button" class="zs-page-btn" id="zsPrev">← 이전 쪽</button>
         <div class="zs-counter" id="zsCounter" aria-live="polite">1 / 1</div>
+        <button type="button" class="zs-rew-btn" id="zsRewind" aria-label="5초 뒤로" title="5초 뒤로">«</button>
         <button type="button" class="zs-play-btn" id="zsPlay" aria-label="이 쪽 원음 듣기" aria-pressed="false" title="이 쪽 원음 듣기"><svg class="zs-ico zs-ico-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z"/></svg><svg class="zs-ico zs-ico-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M6 5h4.4v14H6zM13.6 5H18v14h-4.4z"/></svg></button>
         <button type="button" class="zs-page-btn" id="zsNext">다음 쪽 →</button>
       </div>
@@ -468,6 +469,10 @@
     </div>
   </div>
 </div>
+
+<!-- 그림 이야기 문장 뜻 바텀시트 — 문장을 누르면 열린다 (챕터북 해석 시트와 같은 모양) -->
+<div class="cb-sheet-backdrop" id="zsSheetBackdrop" hidden></div>
+<section class="cb-sheet zs-sheet" id="zsSheet" hidden role="dialog" aria-modal="true" aria-label="문장 뜻"></section>
 
 <!-- 문장 해석 바텀시트 — 책을 읽다 문장을 길게 누르면 열린다 (서재 library 와 같은 방식) -->
 <div class="cb-sheet-backdrop" id="cbSheetBackdrop" hidden></div>

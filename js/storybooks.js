@@ -12,6 +12,11 @@
  * · v33: 외국어판(zh·ja·es·fr·de·ru) 카드 하단에 같은 쪽 한국어 뜻(.zs-ko)을 작고 흐리게 띄운다
  *   — 같은 sourceId의 한국어판(data/storybooks/ko/{sourceId}.json)을 1회 받아 메모리·런타임 캐시.
  *   한국어판은 뜻 줄 숨김 + 크레딧 유지, 외국어판은 크레딧 줄 숨김(크레딧은 한국어판에 있음).
+ * · v35: 일시정지 → 이어 듣기
+ *   — 원음(MP3) 쪽: 멈춘 자리를 기억했다가 다시 누르면 Math.max(0, 멈춘 자리 - 1.2초)로 되감아 이어 듣는다.
+ *   — TTS(러시아어) 쪽: 글을 문장 단위(.zs-sent)로 나눠 한 문장씩 읽고, 읽는 문장에 따뜻한 하이라이트(.is-speaking).
+ *     멈추면 그 문장 번호를 기억했다가 이어 듣기 때 그 문장 처음부터 다시 읽는다.
+ *   — 도크의 « 버튼 하나로 MP3 는 5초 뒤로, TTS 는 이전 문장으로. 문장을 누르면 한국어 뜻 시트(#zsSheet).
  */
 (function (root) {
   'use strict';
@@ -54,8 +59,81 @@
     lastSwipeAt: 0,
     resizeTimer: 0,
     playSeq: 0,
-    ttsActive: false
+    ttsActive: false,
+    sentences: [],
+    ttsIdx: -1,
+    cursor: { key: '', audioTime: 0, sentIdx: 0 },
+    sheetOpen: false,
+    sheetToken: 0,
+    sheetSpeak: false
   };
+
+  var RESUME_REWIND = 1.2; // v35: 이어 듣기 전에 살짝 되감는 초
+  var REWIND_STEP = 5;     // v35: « 버튼 — MP3 5초 뒤로 / TTS 이전 문장
+
+  /* ------------------------------------------------------- 멈춘 자리 (v35)
+     책+쪽이 바뀌면 자동으로 지워진다 — 쪽을 넘기면 처음부터 시작 */
+  function pageKey() { return state.book ? (state.book.id + '#' + state.pageIndex) : ''; }
+  function cursorForPage() { return state.cursor && state.cursor.key === pageKey() ? state.cursor : null; }
+  function resetCursor() { state.cursor = { key: '', audioTime: 0, sentIdx: 0 }; }
+  function setCursor(patch) {
+    var key = pageKey();
+    if (!key) return;
+    if (state.cursor.key !== key) state.cursor = { key: key, audioTime: 0, sentIdx: 0 };
+    if (patch && patch.audioTime !== undefined) state.cursor.audioTime = Math.max(0, Number(patch.audioTime) || 0);
+    if (patch && patch.sentIdx !== undefined) state.cursor.sentIdx = Math.max(0, Number(patch.sentIdx) || 0);
+  }
+
+  /* ---------------------------------------------------- 문장 나누기 (v35)
+     · TTS 를 문장 하나씩 읽고, 문장마다 따로 눌러 뜻을 보게 한다.
+     · 나눈 조각을 그대로 이어 붙이면 원문과 똑같아야 한다 (띄어쓰기·줄바꿈 보존). */
+  var SENT_END = /[.!?…。！？]/;
+  var SENT_CLOSE = /[»”"’')\]』」〉》]/;
+  function isAbbrevHead(head) {
+    if (/(^|[\s(])[A-ZА-ЯЁ]$/.test(head)) return true; // 이름 머리글자 (J. / А. — 소문자 я·а 같은 낱말은 문장 끝으로 본다)
+    return /(^|[\s(])(?:т|д|ст|г|гг|ул|им|etc|vs|mr|mrs|ms|dr|st|jr|sr|no|vol|ch|prof)\.$/i.test(head + '.');
+  }
+  function splitPageSentences(text) {
+    var chars = Array.from(String(text == null ? '' : text));
+    var n = chars.length;
+    var parts = [];
+    function pushGap(s) { if (s) parts.push({ kind: 'gap', text: s }); }
+    function pushPiece(a, b) {
+      var raw = chars.slice(a, b).join('');
+      var lead = (raw.match(/^\s+/) || [''])[0];
+      var restAfterLead = raw.slice(lead.length);
+      var trail = (restAfterLead.match(/\s+$/) || [''])[0];
+      var body = restAfterLead.slice(0, restAfterLead.length - trail.length);
+      if (!body.trim()) { pushGap(raw); return; }
+      var leadLen = Array.from(lead).length;
+      var trailLen = Array.from(trail).length;
+      if (lead) pushGap(lead);
+      parts.push({ kind: 'sent', text: body.trim(), cpStart: a + leadLen, cpEnd: b - trailLen });
+      if (trail) pushGap(trail);
+    }
+    var start = 0;
+    var i = 0;
+    while (i < n) {
+      var ch = chars[i];
+      if (!SENT_END.test(ch)) { i += 1; continue; }
+      var j = i;
+      while (j + 1 < n && SENT_END.test(chars[j + 1])) j += 1;
+      while (j + 1 < n && SENT_CLOSE.test(chars[j + 1])) j += 1;
+      var next = j + 1 < n ? chars[j + 1] : '';
+      var boundary = (j + 1 >= n) || /\s/.test(next);
+      if (ch === '.' && boundary) {
+        if (/[0-9]/.test(chars[i - 1] || '') && /[0-9]/.test(next)) boundary = false; // 3.5 같은 숫자
+        else if (isAbbrevHead(chars.slice(start, i).join(''))) boundary = false;
+      }
+      if (boundary) {
+        pushPiece(start, j + 1);
+        start = j + 1;
+      }
+      i = j + 1;
+    }
+    if (start < n) pushPiece(start, n);
+    return parts;
+  }
 
   function $(sel, el) { return (el || doc).querySelector(sel); }
   function $$(sel, el) { return Array.prototype.slice.call((el || doc).querySelectorAll(sel)); }
@@ -334,6 +412,7 @@
     var fig = $('#zsFigure');
     var credit = $('#zsCredit');
     var ko = $('#zsKo');
+    state.sentences = [];
     if (fig) fig.hidden = true;
     if (credit) { credit.innerHTML = ''; credit.hidden = true; }
     if (ko) { ko.innerHTML = ''; ko.hidden = true; }
@@ -349,6 +428,10 @@
   }
 
   function rubyHtml(text, py) {
+    return '<span class="zs-line">' + rubyInnerHtml(text, py) + '</span>';
+  }
+
+  function rubyInnerHtml(text, py) {
     var chars = Array.from(String(text || ''));
     var out = '';
     var cell = '';
@@ -372,16 +455,55 @@
       }
     });
     flush();
-    return '<span class="zs-line">' + out + '</span>';
+    return out;
   }
 
   function plainHtml(text) {
     return '<span class="zs-line">' + esc(text || '').replace(/\n/g, '<br />') + '</span>';
   }
 
+  /** v35: 쪽 글을 문장 단위 .zs-sent 로 감싼다 — 누르면 뜻 시트, TTS 는 한 문장씩 */
   function pageTextHtml(book, page) {
-    if (book.lang === 'zh' && page.py && page.py.length) return rubyHtml(page.text, page.py);
-    return plainHtml(page.text);
+    var text = String((page && page.text) || '');
+    var parts = splitPageSentences(text);
+    state.sentences = parts.filter(function (p) { return p.kind === 'sent'; }).map(function (p) { return p.text; });
+    if (book.lang === 'zh' && page.py && page.py.length) {
+      var chars = Array.from(text);
+      var out = '';
+      var k = 0;
+      parts.forEach(function (p) {
+        if (p.kind === 'gap') { out += esc(p.text).replace(/\n/g, '<br />'); return; }
+        var sub = chars.slice(p.cpStart, p.cpEnd).join('');
+        var subPy = Array.isArray(page.py) ? page.py.slice(p.cpStart, p.cpEnd) : [];
+        out += '<span class="zs-sent" data-zs-sent="' + k + '">' + rubyInnerHtml(sub, subPy) + '</span>';
+        k += 1;
+      });
+      return '<span class="zs-line">' + out + '</span>';
+    }
+    if (!state.sentences.length) return plainHtml(text);
+    var out2 = '';
+    var k2 = 0;
+    parts.forEach(function (p) {
+      if (p.kind === 'gap') { out2 += esc(p.text).replace(/\n/g, '<br />'); return; }
+      out2 += '<span class="zs-sent" data-zs-sent="' + k2 + '" role="button" tabindex="0">' + esc(p.text).replace(/\n/g, '<br />') + '</span>';
+      k2 += 1;
+    });
+    return '<span class="zs-line">' + out2 + '</span>';
+  }
+
+  function clearSentenceMarks() {
+    $$('#zsText .zs-sent').forEach(function (el) {
+      el.classList.remove('is-speaking', 'is-paused', 'is-picked');
+    });
+  }
+  /** idx 번째 문장에 표시를 단다 — kind: 'is-speaking' | 'is-paused' */
+  function paintSentence(idx, kind) {
+    if (kind !== 'is-picked') clearSentenceMarks();
+    var el = $('#zsText .zs-sent[data-zs-sent="' + idx + '"]');
+    if (el) {
+      el.classList.remove('is-speaking', 'is-paused');
+      el.classList.add(kind);
+    }
   }
 
   function creditHtml(book) {
@@ -414,6 +536,13 @@
     btn.setAttribute('aria-label', state.playing ? stopLabel : playLabel);
     btn.setAttribute('title', state.playing ? stopLabel : playLabel);
     btn.setAttribute('data-audio-mode', tts ? 'tts' : 'native');
+    var rew = $('#zsRewind');
+    if (rew) {
+      var rewLabel = tts ? '이전 문장으로' : '5초 뒤로';
+      rew.setAttribute('aria-label', rewLabel);
+      rew.setAttribute('title', rewLabel);
+      rew.setAttribute('data-audio-mode', tts ? 'tts' : 'native');
+    }
   }
 
   function syncPinyinBtn() {
@@ -490,6 +619,9 @@
     var page = currentPage();
     if (!page) return;
     var o = opts || {};
+    // v35: 쪽이 바뀌면 멈춘 자리(커서)·뜻 시트를 정리한다
+    if (state.cursor && state.cursor.key && state.cursor.key !== pageKey()) resetCursor();
+    if (state.sheetOpen) closeSentenceSheet();
     var m = langMeta(book.lang);
     var ov = overlayEl();
     var pg = $('#zsPage');
@@ -568,6 +700,13 @@
       // src 를 바꾸면 pause 가 먼저 온다 — 그때는 playing 플래그를 유지한다
       if (a.ended) { state.playing = false; state.loading = false; syncPlayBtn(); }
     });
+    // v35: 재생 중 자리를 기억한다 (멈췄을 때 이어 듣기·« 되감기의 기준)
+    a.addEventListener('timeupdate', function () {
+      if (!state.playing) return;
+      var pg = currentPage();
+      if (!pg || !pg.audio || a.getAttribute('src') !== pg.audio) return;
+      setCursor({ audioTime: Number(a.currentTime) || 0 });
+    });
     a.addEventListener('ended', onAudioEnded);
     a.addEventListener('error', function () {
       state.playing = false;
@@ -583,81 +722,204 @@
     else if (root.speechSynthesis) { try { root.speechSynthesis.cancel(); } catch (e) { /* */ } }
   }
 
-  function stopAudio() {
+  function stopAudio(savePosition) {
     var a = state.audio;
+    // v35: 원음을 멈추기 직전 자리를 기억한다 (끝까지 들은 뒤·쪽을 넘기기 전에는 저장하지 않는다)
+    if (savePosition !== false && a && state.playing && !a.ended) {
+      var pg = currentPage();
+      if (pg && pg.audio && a.getAttribute('src') === pg.audio) setCursor({ audioTime: Number(a.currentTime) || 0 });
+    }
     state.playing = false;
     state.loading = false;
     state.playSeq += 1;
     if (a) { try { a.pause(); } catch (e) { /* */ } }
     if (state.ttsActive) { state.ttsActive = false; stopTts(); }
+    state.ttsIdx = -1;
+    clearSentenceMarks();
     syncPlayBtn();
   }
 
-  /** 원어민 원음이 없는 쪽(러시아어) — 기기 음성(TTS · ru-RU)으로 읽어 주고, 끝나면 다음 쪽으로 */
-  function playPageTts() {
+  /* ------------------------------------------- v35: TTS 문장 하나씩 읽기 */
+  /** idx 번째 문장부터 읽는다 — 끝나면 다음 문장, 마지막 문장이면 다음 쪽으로 */
+  function speakSentenceAt(idx) {
+    var book = state.book;
+    var page = currentPage();
+    var list = state.sentences || [];
+    if (!book || !page || !state.ttsActive) return;
+    if (idx < 0) idx = 0;
+    if (idx >= list.length) { finishTtsPage(); return; }
+    var api = root.EunseoTTS;
+    if (!root.speechSynthesis || !(api && typeof api.speak === 'function')) {
+      state.ttsActive = false; state.playing = false; state.loading = false; state.ttsIdx = -1;
+      syncPlayBtn();
+      toast('이 브라우저에서는 읽어 주기를 쓸 수 없어요', true);
+      return;
+    }
+    state.ttsIdx = idx;
+    setCursor({ sentIdx: idx });
+    state.playSeq += 1;
+    var seq = state.playSeq;
+    state.playing = true;
+    state.loading = false;
+    paintSentence(idx, 'is-speaking');
+    syncPlayBtn();
+    var started = api.speak(list[idx], speechLangOf(book), TTS_RATE, {
+      onend: function () {
+        if (seq !== state.playSeq || !state.ttsActive) return;
+        if (idx + 1 < list.length) speakSentenceAt(idx + 1);
+        else finishTtsPage();
+      },
+      onerror: function () {
+        if (seq !== state.playSeq) return;
+        state.ttsActive = false;
+        state.ttsIdx = -1;
+        state.playing = false;
+        state.loading = false;
+        clearSentenceMarks();
+        syncPlayBtn();
+      }
+    });
+    if (!started) {
+      state.ttsActive = false;
+      state.ttsIdx = -1;
+      state.playing = false;
+      clearSentenceMarks();
+      syncPlayBtn();
+    }
+  }
+
+  function finishTtsPage() {
+    state.ttsActive = false;
+    state.ttsIdx = -1;
+    state.playing = false;
+    state.loading = false;
+    clearSentenceMarks();
+    resetCursor();
+    syncPlayBtn();
+    onAudioEnded();
+  }
+
+  /** 원어민 원음이 없는 쪽(러시아어) — 기기 음성(TTS · ru-RU)으로 문장 하나씩 읽고, 끝나면 다음 쪽으로
+     resumeFromCursor 가 true 면 멈춘 문장(pausedSentenceIdx)부터 다시 읽는다 */
+  function playPageTts(resumeFromCursor) {
     var book = state.book;
     var page = currentPage();
     if (!book || !page) return;
     var text = String(page.text || '').trim();
     if (!text) return;
+    if (!(state.sentences && state.sentences.length)) {
+      state.sentences = splitPageSentences(text).filter(function (p) { return p.kind === 'sent'; }).map(function (p) { return p.text; });
+    }
+    if (!state.sentences.length) return;
     var api = root.EunseoTTS;
     if (!root.speechSynthesis || !(api && typeof api.speak === 'function')) {
       state.playing = false; state.loading = false; syncPlayBtn();
       toast('이 브라우저에서는 읽어 주기를 쓸 수 없어요', true);
       return;
     }
+    var cur = cursorForPage();
+    var start = (resumeFromCursor !== false && cur) ? Math.max(0, Math.min(state.sentences.length - 1, cur.sentIdx || 0)) : 0;
     state.playSeq += 1;
-    var seq = state.playSeq;
     state.ttsActive = true;
+    state.ttsIdx = -1;
     state.playing = true;
     state.loading = false;
-    syncPlayBtn();
-    var started = api.speak(text, speechLangOf(book), TTS_RATE, {
-      onend: function () {
+    speakSentenceAt(start);
+  }
+
+  /* --------------------------------------------- v35: 원음 시크(iOS 안전)
+     iOS Safari 는 pause → currentTime → seeked(또는 짧은 타임아웃) → play 순서로 해야 시크가 먹는다 */
+  function nativePlayNow(a, seq) {
+    if (seq !== state.playSeq) return;
+    var p;
+    try { p = a.play(); } catch (e) {
+      if (seq === state.playSeq) { state.playing = false; state.loading = false; syncPlayBtn(); }
+      return;
+    }
+    if (p && p.catch) {
+      p.catch(function () {
         if (seq !== state.playSeq) return;
-        state.ttsActive = false;
-        state.playing = false;
-        state.loading = false;
-        syncPlayBtn();
-        onAudioEnded();
-      },
-      onerror: function () {
-        if (seq !== state.playSeq) return;
-        state.ttsActive = false;
-        state.playing = false;
-        state.loading = false;
-        syncPlayBtn();
-      }
-    });
-    if (!started) {
-      state.ttsActive = false;
-      state.playing = false;
-      syncPlayBtn();
+        state.playing = false; state.loading = false; syncPlayBtn();
+      });
     }
   }
 
+  function seekNative(a, target, seq, andPlay) {
+    if (seq !== state.playSeq) return;
+    target = Math.max(0, Number(target) || 0);
+    if (a.readyState < 1) {
+      // 아직 메타데이터 전 — 준비되면 다시 시도하고, 늦으면 그냥 재생부터 한다
+      var onMeta = function () {
+        a.removeEventListener('loadedmetadata', onMeta);
+        a.removeEventListener('canplay', onMeta);
+        if (seq === state.playSeq) seekNative(a, target, seq, andPlay);
+      };
+      a.addEventListener('loadedmetadata', onMeta);
+      a.addEventListener('canplay', onMeta);
+      root.setTimeout(function () {
+        a.removeEventListener('loadedmetadata', onMeta);
+        a.removeEventListener('canplay', onMeta);
+        if (seq === state.playSeq && andPlay) nativePlayNow(a, seq);
+      }, 1800);
+      return;
+    }
+    var go = function () { if (seq === state.playSeq && andPlay) nativePlayNow(a, seq); };
+    if (Math.abs((Number(a.currentTime) || 0) - target) < 0.05) { go(); return; }
+    try { a.pause(); } catch (e) { /* */ }
+    var done = false;
+    var finish = function () {
+      if (done) return;
+      done = true;
+      root.clearTimeout(timer);
+      a.removeEventListener('seeked', finish);
+      go();
+    };
+    var timer = root.setTimeout(finish, 450);
+    a.addEventListener('seeked', finish);
+    try { a.currentTime = target; } catch (e) { finish(); }
+  }
+
+  /** restart !== false 이고 멈춘 자리가 있으면 Math.max(0, 멈춘 자리 - 1.2초)로 되감아 이어 듣는다 */
   function playPageAudio(restart) {
     var page = currentPage();
     if (!page) return;
     if (!page.audio) { playPageTts(restart); return; }
     if (state.ttsActive) { state.ttsActive = false; stopTts(); }
+    state.ttsIdx = -1;
+    clearSentenceMarks();
     var a = audioEl();
     var same = a.getAttribute('src') === page.audio;
+    var cur = cursorForPage();
+    var target = (restart !== false && cur && cur.audioTime > 0) ? Math.max(0, cur.audioTime - RESUME_REWIND) : 0;
     if (!same) {
       try { a.setAttribute('src', page.audio); a.load(); } catch (e) { /* */ }
-    } else if (restart !== false) {
-      try { a.currentTime = 0; } catch (e) { /* */ }
     }
+    state.playSeq += 1;
+    var seq = state.playSeq;
     state.playing = true;
     state.loading = true;
     syncPlayBtn();
-    var p;
-    try { p = a.play(); } catch (e) {
-      state.playing = false; state.loading = false; syncPlayBtn(); return;
+    if (target > 0) {
+      seekNative(a, target, seq, true);
+      return;
     }
-    if (p && p.catch) {
-      p.catch(function () { state.playing = false; state.loading = false; syncPlayBtn(); });
+    if (same) { try { a.currentTime = 0; } catch (e) { /* */ } }
+    nativePlayNow(a, seq);
+  }
+
+  /** 일시정지 — 지금 자리(MP3 초 / TTS 문장)를 커서에 남기고 멈춘다 */
+  function pausePlayback() {
+    var page = currentPage();
+    if (!page) return;
+    if (!page.audio) {
+      var idx = state.ttsIdx >= 0 ? state.ttsIdx : (cursorForPage() ? state.cursor.sentIdx : 0);
+      stopAudio();
+      setCursor({ sentIdx: idx });
+      paintSentence(idx, 'is-paused');
+      syncPlayBtn();
+      return;
     }
+    stopAudio();
   }
 
   function togglePlay() {
@@ -665,13 +927,49 @@
     if (!page) return;
     var hasText = Boolean(page.text && String(page.text).trim());
     if (!page.audio && !hasText) return;
-    if (state.playing) { stopAudio(); return; }
+    if (state.playing) { pausePlayback(); return; }
     playPageAudio(true);
+  }
+
+  /** 도크의 « 버튼 — MP3 는 5초 뒤로, TTS 는 이전 문장으로 (재생 중이면 그대로 이어서, 멈췄으면 그 자리에) */
+  function rewindPlayback() {
+    var page = currentPage();
+    if (!page) return;
+    if (Date.now() - state.lastSwipeAt < 400) return;
+    if (!page.audio) {
+      // TTS — 이전 문장으로
+      var base = (state.playing && state.ttsIdx >= 0) ? state.ttsIdx : (cursorForPage() ? state.cursor.sentIdx : 0);
+      var targetIdx = Math.max(0, base - 1);
+      if (state.playing) {
+        if (!state.ttsActive) { playPageTts(true); return; }
+        speakSentenceAt(targetIdx);
+      } else {
+        setCursor({ sentIdx: targetIdx });
+        paintSentence(targetIdx, 'is-paused');
+      }
+      return;
+    }
+    // 원음(MP3) — 5초 뒤로
+    var a = audioEl();
+    var same = a.getAttribute('src') === page.audio;
+    var cur = cursorForPage();
+    var now = (same && state.audio) ? (Number(a.currentTime) || 0) : (cur ? cur.audioTime : 0);
+    var targetT = Math.max(0, now - REWIND_STEP);
+    if (state.playing) {
+      state.playSeq += 1;
+      var seq = state.playSeq;
+      if (same) { seekNative(a, targetT, seq, true); return; }
+      playPageAudio(true);
+      return;
+    }
+    if (same && a.readyState >= 1) { try { a.pause(); a.currentTime = targetT; } catch (e) { /* */ } }
+    setCursor({ audioTime: targetT });
   }
 
   function onAudioEnded() {
     state.playing = false;
     state.loading = false;
+    resetCursor();
     syncPlayBtn();
     if (!state.open) return;
     if (state.pageIndex < pages().length - 1) goNext();
@@ -702,17 +1000,186 @@
     renderPage('prev', { autoplay: true });
   }
 
+  /* ------------------------------------------------- v35: 문장 뜻 바텀시트
+     · 문장(.zs-sent)을 누르면 열린다 (챕터북 해석 시트와 같은 모양·같은 클래스를 쓴다).
+     · 한국어판에 같은 쪽이 있고 문장 수가 같으면 → 그 문장의 한국어 뜻을 바로(한국어판).
+     · 다르면 → ZhReader.translateSentenceDetail(제미나이 키 또는 무료 번역) → 막히면 이 쪽 한국어 뜻.
+     · 낱말 칩을 누르면 내장 사전(zh·ru·es·de)·캐시·제미나이로 낱말 뜻을 보여 준다. */
+  var ZS_SPEAKER_SVG = '<svg class="cb-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M3 9v6h4l5 4V5L7 9H3z"/><path d="M15.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
+  function closeSentenceSheet() {
+    if (!state.sheetOpen) return;
+    state.sheetOpen = false;
+    state.sheetToken += 1;
+    if (state.sheetSpeak) { state.sheetSpeak = false; stopTts(); }
+    var sh = $('#zsSheet');
+    if (sh) sh.hidden = true;
+    var bk = $('#zsSheetBackdrop');
+    if (bk) bk.hidden = true;
+    $$('#zsText .zs-sent.is-picked').forEach(function (el) { el.classList.remove('is-picked'); });
+    // 멈춰 둔 자리가 있으면 그 문장(TTS)에 다시 표시를 단다
+    if (!state.playing) {
+      var pg = currentPage();
+      var cur = cursorForPage();
+      if (pg && cur && !pg.audio) paintSentence(cur.sentIdx, 'is-paused');
+    }
+    clearTextSelection();
+  }
+
+  /** 같은 쪽 한국어 뜻 — 문장 수가 같으면 같은 번호 문장, 다르면 쪽 전체만 */
+  function koSentenceFor(idx) {
+    var book = state.book, page = currentPage();
+    if (!book || book.lang === 'ko' || !page) return null;
+    var ko = koTextFor(book, page);
+    if (!ko) return null;
+    var texts = splitPageSentences(ko).filter(function (p) { return p.kind === 'sent'; }).map(function (p) { return p.text; });
+    if (texts.length && texts.length === (state.sentences || []).length) return { sent: texts[idx] || '', page: ko, aligned: Boolean(texts[idx]) };
+    return { sent: '', page: ko, aligned: false };
+  }
+
+  function wordRowHtml(sentence, lang) {
+    var zr = root.ZhReader;
+    if (lang === 'ko' || !zr || typeof zr.wordTokensFor !== 'function' || !zr.LANG_INFO || !zr.LANG_INFO[lang]) return '';
+    var toks = [];
+    try { toks = zr.wordTokensFor(sentence, lang) || []; } catch (e) { toks = []; }
+    var words = toks.filter(function (t) { return t && t.type === 'word'; }).slice(0, 8);
+    if (!words.length) return '';
+    return '<div class="cbs-trans-head"><div class="cbs-sec-label">낱말 뜻</div></div>' +
+      '<div class="zs-words" id="zsSheetWords">' + words.map(function (t) {
+        return '<button type="button" class="zs-word" data-zs-word="' + esc(t.key || t.w) + '">' + esc(t.w) + '</button>';
+      }).join('') + '</div>' +
+      '<p class="zs-word-out" id="zsSheetWordOut" hidden></p>';
+  }
+
+  function fillSheetMeaning(token, idx, sentence, lang) {
+    var transEl = $('#zsSheetTrans'), srcEl = $('#zsSheetSrc');
+    if (!transEl) return;
+    var ko = koSentenceFor(idx);
+    var pageKo = (ko && ko.page) ? ko.page : '';
+    var multi = (state.sentences || []).length > 1;
+    function show(main, src, sub, note) {
+      if (token !== state.sheetToken) return;
+      transEl.className = 'cbs-trans';
+      transEl.innerHTML = esc(main) +
+        (sub ? '<div class="zs-sheet-pageko"><span class="zs-sheet-pageko-label">이 쪽 전체</span>' + esc(sub) + '</div>' : '') +
+        (note ? '<div class="cbs-hintline">' + esc(note) + '</div>' : '');
+      if (srcEl) {
+        if (src) { srcEl.hidden = false; srcEl.textContent = src; }
+        else { srcEl.hidden = true; srcEl.textContent = ''; }
+      }
+    }
+    function fail(note) {
+      if (token !== state.sheetToken) return;
+      if (pageKo) { show(pageKo, '한국어판', '', note || '이 쪽의 한국어 뜻이에요.'); return; }
+      transEl.className = 'cbs-trans is-empty';
+      transEl.textContent = note || '문장 뜻을 찾지 못했어요. 잠시 뒤 다시 눌러 보세요.';
+    }
+    if (ko && ko.aligned && ko.sent) {
+      show(ko.sent, '한국어판', (multi && pageKo && pageKo !== ko.sent) ? pageKo : '', '');
+      return;
+    }
+    var zr = root.ZhReader;
+    var canTranslate = Boolean(zr && typeof zr.translateSentenceDetail === 'function' && zr.LANG_INFO && zr.LANG_INFO[lang]);
+    if (!canTranslate) {
+      fail(pageKo ? '문장별 해석은 준비되지 않았어요 — 이 쪽의 한국어 뜻이에요.' : '문장별 해석은 준비되지 않았어요.');
+      return;
+    }
+    zr.translateSentenceDetail(sentence, lang).then(function (res) {
+      if (token !== state.sheetToken) return;
+      var out = (res && res.translation) || '';
+      if (!out) { fail(pageKo ? '문장 뜻을 찾지 못했어요 — 이 쪽의 한국어 뜻이에요.' : ''); return; }
+      show(out, res.source || '번역', (pageKo && pageKo !== out) ? pageKo : '', '');
+    }).catch(function () {
+      fail(pageKo ? '문장 뜻을 불러오지 못했어요 — 이 쪽의 한국어 뜻이에요.' : '문장 뜻을 불러오지 못했어요.');
+    });
+  }
+
+  function openSentenceSheet(idx) {
+    var book = state.book, page = currentPage();
+    if (!book || !page) return;
+    var sentence = (state.sentences || [])[idx];
+    if (!sentence) return;
+    var sh = $('#zsSheet'), bk = $('#zsSheetBackdrop');
+    if (!sh) return;
+    if (state.playing) pausePlayback(); // 읽어 주는 중이면 잠깐 멈춰 둔다 (자리는 기억)
+    state.sheetOpen = true;
+    state.sheetSpeak = false;
+    var token = ++state.sheetToken;
+    paintSentence(idx, 'is-picked');
+    var m = langMeta(book.lang);
+    var chap = (m.emoji ? m.emoji + ' ' : '') + (book.title || '') + ' · ' + page.n + '쪽';
+    sh.innerHTML =
+      '<div class="cbs-grip" aria-hidden="true"></div>' +
+      '<div class="cbs-head"><div class="cbs-kicker">문장 뜻 <span class="cbs-chap">' + esc(chap) + '</span></div>' +
+        '<button type="button" class="cbs-close" id="zsSheetClose" aria-label="문장 뜻 닫기">✕</button></div>' +
+      '<blockquote class="cbs-sentence" lang="' + esc(m.htmlLang) + '">' + esc(sentence) + '</blockquote>' +
+      (book.lang === 'ko' ? '' :
+        '<div class="cbs-trans-head"><div class="cbs-sec-label">한국어 뜻</div><span class="cbs-src" id="zsSheetSrc" hidden></span></div>' +
+        '<div class="cbs-trans is-empty" id="zsSheetTrans"><div class="cbs-loading"><span class="cbs-dots"><i></i><i></i><i></i></span><span>뜻을 찾고 있어요…</span></div></div>') +
+      wordRowHtml(sentence, book.lang) +
+      '<div class="cbs-actions">' +
+        '<button type="button" class="cb-action is-primary" id="zsSheetSpeak">' + ZS_SPEAKER_SVG + '<span>문장 듣기</span></button>' +
+        (isTtsPage(page) ? '<button type="button" class="cb-action cbs-playfrom" id="zsSheetPlayFrom">여기부터 듣기</button>' : '') +
+        '<button type="button" class="cb-action cbs-close-btn" id="zsSheetClose2">닫기</button>' +
+      '</div>';
+    sh.hidden = false;
+    if (bk) bk.hidden = false;
+    var c1 = $('#zsSheetClose'); if (c1) c1.addEventListener('click', closeSentenceSheet);
+    var c2 = $('#zsSheetClose2'); if (c2) c2.addEventListener('click', closeSentenceSheet);
+    var speakBtn = $('#zsSheetSpeak');
+    if (speakBtn) speakBtn.addEventListener('click', function () {
+      var api = root.EunseoTTS;
+      if (!root.speechSynthesis || !(api && typeof api.speak === 'function')) { toast('이 브라우저에서는 읽어 주기를 쓸 수 없어요', true); return; }
+      state.sheetSpeak = true;
+      api.speak(sentence, speechLangOf(book), TTS_RATE, {});
+    });
+    var fromBtn = $('#zsSheetPlayFrom');
+    if (fromBtn) fromBtn.addEventListener('click', function () {
+      closeSentenceSheet();
+      state.playSeq += 1;
+      state.ttsActive = true;
+      state.ttsIdx = -1;
+      state.playing = true;
+      state.loading = false;
+      speakSentenceAt(idx);
+    });
+    var wordBox = $('#zsSheetWords');
+    if (wordBox) wordBox.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('[data-zs-word]') : null;
+      if (!btn) return;
+      var word = btn.getAttribute('data-zs-word');
+      var out = $('#zsSheetWordOut');
+      if (!out) return;
+      $$('[data-zs-word]', wordBox).forEach(function (b) { b.classList.toggle('is-on', b === btn); });
+      out.hidden = false;
+      out.textContent = '…';
+      var zr = root.ZhReader;
+      if (!zr || typeof zr.lookupWord !== 'function') { out.textContent = word + ' — 뜻을 찾을 수 없어요.'; return; }
+      zr.lookupWord(word, book.lang).then(function (ko) {
+        if (token !== state.sheetToken) return;
+        if (ko) out.innerHTML = '<strong>' + esc(word) + '</strong> — ' + esc(ko);
+        else out.innerHTML = '<strong>' + esc(word) + '</strong> — <span class="zs-word-miss">뜻을 찾지 못했어요</span>';
+      }).catch(function () {
+        if (token !== state.sheetToken) return;
+        out.innerHTML = '<strong>' + esc(word) + '</strong> — <span class="zs-word-miss">뜻을 불러오지 못했어요</span>';
+      });
+    });
+    if (book.lang !== 'ko') fillSheetMeaning(token, idx, sentence, book.lang);
+  }
+
   /* ---------------------------------------------------------- 열기/닫기 */
   function openBook(id) {
     if (!id) return;
     var ov = overlayEl();
     if (!ov) return;
+    closeSentenceSheet();
     state.token += 1;
     var token = state.token;
     state.open = true;
     state.book = null;
     state.koBook = null;
     state.pageIndex = 0;
+    resetCursor();
     stopAudio();
     ov.hidden = false;
     ov.setAttribute('aria-hidden', 'false');
@@ -742,9 +1209,11 @@
 
   function closeBook() {
     if (!state.open) return;
+    closeSentenceSheet();
     state.token += 1;
     state.open = false;
     stopAudio();
+    resetCursor();
     state.book = null;
     state.koBook = null;
     var ov = overlayEl();
@@ -813,6 +1282,29 @@
     });
     var play = $('#zsPlay');
     if (play) play.addEventListener('click', togglePlay);
+    // v35: « 버튼 — MP3 5초 뒤로 · TTS 이전 문장으로
+    var rew = $('#zsRewind');
+    if (rew) rew.addEventListener('click', rewindPlayback);
+    // v35: 문장을 누르면(따로 누르기) 뜻 시트 — 쓸어 넘기기 직후에는 열지 않는다
+    var textBox = $('#zsText');
+    if (textBox) {
+      textBox.addEventListener('click', function (e) {
+        var s = e.target && e.target.closest ? e.target.closest('.zs-sent') : null;
+        if (!s) return;
+        if (Date.now() - state.lastSwipeAt < 400) return;
+        var idx = Number(s.getAttribute('data-zs-sent'));
+        if (!isNaN(idx)) openSentenceSheet(idx);
+      });
+      textBox.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return;
+        var s = e.target && e.target.closest ? e.target.closest('.zs-sent') : null;
+        if (!s) return;
+        e.preventDefault();
+        openSentenceSheet(Number(s.getAttribute('data-zs-sent')));
+      });
+    }
+    var sheetBack = $('#zsSheetBackdrop');
+    if (sheetBack) sheetBack.addEventListener('click', closeSentenceSheet);
     var py = $('#zsPinyinToggle');
     if (py) py.addEventListener('click', function () {
       state.showPinyin = !state.showPinyin;
@@ -864,6 +1356,10 @@
 
     doc.addEventListener('keydown', function (e) {
       if (!state.open || ov.hidden) return;
+      if (state.sheetOpen) {
+        if (e.key === 'Escape') { closeSentenceSheet(); e.preventDefault(); }
+        return;
+      }
       if (e.key === 'Escape') { closeBook(); e.preventDefault(); return; }
       if (e.key === 'ArrowLeft') { goPrev(); e.preventDefault(); }
       else if (e.key === 'ArrowRight') { goNext(); e.preventDefault(); }
@@ -910,6 +1406,10 @@
     renderShelf: renderShelf,
     loadIndex: loadIndex,
     decorateLangBar: decorateLangBar,
+    rewind: rewindPlayback,
+    openSentenceSheet: openSentenceSheet,
+    closeSentenceSheet: closeSentenceSheet,
+    splitPageSentences: splitPageSentences,
     hasLang: function (code) { return Boolean(fixedMeta(code)); },
     langCodes: function () { return STORY_LANGS.map(function (l) { return l.code; }); }
   };
