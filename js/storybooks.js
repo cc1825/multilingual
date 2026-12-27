@@ -22,6 +22,12 @@
  *   — « 버튼: MP3 5초 뒤로 (재생/멈춤 상태 유지, 하이라이트도 그 자리 문장으로).
  *   — 문장 뜻 시트: 문장 듣기 = 그 문장의 [start, end] MP3 조각만 재생, 여기부터 듣기 = start 로 시크해 재생.
  *   — 문장 나누기: 중국어·일본어 전각 문장 끝(。！？…)은 띄어쓰기 없이 다음 글자에서도 나눈다(타임스탬프와 1:1).
+ * · v38: 문장을 누르면 '문장 카드'가 아니라 '단어 카드'(#zsSheet)
+ *   — 문장 인용(.cbs-sentence)을 빼고 머리 라벨을 `단어`로 바꾼다. 본문의 낱말마다 .zs-w 로 감싸 직접 누르게 한다
+ *     (중국어 ruby 줄은 낱말마다 ruby 칸을 감싸기만 해 한자 뒤 형광펜·병음 숨김·줄바꿈을 그대로 둔다 —
+ *      ZhReader.wordTokensFor 에 maxWords 인자 추가: 0 이면 낱말 제한 없음).
+ *   — 시트에는 '누른 그 낱말 하나'만: 큰 낱말 + 읽기(병음) + 뜻 + '단어 듣기' + '+ 단어장에 추가'. 낱말 칩 목록 없음.
+ *     문장부호·빈칸을 누르면 그 문장에서 가장 가까운 낱말, 낱말이 없는 쪽(한국어·일본어)은 듣기 버튼만 남긴다.
  * · v37: 중국어 하이라이트가 병음이 아니라 한자 뒤에 오게 한다 (.zs-line-ruby 의 ruby·문장부호 칸에만 띠를 칠함)
  *   — 문장 시트는 '고른 낱말 뜻 + 단어장에 추가'만 남긴다(한국어 뜻·이 쪽 전체는 본문 아래 .zs-ko 로 충분).
  *   — 낱말 단어장(localStorage eunseo-wordbook-v1): 문장 시트의 '+ 단어장에 추가', 선반·시트의 '📒 단어장'에서 목록·
@@ -515,35 +521,111 @@
     return '<span class="zs-line">' + rubyInnerHtml(text, py) + '</span>';
   }
 
-  function rubyInnerHtml(text, py) {
+  /** v38: 한자 글자를 ruby 로 그리고, wordMap 이 있으면 낱말(.zs-w)마다 감싼다 — 누르면 그 단어 카드가 열린다.
+     인라인 span 만 더할 뿐 ruby·문장부호 칸(.zs-cell) 구조는 그대로라 형광펜 위치·줄바꿈이 바뀌지 않는다. */
+  function rubyInnerHtml(text, py, wordMap) {
     var chars = Array.from(String(text || ''));
     var out = '';
     var cell = '';
+    var cellW = -1;   // 이 칸이 속한 낱말 번호 (없으면 -1)
+    var openW = -1;   // 지금 열어 둔 .zs-w 낱말 번호
+    function closeW() {
+      if (openW >= 0) { out += '</span>'; openW = -1; }
+    }
+    function emit(html, w) {
+      if (w !== openW) {
+        closeW();
+        if (w >= 0) {
+          var wt = wordMap.tokens[w];
+          var attrs = ' role="button" tabindex="0" data-zs-w="' + esc(wt.w) + '"';
+          if (wt.py) attrs += ' data-zs-py="' + esc(wt.py) + '"';
+          out += '<span class="zs-w"' + attrs + '>';
+          openW = w;
+        }
+      }
+      out += html;
+    }
     function flush() {
-      if (cell) { out += '<span class="zs-cell">' + cell + '</span>'; cell = ''; }
+      if (cell) { emit('<span class="zs-cell">' + cell + '</span>', cellW); cell = ''; cellW = -1; }
     }
     chars.forEach(function (ch, i) {
+      var w = wordMap && wordMap.map ? wordMap.map[i] : -1;
       if (isHan(ch)) {
         flush();
         cell = '<ruby><span class="hz">' + esc(ch) + '</span><rt>' + esc((py && py[i]) || ' ') + '</rt></ruby>';
+        cellW = w;
       } else if (ch === ' ') {
         flush();
-        out += '<span class="zs-gap"></span>';
+        emit('<span class="zs-gap"></span>', -1);
       } else if (ch === '\n') {
         flush();
-        out += '<br />';
+        emit('<br />', -1);
       } else if (cell) {
         cell += '<span class="zs-tail zs-punct">' + esc(ch) + '</span>';
       } else {
-        out += '<span class="zs-ch is-punct"><span class="hz zs-punct">' + esc(ch) + '</span></span>';
+        emit('<span class="zs-ch is-punct"><span class="hz zs-punct">' + esc(ch) + '</span></span>', -1);
       }
     });
     flush();
+    closeW();
     return out;
   }
 
   function plainHtml(text) {
     return '<span class="zs-line">' + esc(text || '').replace(/\n/g, '<br />') + '</span>';
+  }
+
+  /** v38: 글을 낱말마다 .zs-w 로 나눈다 — 기존 낱말 나누기(ZhReader.wordTokensFor: 중국어 사전 분리·키릴/로마자 토큰)를 그대로 쓰고,
+     토큰을 이어 붙이면 원문과 똑같을 때만 감싼다(아니면 null → 원문 그대로 그린다).
+     · 중국어: Han 낱말 토큰(type 'word')을 감싼다. · 띄어쓰기 언어: 글자 모양인 토큰은 짧은말(불용어)까지 전부 감싼다.
+     · 한국어(그리고 LANG_INFO 에 없는 일본어·ko)는 감싸지 않는다 — 문장 듣기 버튼만 있는 시트를 연다. */
+  var WORD_SHAPE = /^[A-Za-zÀ-ÖØ-öø-ÿŒœÆæÑñА-Яа-яЁё]+(?:['’-][A-Za-zÀ-ÖØ-öø-ÿŒœÆæÑñА-Яа-яЁё]+)*$/;
+  function wordMapFor(text, lang, pyChars) {
+    var zr = root.ZhReader;
+    if (lang === 'ko' || !zr || typeof zr.wordTokensFor !== 'function' || !zr.LANG_INFO || !zr.LANG_INFO[lang]) return null;
+    var toks = null;
+    try { toks = zr.wordTokensFor(text, lang, 0) || []; } catch (e) { toks = null; }
+    if (!toks || !toks.length) return null;
+    var joined = toks.map(function (t) { return t.w; }).join('');
+    if (joined !== text) return null;
+    var map = [];
+    var words = [];
+    var off = 0;
+    toks.forEach(function (t) {
+      var len = Array.from(String(t.w || '')).length;
+      var isWord = t.type === 'word' || (lang !== 'zh' && WORD_SHAPE.test(String(t.w || '')));
+      if (isWord) {
+        var w = { w: t.w, py: '' };
+        if (pyChars) {
+          var parts = pyChars.slice(off, off + len).filter(function (x) { return x && String(x).trim(); });
+          w.py = parts.join(' ').replace(/\s+/g, ' ').trim();
+        }
+        if (!w.py && t.py) w.py = t.py;
+        var wi = words.length;
+        words.push(w);
+        for (var i = 0; i < len; i += 1) map[off + i] = wi;
+      } else {
+        for (var j = 0; j < len; j += 1) map[off + j] = -1;
+      }
+      off += len;
+    });
+    if (!words.length) return null;
+    return { map: map, tokens: words, src: toks, wrap: toks.map(function (t) { return t.type === 'word' || (lang !== 'zh' && WORD_SHAPE.test(String(t.w || ''))); }) };
+  }
+
+  /** v38: 띄어쓰기로 낱말을 나누는 언어(러시아어·스페인어·프랑스어·독일어) 본문 — 낱말만 .zs-w 로 감싼다 */
+  function wordSpanHtml(text, lang) {
+    var s = String(text || '');
+    var wm = wordMapFor(s, lang, null);
+    if (!wm) return esc(s).replace(/\n/g, '<br />');
+    var wi = 0;
+    return wm.src.map(function (t, i) {
+      if (wm.wrap[i]) {
+        var w = wm.tokens[wi]; wi += 1;
+        return '<span class="zs-w" role="button" tabindex="0" data-zs-w="' + esc(w.w) + '">' + esc(t.w).replace(/\n/g, '<br />') + '</span>';
+      }
+      return esc(t.w).replace(/\n/g, '<br />');
+    }).join('');
   }
 
   /** v35: 쪽 글을 문장 단위 .zs-sent 로 감싼다 — 누르면 뜻 시트, TTS 는 한 문장씩 */
@@ -559,7 +641,7 @@
         if (p.kind === 'gap') { out += esc(p.text).replace(/\n/g, '<br />'); return; }
         var sub = chars.slice(p.cpStart, p.cpEnd).join('');
         var subPy = Array.isArray(page.py) ? page.py.slice(p.cpStart, p.cpEnd) : [];
-        out += '<span class="zs-sent" data-zs-sent="' + k + '">' + rubyInnerHtml(sub, subPy) + '</span>';
+        out += '<span class="zs-sent" data-zs-sent="' + k + '">' + rubyInnerHtml(sub, subPy, wordMapFor(sub, 'zh', subPy)) + '</span>';
         k += 1;
       });
       return '<span class="zs-line zs-line-ruby">' + out + '</span>';
@@ -569,7 +651,7 @@
     var k2 = 0;
     parts.forEach(function (p) {
       if (p.kind === 'gap') { out2 += esc(p.text).replace(/\n/g, '<br />'); return; }
-      out2 += '<span class="zs-sent" data-zs-sent="' + k2 + '" role="button" tabindex="0">' + esc(p.text).replace(/\n/g, '<br />') + '</span>';
+      out2 += '<span class="zs-sent" data-zs-sent="' + k2 + '" role="button" tabindex="0">' + wordSpanHtml(p.text, book.lang) + '</span>';
       k2 += 1;
     });
     return '<span class="zs-line">' + out2 + '</span>';
@@ -1191,7 +1273,7 @@
     if (sh) sh.hidden = true;
     var bk = $('#zsSheetBackdrop');
     if (bk) bk.hidden = true;
-    $$('#zsText .zs-sent.is-picked').forEach(function (el) { el.classList.remove('is-picked'); });
+    $$('#zsText .zs-sent.is-picked, #zsText .zs-w.is-picked').forEach(function (el) { el.classList.remove('is-picked'); });
     // 멈춰 둔 자리가 있으면 그 문장에 다시 표시를 단다 (TTS = 문장 번호 · MP3 타임스탬프 = 재생 위치)
     if (!state.playing) {
       var pg = currentPage();
@@ -1205,8 +1287,8 @@
   }
 
   /* ------------------------------------------------- v37: 낱말 단어장 (localStorage)
-     · 문장 시트에서 고른 낱말을 '+ 단어장에 추가'로 담는다 (eunseo-wordbook-v1).
-     · 담은 낱말은 선반·문장 시트의 '📒 단어장'에서 보고, 발음을 듣거나 뺄 수 있다. */
+     · 본문에서 누른 낱말을 '+ 단어장에 추가'로 담는다 (eunseo-wordbook-v1).
+     · 담은 낱말은 선반·단어 카드의 '📒 단어장'에서 보고, 발음을 듣거나 뺄 수 있다. */
   var LS_WORDBOOK = 'eunseo-wordbook-v1';
 
   function readWordbook() {
@@ -1228,7 +1310,7 @@
     var n = String(readWordbook().length);
     $$('[data-zs-wb-count]').forEach(function (el) { el.textContent = n; });
   }
-  /** 문장 시트의 '+ 단어장에 추가' 버튼 — 고른 낱말이 이미 담겨 있으면 '✓ 단어장에 추가됨' */
+  /** 단어 카드의 '+ 단어장에 추가' 버튼 — 고른 낱말이 이미 담겨 있으면 '✓ 단어장에 추가됨' */
   function syncSheetAddBtn() {
     var btn = $('#zsSheetAdd');
     if (!btn) return;
@@ -1242,27 +1324,50 @@
     btn.textContent = saved ? '✓ 단어장에 추가됨' : '+ 단어장에 추가';
   }
 
-  function wordRowHtml(sentence, lang) {
-    var zr = root.ZhReader;
-    state.sheetWords = [];
-    if (lang === 'ko' || !zr || typeof zr.wordTokensFor !== 'function' || !zr.LANG_INFO || !zr.LANG_INFO[lang]) return '';
-    var toks = [];
-    try { toks = zr.wordTokensFor(sentence, lang) || []; } catch (e) { toks = []; }
-    var words = toks.filter(function (t) { return t && t.type === 'word'; }).slice(0, 8);
-    if (!words.length) return '';
-    state.sheetWords = words;
-    return '<div class="cbs-trans-head"><div class="cbs-sec-label">낱말</div></div>' +
-      '<div class="zs-words" id="zsSheetWords">' + words.map(function (t, i) {
-        return '<button type="button" class="zs-word" data-zs-word-idx="' + i + '" data-zs-word="' + esc(t.key || t.w) + '">' + esc(t.w) + '</button>';
-      }).join('') + '</div>' +
-      '<div class="zs-word-detail" id="zsSheetWordDetail" hidden>' +
-        '<p class="zs-word-out" id="zsSheetWordOut"></p>' +
+  /* v38: 단어 카드 — 본문에서 누른 '그 단어 하나'만 담는다.
+     · 칩 목록·문장 인용은 두지 않는다. 단어가 없는 곳(한국어·일본어 등)은 듣기 버튼만 보인다.
+     · 뜻은 ZhReader.lookupWord(기기 캐시 → 내장 사전 → 제미나이)로 찾는다. */
+  function wordCardHtml() {
+    return '<div class="zs-word-card" id="zsSheetWordCard">' +
+      '<div class="zs-word-main">' +
+        '<span class="zs-word-big" id="zsSheetWordBig"></span>' +
+        '<span class="zs-word-read" id="zsSheetWordRead" hidden></span>' +
+      '</div>' +
+      '<p class="zs-word-out zs-word-mean" id="zsSheetWordOut"></p>' +
+      '<div class="zs-word-tools">' +
+        '<button type="button" class="zs-word-say" id="zsSheetWordSay">' + ZS_SPEAKER_SVG + '<span>단어 듣기</span></button>' +
         '<button type="button" class="zs-word-add" id="zsSheetAdd" aria-pressed="false" disabled>+ 단어장에 추가</button>' +
-      '</div>';
+      '</div>' +
+    '</div>';
   }
 
-  /* v37: 문장 시트 — 본문 아래에 한국어 뜻(.zs-ko)이 이미 있어서 시트는 '고른 낱말 뜻 + 단어장에 추가'만 담는다. */
-  function openSentenceSheet(idx) {
+  /* v38: 시트 열기 — wordInfo({ word, reading, el })가 있으면 그 단어 카드 하나만,
+     없으면(한국어·일본어처럼 낱말이 없는 쪽) 문장 듣기 버튼만 보여 준다. */
+  function openWordSheet(idx, wEl) {
+    if (!wEl) return;
+    var word = String(wEl.getAttribute('data-zs-w') || wEl.textContent || '').trim();
+    if (!word) return;
+    openSentenceSheet(idx, { word: word, reading: wEl.getAttribute('data-zs-py') || '', el: wEl });
+  }
+
+  /** v38: 낱말이 아닌 곳(문장부호·빈칸)을 눌렀을 때 그 문장에서 가장 가까운 낱말(.zs-w) */
+  function nearestWordEl(sentEl, x, y) {
+    var list = $$('.zs-w', sentEl);
+    if (!list.length) return null;
+    if (typeof x !== 'number' || typeof y !== 'number') return list[0];
+    var best = null, bestD = Infinity;
+    list.forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      if (!r.width && !r.height) return;
+      var dx = x < r.left ? r.left - x : (x > r.right ? x - r.right : 0);
+      var dy = y < r.top ? r.top - y : (y > r.bottom ? y - r.bottom : 0);
+      var d = dx * dx + dy * dy;
+      if (d < bestD) { bestD = d; best = el; }
+    });
+    return best || list[0];
+  }
+
+  function openSentenceSheet(idx, wordInfo) {
     var book = state.book, page = currentPage();
     if (!book || !page) return;
     var sentence = (state.sentences || [])[idx];
@@ -1273,21 +1378,26 @@
     state.sheetOpen = true;
     state.sheetSpeak = false;
     state.sheetWord = null;
+    state.sheetWords = [];
     var token = ++state.sheetToken;
-    paintSentence(idx, 'is-picked');
+    // 누른 자리 표시 — 단어를 누르면 그 단어만, 아니면 문장 전체
+    $$('#zsText .zs-w.is-picked').forEach(function (el) { el.classList.remove('is-picked'); });
+    var word = (wordInfo && wordInfo.word) ? String(wordInfo.word) : '';
+    var reading = (wordInfo && wordInfo.reading) ? String(wordInfo.reading) : '';
+    if (word && wordInfo.el) wordInfo.el.classList.add('is-picked');
+    else paintSentence(idx, 'is-picked');
     var tim = sentenceTiming(idx);
     var mp3Timed = !isTtsPage(page) && Boolean(tim);
     var m = langMeta(book.lang);
     var chap = (m.emoji ? m.emoji + ' ' : '') + (book.title || '') + ' · ' + page.n + '쪽';
     sh.innerHTML =
       '<div class="cbs-grip" aria-hidden="true"></div>' +
-      '<div class="cbs-head"><div class="cbs-kicker">문장 <span class="cbs-chap">' + esc(chap) + '</span></div>' +
+      '<div class="cbs-head"><div class="cbs-kicker">' + (word ? '단어' : '문장') + ' <span class="cbs-chap">' + esc(chap) + '</span></div>' +
         '<div class="cbs-head-tools">' +
           '<button type="button" class="zs-wb-link" id="zsSheetWordbook">📒 단어장 <b data-zs-wb-count>' + readWordbook().length + '</b></button>' +
-          '<button type="button" class="cbs-close" id="zsSheetClose" aria-label="문장 뜻 닫기">✕</button>' +
+          '<button type="button" class="cbs-close" id="zsSheetClose" aria-label="' + (word ? '단어 카드 닫기' : '문장 듣기 닫기') + '">✕</button>' +
         '</div></div>' +
-      '<blockquote class="cbs-sentence" lang="' + esc(m.htmlLang) + '">' + esc(sentence) + '</blockquote>' +
-      wordRowHtml(sentence, book.lang) +
+      (word ? wordCardHtml() : '') +
       '<div class="cbs-actions">' +
         '<button type="button" class="cb-action is-primary" id="zsSheetSpeak">' + ZS_SPEAKER_SVG + '<span>문장 듣기</span></button>' +
         (isTtsPage(page) || mp3Timed ? '<button type="button" class="cb-action cbs-playfrom" id="zsSheetPlayFrom">여기부터 듣기</button>' : '') +
@@ -1319,39 +1429,45 @@
       state.loading = false;
       speakSentenceAt(idx);
     });
-    var wordBox = $('#zsSheetWords');
-    if (wordBox) wordBox.addEventListener('click', function (e) {
-      var btn = e.target && e.target.closest ? e.target.closest('[data-zs-word-idx]') : null;
-      if (!btn) return;
-      var tok = state.sheetWords[Number(btn.getAttribute('data-zs-word-idx'))];
-      if (!tok) return;
-      var word = tok.w;
-      var out = $('#zsSheetWordOut'), detail = $('#zsSheetWordDetail');
-      $$('[data-zs-word-idx]', wordBox).forEach(function (b) { b.classList.toggle('is-on', b === btn); });
-      if (detail) detail.hidden = false;
-      if (out) out.textContent = word + ' — …';
-      state.sheetWord = { word: word, reading: tok.py || '', meaning: '', lang: book.lang, loading: true };
+    /* v38: 단어 카드 채우기 — 누른 단어 하나만 크게 보여 주고 뜻을 찾는다 */
+    if (word) {
+      var big = $('#zsSheetWordBig'), read = $('#zsSheetWordRead'), out = $('#zsSheetWordOut');
+      if (big) { big.textContent = word; big.setAttribute('lang', m.htmlLang); }
+      if (read) { read.textContent = reading; read.hidden = !reading; }
+      state.sheetWord = { word: word, reading: reading, meaning: '', lang: book.lang, loading: true };
+      if (out) { out.classList.add('is-loading'); out.classList.remove('is-empty'); out.textContent = '뜻 찾는 중…'; }
       syncSheetAddBtn();
       var zr = root.ZhReader;
-      if (!zr || typeof zr.lookupWord !== 'function') {
-        state.sheetWord.loading = false;
-        if (out) out.innerHTML = '<strong>' + esc(word) + '</strong> — <span class="zs-word-miss">뜻을 찾을 수 없어요</span>';
-        syncSheetAddBtn();
-        return;
-      }
-      zr.lookupWord(word, book.lang).then(function (ko) {
+      function settleWord(ko, msg) {
         if (token !== state.sheetToken || !state.sheetWord || state.sheetWord.word !== word) return;
         state.sheetWord.meaning = ko || '';
         state.sheetWord.loading = false;
-        if (out) out.innerHTML = ko ? '<strong>' + esc(word) + '</strong> — ' + esc(ko) : '<strong>' + esc(word) + '</strong> — <span class="zs-word-miss">뜻을 찾지 못했어요</span>';
+        if (out) {
+          out.classList.remove('is-loading');
+          out.classList.toggle('is-empty', !ko);
+          out.textContent = ko || msg;
+        }
         syncSheetAddBtn();
-      }).catch(function () {
-        if (token !== state.sheetToken || !state.sheetWord || state.sheetWord.word !== word) return;
-        state.sheetWord.loading = false;
-        if (out) out.innerHTML = '<strong>' + esc(word) + '</strong> — <span class="zs-word-miss">뜻을 불러오지 못했어요</span>';
-        syncSheetAddBtn();
+      }
+      if (!zr || typeof zr.lookupWord !== 'function') {
+        settleWord('', '뜻을 찾을 수 없어요');
+      } else {
+        zr.lookupWord(word, book.lang).then(function (ko) {
+          settleWord(ko, '뜻을 찾지 못했어요');
+        }).catch(function () {
+          settleWord('', '뜻을 불러오지 못했어요');
+        });
+      }
+      var wordSay = $('#zsSheetWordSay');
+      if (wordSay) wordSay.addEventListener('click', function () {
+        var w = state.sheetWord;
+        if (!w || !w.word) return;
+        var api = root.EunseoTTS;
+        if (!root.speechSynthesis || !(api && typeof api.speak === 'function')) { toast('이 브라우저에서는 읽어 주기를 쓸 수 없어요', true); return; }
+        state.sheetSpeak = true;
+        api.speak(w.word, speechLangOf(book), TTS_RATE, {});
       });
-    });
+    }
     var addBtn = $('#zsSheetAdd');
     if (addBtn) addBtn.addEventListener('click', function () {
       var w = state.sheetWord;
@@ -1400,7 +1516,7 @@
         '<button type="button" class="cbs-close" id="zsWbClose" aria-label="단어장 닫기">✕</button></div>' +
       (list.length
         ? '<div class="zs-wb-list" id="zsWbList">' + list.map(wordbookRowHtml).join('') + '</div>'
-        : '<p class="zs-wb-empty">아직 담은 낱말이 없어요.<br />그림 이야기에서 문장을 누르고, 낱말을 골라 <b>+ 단어장에 추가</b>를 눌러 보세요.</p>');
+        : '<p class="zs-wb-empty">아직 담은 낱말이 없어요.<br />그림 이야기 본문에서 낱말을 누르고 <b>+ 단어장에 추가</b>를 눌러 보세요.</p>');
     sh.scrollTop = 0;
   }
 
@@ -1584,22 +1700,34 @@
     // v35: « 버튼 — MP3 5초 뒤로 · TTS 이전 문장으로
     var rew = $('#zsRewind');
     if (rew) rew.addEventListener('click', rewindPlayback);
-    // v35: 문장을 누르면(따로 누르기) 뜻 시트 — 쓸어 넘기기 직후에는 열지 않는다
+    // v35: 문장을 누르면 뜻 시트 — 쓸어 넘기기 직후에는 열지 않는다
+    // v38: 본문의 낱말(.zs-w)을 누르면 그 단어 하나의 카드만 연다. 문장부호·빈칸이면 가장 가까운 낱말,
+    //      그 문장에 낱말이 없으면(한국어·일본어) 문장 듣기 버튼만.
     var textBox = $('#zsText');
     if (textBox) {
       textBox.addEventListener('click', function (e) {
-        var s = e.target && e.target.closest ? e.target.closest('.zs-sent') : null;
+        var t = e.target;
+        var s = t && t.closest ? t.closest('.zs-sent') : null;
         if (!s) return;
         if (Date.now() - state.lastSwipeAt < 400) return;
         var idx = Number(s.getAttribute('data-zs-sent'));
-        if (!isNaN(idx)) openSentenceSheet(idx);
+        if (isNaN(idx)) return;
+        var wEl = t.closest ? t.closest('.zs-w') : null;
+        if (!wEl) wEl = nearestWordEl(s, e.clientX, e.clientY);
+        if (wEl) openWordSheet(idx, wEl);
+        else openSentenceSheet(idx);
       });
       textBox.addEventListener('keydown', function (e) {
         if (e.key !== 'Enter') return;
-        var s = e.target && e.target.closest ? e.target.closest('.zs-sent') : null;
+        var t = e.target;
+        var s = t && t.closest ? t.closest('.zs-sent') : null;
         if (!s) return;
         e.preventDefault();
-        openSentenceSheet(Number(s.getAttribute('data-zs-sent')));
+        var idx = Number(s.getAttribute('data-zs-sent'));
+        if (isNaN(idx)) return;
+        var wEl = t.closest ? (t.closest('.zs-w') || $('.zs-w', s)) : null;
+        if (wEl) openWordSheet(idx, wEl);
+        else openSentenceSheet(idx);
       });
     }
     var sheetBack = $('#zsSheetBackdrop');

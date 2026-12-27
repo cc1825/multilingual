@@ -2817,33 +2817,72 @@ body.zs-open { overflow: hidden; }
 }
 
 /* v35: 그림 이야기 문장 뜻 시트 — 챕터북 해석 시트(.cb-sheet) 모양을 그대로 쓰고 안쪽만 조금 다듬는다 */
-.zs-sheet .cbs-sentence { font-size: 19px; }
-.zs-words { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.zs-word {
-  padding: 5px 11px;
-  border: 1px solid rgba(140, 100, 55, 0.2);
-  border-radius: 999px;
-  background: #fffaf2;
-  color: #5d432b;
-  font-size: 13px;
-  font-weight: 700;
-}
-.zs-word.is-on { border-color: #a67c3d; background: #fff3dd; }
-.zs-word-out { margin-top: 8px; color: #3b2c20; font-size: 14.5px; line-height: 1.55; }
-.zs-word-out[hidden] { display: none; }
 .zs-word-miss { color: #a18a72; }
-/* v37: 고른 낱말 뜻 + '+ 단어장에 추가' 한 줄 */
-.zs-word-detail { display: flex; align-items: center; justify-content: space-between; gap: 8px 10px; flex-wrap: wrap; margin-top: 8px; }
-.zs-word-detail[hidden] { display: none; }
-.zs-word-detail .zs-word-out { flex: 1 1 auto; min-width: 0; margin-top: 0; }
+/* v38: 본문의 낱말 하나하나(.zs-w) — 누르면 그 단어 하나만 카드로 띄운다.
+   인라인 span 만 더할 뿐이라 기존 ruby·병음 숨김·한자 뒤 형광펜(v37)·줄바꿈은 그대로다. */
+.zs-w { cursor: pointer; border-radius: 4px; -webkit-tap-highlight-color: transparent; }
+.zs-w:active { background: rgba(140, 100, 55, 0.18); }
+.zs-w.is-picked { background: rgba(140, 100, 55, 0.14); }
+.zs-line-ruby .zs-w.is-picked { background: none; }
+.zs-line-ruby .zs-w.is-picked ruby,
+.zs-line-ruby .zs-w.is-picked .zs-tail,
+.zs-line-ruby .zs-w.is-picked .zs-ch .hz { background: rgba(140, 100, 55, 0.14); }
+/* v38: 단어 카드 — 누른 낱말 하나만: 큰 낱말 + 읽기(병음) + 뜻 + '단어 듣기'·'+ 단어장에 추가' */
+.zs-word-card {
+  margin-top: 12px;
+  padding: 14px 14px 12px;
+  border: 1px solid rgba(140, 100, 55, 0.18);
+  border-radius: 16px;
+  background: #fffdf8;
+  box-shadow: 0 2px 8px rgba(90, 60, 25, 0.06);
+}
+.zs-word-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.zs-word-big {
+  color: #33261d;
+  font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", "Times New Roman", serif;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.zs-word-read { color: #8a6a4c; font-size: 15px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.zs-word-read[hidden] { display: none; }
+.zs-word-mean {
+  margin: 6px 0 0;
+  color: #3b2c20;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.55;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.zs-word-mean.is-loading, .zs-word-mean.is-empty { color: #a18a72; font-size: 14px; font-weight: 600; }
+.zs-word-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.zs-word-say {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border: 1px solid rgba(166, 124, 61, 0.42);
+  border-radius: 999px;
+  background: #fff7e8;
+  color: #4b301a;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.zs-word-say .cb-ico { width: 15px; height: 15px; }
+.zs-word-say.is-on { background: #ffe4aa; }
 .zs-word-add {
   flex: none;
-  padding: 6px 12px;
+  margin-left: auto;
+  padding: 7px 13px;
   border: 1px solid rgba(140, 100, 55, 0.28);
   border-radius: 999px;
   background: #fffaf2;
   color: #5d432b;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 800;
   white-space: nowrap;
 }

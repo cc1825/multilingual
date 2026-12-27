@@ -815,12 +815,13 @@
     return out;
   }
 
-  /** 언어에 맞는 낱말 나누기 — 중국어는 병음·사전, 러시아어는 키릴, 나머지는 로마자 */
-  function wordTokensFor(sentence, code) {
+  /** 언어에 맞는 낱말 나누기 — 중국어는 병음·사전, 러시아어는 키릴, 나머지는 로마자
+   *  maxWords: 낱말 타입을 몇 개까지만 표시할지(기본 6). 0이면 제한 없음 — 그림 이야기 본문의 낱말 탭은 0을 넘긴다. */
+  function wordTokensFor(sentence, code, maxWords) {
     if (code === 'zh') return wordTokens(sentence);
-    if (code === 'ru') return cyrillicTokens(sentence, 'ru');
+    if (code === 'ru') return cyrillicTokens(sentence, 'ru', maxWords);
     if (code === 'ko') return koTokens(sentence);
-    return latinTokens(sentence, code);
+    return latinTokens(sentence, code, maxWords);
   }
 
   /** 한국어 문장 → 어절 단위 [{ w, type, ko(쉬운 풀이) }] */
