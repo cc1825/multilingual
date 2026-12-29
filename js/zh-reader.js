@@ -1153,17 +1153,20 @@
   function saveTipCache() { writeLS(LS.tips, state.tipCache); }
 
   /**
-   * 책에 함께 담아 둔 문장 뜻을 캐시에 심는다.
-   * 스페인어 샘플 책처럼 정적 판(GitHub Pages)에 번역 함수가 없어도
-   * 문장별 한국어 해석이 바로 보이게 하려고 books.json 에 `sentKo` 로 넣어 둔 값을 쓴다.
-   *   - { "원문 문장": "한국어 뜻" } 또는 문장 순서와 같은 배열 둘 다 받는다
+   * 책에 함께 담아 둔 문장 뜻·낱말 뜻을 캐시에 심는다. (v39 — 한어1-하·小熊找月亮 전체 해석)
+   * 정적 판(GitHub Pages)에 번역 함수가 없거나 Gemini 키가 있어도,
+   * 책 파일(books.json)에 미리 담아 둔 한국어 해석을 그대로 바로 보여 주려고
+   * `sentKo`·`wordKo` 값을 이 기기 캐시에 넣는다 — Gemini 호출 0회.
+   *   - sentKo: { "원문 문장": "한국어 뜻" } 또는 문장 순서와 같은 배열 둘 다 받는다
+   *   - wordKo: { "낱말": "한국어 뜻" } (중국어 책 — 낱말 칩 뜻·낱말 조회가 먼저 이 값을 본다)
    */
-  function seedSentenceMeanings(book) {
-    if (!book || !book.sentKo) return;
+  function seedBookMeanings(book) {
+    if (!book) return;
+    if (!book.sentKo && !book.wordKo) return;
     loadCaches();
-    var map = book.sentKo;
-    var sentences = splitSentences(book.text || '', bookLang(book));
+    var code = bookLang(book);
     var changed = false;
+    var changedWords = false;
     function put(key, value) {
       if (!key || !value) return;
       if (state.sentCache[key] !== value) {
@@ -1171,12 +1174,27 @@
         changed = true;
       }
     }
-    if (Array.isArray(map)) {
-      sentences.forEach(function (s, i) { put(s, map[i]); });
-    } else {
-      Object.keys(map).forEach(function (key) { put(key, map[key]); });
+    if (book.sentKo) {
+      var map = book.sentKo;
+      var sentences = splitSentences(book.text || '', code);
+      if (Array.isArray(map)) {
+        sentences.forEach(function (s, i) { put(s, map[i]); });
+      } else {
+        Object.keys(map).forEach(function (key) { put(key, map[key]); });
+      }
+    }
+    if (book.wordKo && code === 'zh') {
+      Object.keys(book.wordKo).forEach(function (w) {
+        var ko = book.wordKo[w];
+        if (!w || !ko) return;
+        if (state.wordCache[w] !== ko) {
+          state.wordCache[w] = ko;
+          changedWords = true;
+        }
+      });
     }
     if (changed) saveSentCache();
+    if (changedWords) saveWordCache();
   }
 
   function callTranslate(payload) {
@@ -1468,7 +1486,7 @@
       sentKo: sentKo || null
     };
     upsertBook(book);
-    seedSentenceMeanings(book);
+    seedBookMeanings(book);
     renderLibrary();
     closeEditor();
     openBook(book.id);
@@ -2112,6 +2130,9 @@
         local.createdAt = raw.createdAt || local.createdAt || '';
         local.updatedAt = raw.updatedAt || local.updatedAt || '';
         local.textAt = Date.now();
+        // 책 파일에 함께 담아 둔 한국어 해석(문장·낱말)도 새로 챙긴다 — 예전에 담아 둔 사본에도 바로 붙는다
+        local.sentKo = raw.sentKo || local.sentKo || null;
+        local.wordKo = raw.wordKo || local.wordKo || null;
         return;
       }
       var body = String(raw.text || '');
@@ -2131,8 +2152,9 @@
         textAt: Date.now(),
         fromBundle: true,
         bundleCopy: true,
-        // 책 파일에 문장 뜻을 함께 담아 두었으면 그대로 가져온다(스펙인어 샘플 책)
-        sentKo: raw.sentKo || null
+        // 책 파일에 문장 뜻·낱말 뜻을 함께 담아 두었으면 그대로 가져온다(샘플 책·한어1-하)
+        sentKo: raw.sentKo || null,
+        wordKo: raw.wordKo || null
       });
     });
     // 책 파일에서 빠진 책(노션에서 지운 책)은 이 기기에 담아 둔 사본도 치운다
@@ -2648,7 +2670,7 @@
     state.currentId = id;
     state.currentLang = code;
     loadCaches();
-    seedSentenceMeanings(book);
+    seedBookMeanings(book);
     renderSpeedChips();
 
     var reader = $('#zhReader');
