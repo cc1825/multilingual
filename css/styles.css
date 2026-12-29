@@ -2961,6 +2961,7 @@ body.zs-open { overflow: hidden; }
     linear-gradient(150deg, #fffaf1 0%, #f9ecd8 100%);
   box-shadow: var(--shadow);
 }
+.cnr-corner { scroll-margin-top: 78px; }
 .cnr-corner[hidden] { display: none; }
 .cnr-corner-head {
   display: flex;
@@ -3138,6 +3139,7 @@ body.zs-open { overflow: hidden; }
 }
 
 @media (min-width: 700px) {
+  .cnr-corner { scroll-margin-top: 132px; }
   .cnr-row {
     grid-auto-flow: row;
     grid-template-columns: repeat(3, minmax(0, 1fr));
