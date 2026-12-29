@@ -114,6 +114,19 @@
           </label>
         </div>
       </div>
+      <!-- 🎓 중국어 교과서 낭독 (v40) — 中小学语文示范诵读库 1학년 상·하 전체를 교과 유형별로 -->
+      <section class="cnr-corner" id="cnrCorner" hidden aria-labelledby="cnrCornerTitle">
+        <div class="cnr-corner-head">
+          <div>
+            <h2 id="cnrCornerTitle">🎓 중국어 교과서 낭독</h2>
+            <p>中小学语文示范诵读库 · 央广网 공식 아나운서 원음으로 1학년 교과서를 통째로</p>
+          </div>
+          <span class="cnr-corner-count" id="cnrCornerCount">84편</span>
+        </div>
+        <div class="cnr-grade-tabs" id="cnrGradeTabs" role="tablist" aria-label="학년 선택"></div>
+        <div class="cnr-sections" id="cnrSections"></div>
+        <p class="cnr-foot">🎙 원음은 央广网 공식 아나운서 낭독이에요. 앞부분에서 ‘一年级上册 · 第5课 影子’처럼 학년·과·제목을 먼저 읽고, 识字는 한자 낱말 다음에 본문을 읽어요.</p>
+      </section>
       <section class="cb-shelf" id="cbShelf" hidden aria-labelledby="cbShelfTitle">
         <div class="cb-shelf-head">
           <div>
@@ -230,6 +243,16 @@
             <button type="button" class="mini-btn" id="zhDeleteBook">지우기</button>
             <button type="button" class="mini-btn" id="zhCloseBook">닫기</button>
           </div>
+        </div>
+        <!-- 🎙 교과서 공식 낭독 (v40): 央广网 아나운서 원음 바 — 교과서 낭독 항목에만 보인다 -->
+        <div class="cnr-official" id="zhReciteBar" hidden>
+          <div class="cnr-official-top">
+            <strong class="cnr-official-label" id="zhReciteLabel">🎙 공식 아나운서 원음</strong>
+            <span class="cnr-official-sub" id="zhReciteSub"></span>
+          </div>
+          <audio id="zhReciteAudio" class="cnr-official-audio" controls preload="none" controlslist="nodownload noplaybackrate" disablepictureinpicture></audio>
+          <p class="cnr-official-note" id="zhReciteNote" hidden></p>
+          <a class="mini-btn is-primary cnr-official-link" id="zhReciteLink" href="https://edu.cnr.cn/eduzt/ywkwsfsd/" target="_blank" rel="noopener noreferrer">🎙 공식 아나운서 낭독 듣기 ↗</a>
         </div>
         <p class="form-note zh-meaning-note" id="zhMeaningNote" hidden></p>
         <div id="zhSentences" class="zh-sentences"></div>
@@ -431,7 +454,7 @@
   </div>
 </div>
 
-<!-- 중국어 그림 이야기 — 삽화·병음·원음과 함께 한 쪽씩 넘기는 그림책 -->
+<!-- 다개국어 페어링 읽기 — 삽화·병음·원음과 함께 한 쪽씩 넘기는 그림책 -->
 <div class="zs-overlay" id="zsReader" hidden role="dialog" aria-modal="true" aria-labelledby="zsTitle">
   <div class="zs-paper-bg" aria-hidden="true"></div>
   <div class="zs-shell">
@@ -444,7 +467,7 @@
       <button type="button" class="zs-top-btn" id="zsPinyinToggle" aria-pressed="true" aria-label="병음 보기 전환">병음 숨기기</button>
     </header>
 
-    <section class="zs-stage" aria-label="그림 이야기 읽기">
+    <section class="zs-stage" aria-label="다개국어 페어링 읽기">
       <div class="zs-book">
         <div class="zs-page" id="zsPage">
           <div class="zs-figure" id="zsFigure"><img id="zsImg" alt="" draggable="false" decoding="async" /></div>
@@ -470,7 +493,7 @@
   </div>
 </div>
 
-<!-- 그림 이야기 문장 뜻 바텀시트 — 문장을 누르면 열린다 (챕터북 해석 시트와 같은 모양) -->
+<!-- 페어링 읽기 문장 뜻 바텀시트 — 문장을 누르면 열린다 (챕터북 해석 시트와 같은 모양) -->
 <div class="cb-sheet-backdrop" id="zsSheetBackdrop" hidden></div>
 <section class="cb-sheet zs-sheet" id="zsSheet" hidden role="dialog" aria-modal="true" aria-label="단어 카드"></section>
 
@@ -604,6 +627,7 @@
 <script src="js/zh-reader.js" defer></script>
 <script src="js/chapterbooks.js" defer></script>
 <script src="js/storybooks.js" defer></script>
+<script src="js/cn-recitation.js" defer></script>
 <script src="js/app.js" defer></script>
 </body>
 </html>

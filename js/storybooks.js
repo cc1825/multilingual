@@ -1,7 +1,7 @@
-/* 은서의 다국어 놀이터 — 7개국어 삽화 그림 이야기 (Global-ASP Storybooks)
+/* 은서의 다국어 놀이터 — 7개국어 다개국어 페어링 읽기 (Global-ASP Storybooks)
  *
  * · 라이브러리 언어 탭(한국어·중국어·일본어·스페인어·프랑스어·독일어·러시아어)에 맞춰
- *   그 언어의 '그림 이야기' 선반을 띄운다 (191편 = 6개 언어 × 29편 + 러시아어 17편, CC BY 3.0/4.0)
+ *   그 언어의 '다개국어 페어링 읽기' 선반을 띄운다 (191편 = 6개 언어 × 29편 + 러시아어 17편, CC BY 3.0/4.0)
  * · '전체' 탭에서는 선반 안의 언어 알약(한국어·중국어·…)으로 언어를 골라 본다
  * · 쪽마다 삽화 + 원어 텍스트 + (중국어만) 병음(ruby, 숨기기 토글) + 원어민 원음 MP3
  * · 쪽을 넘기면 그 쪽 원음이 자동 재생되고, 끝까지 들으면 다음 쪽으로 넘어간다
@@ -44,13 +44,13 @@
 
   /* 서버 인덱스가 오기 전에도 언어 탭·칩을 그릴 수 있도록 하는 고정 목록 (인덱스와 같은 순서) */
   var STORY_LANGS = [
-    { code: 'ko', label: '한국어', emoji: '🇰🇷', series: '한국어 그림 이야기', htmlLang: 'ko', accent: '#e8930c', soft: '#fff4e0' },
-    { code: 'zh', label: '중국어', emoji: '🇨🇳', series: '중국어 그림 이야기', htmlLang: 'zh-CN', accent: '#c0503a', soft: '#fbe9e3' },
-    { code: 'ja', label: '일본어', emoji: '🇯🇵', series: '일본어 그림 이야기', htmlLang: 'ja', accent: '#b44b68', soft: '#fbe6ec' },
-    { code: 'es', label: '스페인어', emoji: '🇪🇸', series: '스페인어 그림 이야기', htmlLang: 'es', accent: '#c1442e', soft: '#fff0ea' },
-    { code: 'fr', label: '프랑스어', emoji: '🇫🇷', series: '프랑스어 그림 이야기', htmlLang: 'fr', accent: '#7c5cff', soft: '#f1ecff' },
-    { code: 'de', label: '독일어', emoji: '🇩🇪', series: '독일어 그림 이야기', htmlLang: 'de', accent: '#a06a00', soft: '#fff6de' },
-    { code: 'ru', label: '러시아어', emoji: '🇷🇺', series: '러시아어 그림 이야기', htmlLang: 'ru', accent: '#3f5fa8', soft: '#e8eefb' }
+    { code: 'ko', label: '한국어', emoji: '🇰🇷', series: '다개국어 페어링 읽기 · 한국어', htmlLang: 'ko', accent: '#e8930c', soft: '#fff4e0' },
+    { code: 'zh', label: '중국어', emoji: '🇨🇳', series: '다개국어 페어링 읽기 · 중국어', htmlLang: 'zh-CN', accent: '#c0503a', soft: '#fbe9e3' },
+    { code: 'ja', label: '일본어', emoji: '🇯🇵', series: '다개국어 페어링 읽기 · 일본어', htmlLang: 'ja', accent: '#b44b68', soft: '#fbe6ec' },
+    { code: 'es', label: '스페인어', emoji: '🇪🇸', series: '다개국어 페어링 읽기 · 스페인어', htmlLang: 'es', accent: '#c1442e', soft: '#fff0ea' },
+    { code: 'fr', label: '프랑스어', emoji: '🇫🇷', series: '다개국어 페어링 읽기 · 프랑스어', htmlLang: 'fr', accent: '#7c5cff', soft: '#f1ecff' },
+    { code: 'de', label: '독일어', emoji: '🇩🇪', series: '다개국어 페어링 읽기 · 독일어', htmlLang: 'de', accent: '#a06a00', soft: '#fff6de' },
+    { code: 'ru', label: '러시아어', emoji: '🇷🇺', series: '다개국어 페어링 읽기 · 러시아어', htmlLang: 'ru', accent: '#3f5fa8', soft: '#e8eefb' }
   ];
 
   var TTS_RATE = 0.85;
@@ -218,7 +218,7 @@
   }
 
   function langMeta(code) {
-    var base = fixedMeta(code) || { code: code, label: code, emoji: '', series: '그림 이야기', htmlLang: 'ko', accent: '#7a5aa6', soft: '#efe8f8' };
+    var base = fixedMeta(code) || { code: code, label: code, emoji: '', series: '다개국어 페어링 읽기', htmlLang: 'ko', accent: '#7a5aa6', soft: '#efe8f8' };
     var list = state.index && state.index.langs;
     if (list) {
       for (var i = 0; i < list.length; i += 1) {
@@ -368,7 +368,7 @@
     var books = opts.books;
     var pills = '';
     if (opts.pills && opts.pills.length) {
-      pills = '<div class="zs-shelf-langs" role="group" aria-label="그림 이야기 언어">' +
+      pills = '<div class="zs-shelf-langs" role="group" aria-label="페어링 읽기 언어">' +
         opts.pills.map(function (l) {
           var lm = langMeta(l.code);
           return '<button type="button" class="zs-lang-pill' + (l.code === m.code ? ' is-on' : '') + '" data-zs-lang-pick="' + esc(l.code) + '" aria-pressed="' + (l.code === m.code ? 'true' : 'false') + '">' +
@@ -430,9 +430,9 @@
       var hits = books.filter(function (b) { return matchesQuery(b, q); });
       if (hits.length) {
         html.push(shelfSection({
-          meta: { code: 'all', emoji: '🌍', series: '그림 이야기 검색 결과', accent: '#7a5aa6', soft: '#efe8f8' },
+          meta: { code: 'all', emoji: '🌍', series: '다개국어 페어링 읽기 검색 결과', accent: '#7a5aa6', soft: '#efe8f8' },
           books: hits,
-          subtitle: '7개국어 그림 이야기에서 "' + String(f.q).trim() + '" 찾기',
+          subtitle: '다개국어 페어링 읽기에서 "' + String(f.q).trim() + '" 찾기',
           pills: null
         }));
       }
@@ -1516,7 +1516,7 @@
         '<button type="button" class="cbs-close" id="zsWbClose" aria-label="단어장 닫기">✕</button></div>' +
       (list.length
         ? '<div class="zs-wb-list" id="zsWbList">' + list.map(wordbookRowHtml).join('') + '</div>'
-        : '<p class="zs-wb-empty">아직 담은 낱말이 없어요.<br />그림 이야기 본문에서 낱말을 누르고 <b>+ 단어장에 추가</b>를 눌러 보세요.</p>');
+        : '<p class="zs-wb-empty">아직 담은 낱말이 없어요.<br />페어링 읽기 본문에서 낱말을 누르고 <b>+ 단어장에 추가</b>를 눌러 보세요.</p>');
     sh.scrollTop = 0;
   }
 
@@ -1585,7 +1585,7 @@
     ov.hidden = false;
     ov.setAttribute('aria-hidden', 'false');
     doc.body.classList.add('zs-open');
-    setLoading('그림 이야기를 펼치는 중…');
+    setLoading('페어링 읽기를 펼치는 중…');
     syncPinyinBtn();
     updateNav();
     loadBook(id).then(function (book) {
@@ -1614,7 +1614,7 @@
       }
     }).catch(function () {
       if (token !== state.token) return;
-      setLoading('그림 이야기를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.', true, function () { openBook(id); });
+      setLoading('페어링 읽기를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.', true, function () { openBook(id); });
     });
   }
 
@@ -1635,7 +1635,7 @@
   }
 
   /* ----------------------------------------------------------- 언어 칩 */
-  /** 라이브러리 언어 탭에 없는 그림 이야기 언어(일본어)를 자연스럽게 끼워 넣는다 */
+  /** 라이브러리 언어 탭에 없는 페어링 읽기 언어(일본어)를 자연스럽게 끼워 넣는다 */
   function decorateLangBar(langBox, active) {
     if (!langBox) return;
     var have = {};

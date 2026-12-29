@@ -1124,12 +1124,12 @@
           return '<button type="button" class="chip' + (state.langFilter === l.code ? ' is-on' : '') + '" data-value="' + l.code + '">' +
             l.emoji + ' ' + esc(l.label) + '</button>';
         }).join('');
-      // 그림 이야기만 있는 언어(일본어)는 언어 탭에 자연스럽게 끼워 넣는다
+      // 페어링 읽기만 있는 언어(일본어)는 언어 탭에 자연스럽게 끼워 넣는다
       if (window.Storybooks && typeof window.Storybooks.decorateLangBar === 'function') {
         window.Storybooks.decorateLangBar(langBox, state.langFilter);
       }
     }
-    // 라이브러리 자료는 없고 원음 그림 이야기 선반만 있는 언어인지 (예: 일본어)
+    // 라이브러리 자료는 없고 원음 페어링 읽기 선반만 있는 언어인지 (예: 일본어)
     var storyOnly = state.langFilter !== 'all' && !langs.some(function (l) { return l.code === state.langFilter; }) &&
       Boolean(window.Storybooks && window.Storybooks.hasLang && window.Storybooks.hasLang(state.langFilter));
 
@@ -1180,7 +1180,7 @@
         var sb = window.Storybooks.state.index.books || [];
         for (var si = 0; si < sb.length; si += 1) if (sb[si].lang === state.langFilter) storyN += 1;
       }
-      if (countEl) countEl.textContent = '원어민 원음 그림 이야기 ' + (storyN ? storyN + '편' : '') + ' — 위 선반에서 펼쳐 보세요';
+      if (countEl) countEl.textContent = '원어민 원음 다개국어 페어링 읽기 ' + (storyN ? storyN + '편' : '') + ' — 위 선반에서 펼쳐 보세요';
     } else if (countEl) {
       countEl.textContent =
         list.length + '개 자료 · ' + state.data.items.length + '개 중' +
@@ -1225,11 +1225,15 @@
         : '<div class="empty">이 언어의 무료 사이트는 아직 없어요.</div>';
     }
 
+    // 🎓 중국어 교과서 낭독 코너 (v40) — 필터·검색어에 맞을 때만 보여 준다
+    if (window.CnRecitation && typeof window.CnRecitation.renderShelf === 'function') {
+      window.CnRecitation.renderShelf();
+    }
     // 어린이 명작 챕터북 선반 — 필터·검색어에 맞을 때만 보여 준다
     if (window.ChapterBooks && typeof window.ChapterBooks.renderShelf === 'function') {
       window.ChapterBooks.renderShelf();
     }
-    // 7개국어 삽화 그림 이야기 선반(러시아어는 TTS 읽어주기) — 고른 언어 탭에 맞춰 보여 준다 (영어 챕터북 선반과 별도)
+    // 7개국어 다개국어 페어링 읽기 선반 — 고른 언어 탭에 맞춰 보여 준다 (영어 챕터북 선반과 별도)
     if (window.Storybooks && typeof window.Storybooks.renderShelf === 'function') {
       window.Storybooks.renderShelf();
     }

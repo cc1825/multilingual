@@ -2948,3 +2948,239 @@ body.zs-open { overflow: hidden; }
   .zs-cover, .zs-play-btn, .zs-progress span { transition: none; }
   .zs-play-btn.is-loading .zs-ico-play { animation: none; }
 }
+
+/* ---------- 🎓 중국어 교과서 낭독 (v40 · 中小学语文示范诵读库) ---------- */
+.cnr-corner {
+  position: relative;
+  margin: 18px 0 6px;
+  padding: 16px 14px 12px;
+  border: 1px solid #f0dfc7;
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(255, 255, 255, 0.95), transparent 46%),
+    linear-gradient(150deg, #fffaf1 0%, #f9ecd8 100%);
+  box-shadow: var(--shadow);
+}
+.cnr-corner[hidden] { display: none; }
+.cnr-corner-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 2px 4px 10px;
+}
+.cnr-corner-head h2 { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+.cnr-corner-head p { margin-top: 3px; font-size: 12.5px; color: #7a6552; }
+.cnr-corner-count {
+  flex: none;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #fff1da;
+  color: #8a5a21;
+  font-size: 12px;
+  font-weight: 800;
+}
+.cnr-grade-tabs {
+  display: flex;
+  gap: 5px;
+  margin: 0 2px 12px;
+  padding: 4px;
+  border-radius: 16px;
+  background: #f5e5cd;
+}
+.cnr-grade-tab {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding: 9px 6px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #8a6a45;
+  line-height: 1.25;
+}
+.cnr-grade-tab span { font-size: 11.5px; font-weight: 700; opacity: 0.85; }
+.cnr-grade-tab b { font-size: 11.5px; padding: 1px 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.65); }
+.cnr-grade-tab.is-on { background: #fff; color: #7a3b16; box-shadow: 0 3px 10px rgba(120, 86, 50, 0.14); }
+.cnr-grade-tab.is-on b { background: #ffe4c8; color: #a14a17; }
+.cnr-section { margin-top: 14px; }
+.cnr-section:first-child { margin-top: 4px; }
+.cnr-section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: 0 4px 2px;
+}
+.cnr-section-head h3 { font-size: 15.5px; font-weight: 800; letter-spacing: -0.01em; color: #2d2118; }
+.cnr-section-head h3 small { margin-left: 5px; font-size: 11.5px; font-weight: 700; color: #b5532f; }
+.cnr-section-head .cnr-cat-count { margin-left: auto; font-size: 11.5px; font-weight: 800; color: #a38464; }
+.cnr-section-sub { margin: 0 4px 8px; font-size: 11.5px; color: #8a7663; }
+.cnr-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 146px;
+  gap: 11px;
+  overflow-x: auto;
+  padding: 2px 2px 8px;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.cnr-row::-webkit-scrollbar { display: none; }
+.cnr-card { min-width: 0; scroll-snap-align: start; }
+.cnr-card-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+}
+.cnr-cover {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  padding: 20px 8px 18px;
+  overflow: hidden;
+  border-radius: 9px 13px 13px 9px;
+  border: 1px solid rgba(110, 75, 35, 0.18);
+  background:
+    radial-gradient(circle at 50% 14%, #fffdf8 0%, #fbf0dc 56%, #f0ddbd 100%);
+  box-shadow: 0 8px 16px rgba(85, 55, 25, 0.16), inset 0 2px 0 rgba(255, 255, 255, 0.7);
+  text-align: center;
+}
+.cnr-cover::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid rgba(181, 83, 47, 0.22);
+  border-radius: 6px 9px 9px 6px;
+  pointer-events: none;
+}
+.cnr-cover-spine {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 8px;
+  background: linear-gradient(90deg, rgba(55, 32, 8, 0.2), rgba(255, 255, 255, 0.15) 55%, rgba(60, 35, 10, 0));
+}
+.cnr-cover-grade {
+  position: absolute;
+  top: 11px;
+  left: 15px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #b5532f;
+  letter-spacing: 0.02em;
+}
+.cnr-cover-bonus {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #b5532f;
+  color: #fff7ed;
+  font-size: 9.5px;
+  font-weight: 800;
+}
+.cnr-cover-hz {
+  margin-top: 6px;
+  font-size: 21px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: #2d2118;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.cnr-cover.py-long .cnr-cover-hz { font-size: 15px; line-height: 1.3; }
+.cnr-cover-py {
+  padding: 0 4px;
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: #8a6a45;
+}
+.cnr-cover-ko {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #5a4636;
+  word-break: keep-all;
+}
+.cnr-cover-mic {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  right: 10px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #7f6c5b;
+}
+.cnr-card-copy { display: grid; gap: 2px; padding: 0 2px; }
+.cnr-card-lesson { font-size: 10.5px; font-weight: 800; color: #b5532f; letter-spacing: 0.02em; }
+.cnr-card-title { font-size: 14px; line-height: 1.3; font-weight: 800; letter-spacing: -0.02em; color: #2d2118; word-break: keep-all; }
+.cnr-card-author { font-size: 11.5px; color: #7f6c5b; }
+.cnr-card-line { font-size: 11px; color: #9a8471; }
+.cnr-foot {
+  margin: 8px 4px 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #9a8570;
+}
+
+@media (min-width: 700px) {
+  .cnr-row {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-columns: auto;
+    gap: 12px;
+    overflow: visible;
+  }
+  .cnr-card-btn { flex-direction: row; align-items: flex-start; gap: 10px; }
+  .cnr-cover { flex: none; width: 88px; padding: 16px 5px 14px; }
+  .cnr-cover-hz { font-size: 15px; }
+  .cnr-cover.py-long .cnr-cover-hz { font-size: 11.5px; }
+  .cnr-cover-py { font-size: 8.5px; }
+  .cnr-cover-ko { display: none; }
+  .cnr-cover-grade { top: 8px; left: 12px; font-size: 9px; }
+  .cnr-cover-mic { bottom: 7px; font-size: 9px; }
+  .cnr-card-copy { padding-top: 2px; }
+}
+
+/* 교과서 낭독 리더의 공식 원음 바 */
+.cnr-official {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 12px;
+  padding: 12px 12px 12px;
+  border: 1px solid #f1d6b4;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #fffaf2 0%, #fdf0dc 100%);
+}
+.cnr-official[hidden] { display: none; }
+.cnr-official-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+.cnr-official-label { font-size: 14.5px; font-weight: 800; color: #8a3d14; }
+.cnr-official-sub { font-size: 12px; color: #8a6a45; font-weight: 700; }
+.cnr-official-audio { width: 100%; height: 40px; accent-color: #e2702f; }
+.cnr-official-audio[hidden] { display: none; }
+.cnr-official-note { font-size: 12px; line-height: 1.55; color: #8a5a35; }
+.cnr-official-note[hidden] { display: none; }
+.cnr-official-link {
+  justify-self: start;
+  text-decoration: none;
+  background: #ff8a4c !important;
+  border-color: #ff8a4c !important;
+  color: #fff !important;
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 13.5px;
+}
