@@ -835,6 +835,8 @@ input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.55; margin-le
 .zh-wd-hz { font-size: 22px; font-weight: 800; color: #2d2118; }
 .zh-wd-py { font-size: 14px; font-weight: 800; color: #c0392b; }
 .zh-wd-ko { font-size: 14px; color: #4c4038; flex: 1 1 auto; }
+/* v41: 교과서 낭독은 낱말 TTS 대신 공식 원음으로 — 낱말 카드의 작은 안내 */
+.zh-wd-note { font-size: 11.5px; font-weight: 700; color: #a2805f; white-space: nowrap; }
 .zh-word-detail .say-btn { margin-top: 0; }
 
 @media (min-width: 768px) {
@@ -1131,6 +1133,22 @@ body.has-nl-badge .toast { bottom: calc(var(--tabbar-h) + 92px + env(safe-area-i
 .line-say:active { transform: scale(0.94); background: #fff3eb; }
 .line-say.is-on { background: #ffefe3; border-color: #ffb286; box-shadow: 0 0 0 4px rgba(255, 168, 120, 0.18); }
 .line-say.is-on .say-ico { animation: say-pulse 0.9s ease-in-out infinite; }
+/* v41: 교과서 낭독 문장 옆 — 원음 🔊 왼쪽에 작은 TTS 버튼 (TTS 로 따로 읽어 주기) */
+.line-tts {
+  float: right;
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 44px; min-height: 44px; margin: 0 6px 6px 0; padding: 0 11px;
+  font-size: 11.5px; font-weight: 800; letter-spacing: 0.02em; line-height: 1;
+  border-radius: 999px;
+  background: #fff; border: 1.5px dashed #e6b98f; color: #a65a26;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+}
+.zh-line-row .line-tts { margin-top: 12px; }
+.zh-sentences.no-pinyin .zh-line-row .line-tts { margin-top: 0; }
+.line-tts:active { transform: scale(0.94); background: #fff3eb; }
+.line-tts.is-on { background: #ffefe3; border-color: #ffb286; box-shadow: 0 0 0 4px rgba(255, 168, 120, 0.18); }
+@media (prefers-reduced-motion: reduce) { .line-tts.is-on { animation: none; } }
 @keyframes say-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.14); } }
 @media (prefers-reduced-motion: reduce) { .line-say.is-on .say-ico { animation: none; } }
 /* 한자 한 칸 — 글자 아래(병음 위) 기준을 맞춰 바닥을 일직선으로 */
@@ -1140,6 +1158,7 @@ body.has-nl-badge .toast { bottom: calc(var(--tabbar-h) + 92px + env(safe-area-i
 @media (min-width: 768px) {
   .speed-chip { font-size: 12.5px; padding: 4px 10px; }
   .line-say { width: 48px; height: 48px; min-height: 48px; font-size: 21px; margin-left: 14px; }
+  .line-tts { height: 48px; min-height: 48px; padding: 0 13px; font-size: 12.5px; }
 }
 
 /* ---------------------------------------------- 정적 배포본(GitHub Pages) 분기

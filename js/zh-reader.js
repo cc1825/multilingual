@@ -109,7 +109,18 @@
     bundleCount: 0,
     bundlePromise: null,
     /** v40 🎓 중국어 교과서 낭독 — data/cn-textbook-recitation.json 항목 (id → 책). `내 책` 목록에는 넣지 않는다 */
-    recite: {}
+    recite: {},
+    /** v41 교과서 공식 원음 재생 상태 — 지금 <audio> 에 물린 원음 주소·재생 가능·불러오는 중·hls.js 인스턴스 */
+    reciteSrc: '',
+    recitePlayable: false,
+    reciteLoading: false,
+    reciteHls: null,
+    hlsLibPromise: null,
+    /** v41 문장 구간 재생 — generation 번호·끝나는 시각(초)·지금 트는 문장 번호·프로그램 시크 중 */
+    reciteSeq: 0,
+    reciteStopAt: null,
+    reciteSliceIdx: null,
+    reciteSeeking: false
   };
 
   /* ------------------------------------------------------------ utilities */
@@ -1237,6 +1248,7 @@
       book.officialUrl = raw.officialUrl || '';
       book.audioUrl = raw.audioUrl || '';
       book.audioKind = raw.audioKind || '';
+      book.ts = Array.isArray(raw.ts) ? raw.ts : null;
       book.sentKo = raw.sentKo || null;
       book.wordKo = sharedWordKo || raw.wordKo || null;
       n += 1;
@@ -2712,35 +2724,156 @@
     renderBook(book);
   }
 
-  /** v40: 교과서 낭독 리더의 공식 원음 바 — 央广网 원음이 https로 바로 열리면 <audio>, 아니면 공식 페이지 버튼 */
+  /** v40: 교과서 낭독 리더의 공식 원음 바 — 央广网 원음이 https로 바로 열리면 <audio>, 아니면 공식 페이지 버튼
+   *  v41: Safari 는 HLS(m3u8)를 그대로 재생하고, Chrome·갤럭시 탭처럼 HLS 를 모르는 브라우저는
+   *       hls.js 로 이어 받는다. 교과서 낭독에서는 TTS(speechSynthesis)를 쓰지 않고 공식 원음만 재생한다. */
   var HLS_TYPE = 'application/vnd.apple.mpegurl';
+  var HLS_LIB = 'vendor/hls.min.js';
   function hlsPlayable(audio) {
     try { return Boolean(audio && audio.canPlayType && audio.canPlayType(HLS_TYPE) !== ''); } catch (e) { return false; }
   }
   function pauseReciteAudio() {
     var audio = $('#zhReciteAudio');
+    state.reciteStopAt = null;
+    state.reciteSliceIdx = null;
+    state.reciteSeeking = false;
+    state.reciteSeq = (state.reciteSeq || 0) + 1;
     if (!audio) return;
     try { if (!audio.paused) audio.pause(); } catch (e) { /* */ }
   }
+  function destroyReciteHls() {
+    if (state.reciteHls) {
+      try { state.reciteHls.destroy(); } catch (e) { /* */ }
+      state.reciteHls = null;
+    }
+  }
   function resetReciteAudio() {
     var audio = $('#zhReciteAudio');
+    destroyReciteHls();
+    state.reciteSrc = '';
+    state.recitePlayable = false;
+    state.reciteLoading = false;
     if (!audio) return;
     try { audio.pause(); } catch (e) { /* */ }
     if (audio.getAttribute('src')) { audio.removeAttribute('src'); try { audio.load(); } catch (e2) { /* */ } }
   }
-  function renderReciteBar(book) {
-    var bar = $('#zhReciteBar');
+  /** hls.js 는 HLS 를 모르는 브라우저(Chrome·갤럭시 탭 등)에서만 필요할 때 불러온다 */
+  function loadHlsLib() {
+    if (root.Hls && typeof root.Hls.isSupported === 'function' && root.Hls.isSupported()) return Promise.resolve(root.Hls);
+    if (state.hlsLibPromise) return state.hlsLibPromise;
+    state.hlsLibPromise = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = assetUrl(HLS_LIB);
+      s.async = true;
+      s.onload = function () {
+        var H = root.Hls;
+        if (H && typeof H.isSupported === 'function' && H.isSupported()) resolve(H);
+        else { state.hlsLibPromise = null; reject(new Error('hls-unsupported')); }
+      };
+      s.onerror = function () { state.hlsLibPromise = null; reject(new Error('hls-load')); };
+      document.head.appendChild(s);
+    });
+    return state.hlsLibPromise;
+  }
+  function reciteUnplayableNote() {
+    return '이 브라우저는 央广网의 2023년 원음 형식(HLS)을 바로 재생하지 못해요 — 아이폰·아이패드(Safari)에서는 여기서 바로 들리고, 지금은 아래 버튼으로 央广网 공식 페이지에서 들어 주세요.';
+  }
+  /** 원음 바의 모양(오디오 플레이어·안내·공식 페이지 버튼)을 상태에 맞춘다 */
+  function setReciteUi(book, mode) {
     var audio = $('#zhReciteAudio');
     var link = $('#zhReciteLink');
     var note = $('#zhReciteNote');
+    var playable = mode === 'native' || mode === 'hls';
+    if (audio) audio.hidden = !playable;
+    if (link) {
+      link.href = (book && book.officialUrl) || 'https://edu.cnr.cn/eduzt/ywkwsfsd/';
+      link.textContent = playable ? '🎙 央广网 공식 페이지 열기 ↗' : '🎙 공식 아나운서 낭독 듣기 ↗';
+    }
+    if (note) {
+      if (playable) {
+        note.hidden = true;
+        note.textContent = '';
+      } else {
+        note.hidden = false;
+        note.textContent = mode === 'loading' ? '공식 원음을 불러오는 중…' : reciteUnplayableNote();
+      }
+    }
+    state.recitePlayable = playable;
+    state.reciteLoading = mode === 'loading';
+    speakAllButton();
+  }
+  /** 책마다 고른 배속을 공식 원음에도 그대로 (playbackRate) */
+  function applyReciteRate(book) {
+    var audio = $('#zhReciteAudio');
+    var b = book || currentBook();
+    if (!audio || !b || !b.recite) return;
+    var rate = speedOf(b.id);
+    try { audio.defaultPlaybackRate = rate; audio.playbackRate = rate; } catch (e) { /* */ }
+  }
+  function prepareReciteNative(book) {
+    var audio = $('#zhReciteAudio');
+    if (!audio) return;
+    destroyReciteHls();
+    if (state.reciteSrc !== book.audioUrl) {
+      try { audio.pause(); } catch (e) { /* */ }
+      audio.setAttribute('src', book.audioUrl);
+      state.reciteSrc = book.audioUrl;
+      try { audio.load(); } catch (e2) { /* */ }
+    }
+    applyReciteRate(book);
+    setReciteUi(book, 'native');
+  }
+  function prepareReciteHls(book) {
+    var audio = $('#zhReciteAudio');
+    var url = book.audioUrl;
+    if (!audio) return;
+    if (state.reciteHls && state.reciteSrc === url) { setReciteUi(book, 'hls'); return; }
+    destroyReciteHls();
+    if (state.reciteSrc !== url) {
+      try { audio.pause(); } catch (e) { /* */ }
+      if (audio.getAttribute('src')) { try { audio.removeAttribute('src'); audio.load(); } catch (e2) { /* */ } }
+      state.reciteSrc = url;
+    }
+    setReciteUi(book, 'loading');
+    loadHlsLib().then(function (H) {
+      if (state.currentId !== book.id || state.reciteSrc !== url) return;
+      destroyReciteHls();
+      var hls = new H({ audioOnly: true });
+      state.reciteHls = hls;
+      hls.on(H.Events.MANIFEST_PARSED, function () {
+        if (state.reciteHls !== hls) return;
+        applyReciteRate(book);
+        setReciteUi(book, 'hls');
+      });
+      hls.on(H.Events.ERROR, function (ev, data) {
+        if (state.reciteHls !== hls) return;
+        if (data && data.fatal) {
+          destroyReciteHls();
+          setReciteUi(book, 'none');
+        }
+      });
+      hls.loadSource(url);
+      hls.attachMedia(audio);
+    }).catch(function () {
+      if (state.currentId !== book.id) return;
+      setReciteUi(book, 'none');
+    });
+  }
+  function renderReciteBar(book) {
+    var bar = $('#zhReciteBar');
     var label = $('#zhReciteLabel');
     var sub = $('#zhReciteSub');
     if (!bar) return;
+    // 책을 바꾸면 문장 구간 재생·하이라이트를 처음 상태로
+    state.reciteStopAt = null;
+    state.reciteSliceIdx = null;
+    state.reciteSeeking = false;
+    state.reciteSeq = (state.reciteSeq || 0) + 1;
+    markReadingSentence(null);
     if (!book || !book.recite) {
       bar.hidden = true;
       resetReciteAudio();
-      if (audio) audio.hidden = true;
-      if (note) note.hidden = true;
+      speakAllButton();
       return;
     }
     bar.hidden = false;
@@ -2751,33 +2884,148 @@
         book.lesson + ' 《' + book.title + '》' + (book.lessonKo ? ' · ' + book.lessonKo : '')
       ].filter(Boolean).join(' · ');
     }
-    var playable = Boolean(book.audioUrl) && (book.audioKind === 'm4a' || (book.audioKind === 'hls' && hlsPlayable(audio)));
-    if (audio) {
-      if (playable) {
-        audio.hidden = false;
-        if (audio.getAttribute('src') !== book.audioUrl) {
-          try { audio.pause(); } catch (e) { /* */ }
-          audio.setAttribute('src', book.audioUrl);
-          try { audio.load(); } catch (e2) { /* */ }
-        }
-      } else {
-        audio.hidden = true;
-        resetReciteAudio();
+    if (!book.audioUrl) { destroyReciteHls(); state.reciteSrc = ''; setReciteUi(book, 'none'); return; }
+    var audio = $('#zhReciteAudio');
+    if (book.audioKind === 'hls' && !hlsPlayable(audio)) prepareReciteHls(book);
+    else prepareReciteNative(book);
+  }
+  /** 교과서 「원음 듣기」 버튼 — 공식 원음 <audio> 를 통째로 틀고 멈춘다 (TTS 를 쓰지 않는다) */
+  function toggleReciteAudio() {
+    var book = currentBook();
+    var audio = $('#zhReciteAudio');
+    if (!book || !book.recite || !audio) return;
+    if (state.reciteLoading) { toast('공식 원음을 불러오는 중이에요'); return; }
+    if (!state.recitePlayable) {
+      toast('이 브라우저에서는 공식 원음을 바로 틀 수 없어요. 아래 央广网 공식 페이지에서 들어 주세요.', true);
+      return;
+    }
+    if (audio.paused || audio.ended) {
+      applyReciteRate(book);
+      // 통째로 듣기 — 문장 구간(reciteStopAt)은 지우고, 지금 시각부터 이어서
+      state.reciteStopAt = null;
+      state.reciteSliceIdx = null;
+      state.reciteSeq += 1;
+      if (audio.ended) { try { audio.currentTime = 0; } catch (e) { /* */ } }
+      var p = null;
+      try { p = audio.play(); } catch (e) { p = null; }
+      if (p && typeof p.then === 'function') {
+        p.catch(function () {
+          toast('원음을 틀지 못했어요. 한 번 더 눌러 주세요.', true);
+          speakAllButton();
+        });
       }
+    } else {
+      try { audio.pause(); } catch (e) { /* */ }
+      state.reciteStopAt = null;
+      state.reciteSeq += 1;
     }
-    if (link) {
-      link.href = book.officialUrl || 'https://edu.cnr.cn/eduzt/ywkwsfsd/';
-      link.textContent = playable ? '🎙 央广网 공식 페이지 열기 ↗' : '🎙 공식 아나운서 낭독 듣기 ↗';
+    speakAllButton();
+  }
+
+  /* ------------------------- v41 교과서 낭독 — 문장별 원음 구간 재생(시크 + 끝에서 멈춤) */
+  function reciteTimes(book, idx) {
+    var ts = book && book.recite ? book.ts : null;
+    if (!ts || !(idx >= 0) || idx >= ts.length) return null;
+    var t = ts[idx];
+    if (!t || typeof t.start !== 'number' || typeof t.end !== 'number' || t.end <= t.start) return null;
+    return { start: Math.max(0, t.start), end: t.end };
+  }
+  /** 지금 시각(t 초)이 들어 있는 문장 번호 — 문장 사이(무음)면 null */
+  function reciteHighlightIdx(book, t) {
+    var ts = book && book.ts;
+    if (!ts || !ts.length) return null;
+    for (var i = 0; i < ts.length; i += 1) {
+      if (t >= ts[i].start - 0.05 && t < ts[i].end - 0.02) return i;
     }
-    if (note) {
-      if (playable) {
-        note.hidden = true;
-        note.textContent = '';
-      } else {
-        note.hidden = false;
-        note.textContent = '이 브라우저는 央广网의 2023년 원음 형식(HLS)을 바로 재생하지 못해요 — 아이폰·아이패드(Safari)에서는 여기서 바로 들리고, 지금은 아래 버튼으로 央广网 공식 페이지에서 들어 주세요.';
+    return null;
+  }
+  /** iOS Safari 는 pause → currentTime → seeked(또는 짧은 타임아웃) → play 순서로 해야 시크가 먹는다 */
+  function reciteSeekPlay(target, seq) {
+    var audio = $('#zhReciteAudio');
+    if (!audio || seq !== state.reciteSeq) return;
+    target = Math.max(0, Number(target) || 0);
+    var go = function () {
+      if (seq !== state.reciteSeq) return;
+      var p = null;
+      try { p = audio.play(); } catch (e) { p = null; }
+      if (p && typeof p.then === 'function') {
+        p.catch(function () {
+          if (seq !== state.reciteSeq) return;
+          toast('원음을 틀지 못했어요. 한 번 더 눌러 주세요.', true);
+          speakAllButton();
+        });
       }
+    };
+    if (audio.readyState < 1) {
+      // 아직 메타데이터 전(또는 hls.js 가 붙지 전) — 준비되면 다시 시도하고, 늦으면 그냥 재생부터 한다
+      var onMeta = function () {
+        audio.removeEventListener('loadedmetadata', onMeta);
+        audio.removeEventListener('canplay', onMeta);
+        if (seq === state.reciteSeq) reciteSeekPlay(target, seq);
+      };
+      audio.addEventListener('loadedmetadata', onMeta);
+      audio.addEventListener('canplay', onMeta);
+      root.setTimeout(function () {
+        audio.removeEventListener('loadedmetadata', onMeta);
+        audio.removeEventListener('canplay', onMeta);
+        if (seq !== state.reciteSeq) return;
+        if (audio.readyState >= 1) reciteSeekPlay(target, seq); else go();
+      }, 1800);
+      return;
     }
+    if (Math.abs((Number(audio.currentTime) || 0) - target) < 0.05) { go(); return; }
+    try { audio.pause(); } catch (e) { /* */ }
+    var done = false;
+    var finish = function () {
+      if (done) return;
+      done = true;
+      state.reciteSeeking = false;
+      root.clearTimeout(timer);
+      audio.removeEventListener('seeked', finish);
+      go();
+    };
+    var timer = root.setTimeout(finish, 450);
+    audio.addEventListener('seeked', finish);
+    state.reciteSeeking = true;
+    try { audio.currentTime = target; } catch (e) { finish(); }
+  }
+  /** TTS 목소리를 바로 멈춘다 (원음 재생을 시작할 때 겹치지 않게) */
+  function stopTtsVoice() {
+    var tts = root.EunseoTTS;
+    if (tts && typeof tts.stop === 'function') tts.stop();
+    else if (root.speechSynthesis) { try { root.speechSynthesis.cancel(); } catch (e) { /* */ } }
+  }
+  /** 문장 하나의 원음 구간만 재생 — start 로 시크해 틀고 end 에서 멈춘다 */
+  function playReciteSentence(idx) {
+    var book = currentBook();
+    var audio = $('#zhReciteAudio');
+    if (!book || !book.recite || !audio) return;
+    var times = reciteTimes(book, idx);
+    if (!times) { toast('이 문장은 아직 원음 구간이 없어요', true); return; }
+    if (state.reciteLoading) { toast('공식 원음을 불러오는 중이에요'); return; }
+    if (!state.recitePlayable) {
+      toast('이 브라우저에서는 공식 원음을 바로 틀 수 없어요. 아래 央广网 공식 페이지에서 들어 주세요.', true);
+      return;
+    }
+    // TTS 가 읽고 있으면 멈추고 원음으로 넘어간다
+    if (state.speakingAll) stopSpeakAll(); else stopTtsVoice();
+    clearLineSay();
+    applyReciteRate(book);
+    state.reciteSeq += 1;
+    var seq = state.reciteSeq;
+    state.reciteStopAt = times.end;
+    state.reciteSliceIdx = idx;
+    markReadingSentence(idx);
+    reciteSeekPlay(times.start, seq);
+    speakAllButton();
+  }
+  /** 문장 구간 재생이 끝(end)에 닿았을 때 — 그 자리에서 멈춘다 */
+  function finishReciteSlice() {
+    var audio = $('#zhReciteAudio');
+    state.reciteStopAt = null;
+    state.reciteSeq += 1;
+    if (audio) { try { audio.pause(); } catch (e) { /* */ } }
+    speakAllButton();
   }
 
   function renderBook(book) {
@@ -2877,6 +3125,8 @@
   function renderZhSentences(book) {
     var box = $('#zhSentences');
     if (!box) return;
+    // v41: 교과서 낭독은 TTS 대신 공식 원음의 문장 구간(ts)을 잘라 재생한다
+    var isRecite = Boolean(book.recite);
     var sentences = splitSentences(book.text, 'zh');
     box.innerHTML = sentences.map(function (sent, idx) {
       var py = pinyinArray(sent);
@@ -2896,7 +3146,10 @@
         '<article class="zh-sentence" data-idx="' + idx + '">' +
         '<div class="zh-line-row">' +
         '<div class="zh-line">' +
-        '<button type="button" class="say-btn line-say" data-book-speak="zh-CN" data-text="' + esc(sent) + '" aria-label="중국어로 듣기" title="이 문장 읽어 주기"><span class="say-ico" aria-hidden="true">🔊</span></button>' +
+        (isRecite
+          ? '<button type="button" class="say-btn line-tts" data-book-tts="zh-CN" data-text="' + esc(sent) + '" aria-label="TTS로 이 문장 읽어 주기" title="TTS 목소리로 이 문장 읽어 주기"><span aria-hidden="true">TTS</span></button>'
+          : '') +
+        '<button type="button" class="say-btn line-say" data-book-speak="zh-CN" data-text="' + esc(sent) + '" aria-label="' + (isRecite ? '원음으로 이 문장 듣기' : '중국어로 듣기') + '" title="' + (isRecite ? '공식 원음에서 이 문장 구간만 듣기' : '이 문장 읽어 주기') + '"><span class="say-ico" aria-hidden="true">🔊</span></button>' +
         rubyHtml(sent, py) + '</div>' +
         '</div>' +
         '<div class="zh-sentence-foot">' +
@@ -3118,11 +3371,14 @@
     box.hidden = false;
     box.setAttribute('data-word', w);
     var missing = code === 'ko' ? '이 낱말은 풀이가 없어요. 소리 내어 읽어 보세요.' : '뜻을 아직 몰라요. 소리로 먼저 익혀 보세요.';
+    var recite = Boolean(currentBook() && currentBook().recite);
     box.innerHTML =
       '<span class="zh-wd-hz">' + esc(w) + '</span>' +
       (py ? '<span class="zh-wd-py">' + esc(py) + '</span>' : '') +
       '<span class="zh-wd-ko">' + (ko ? esc(ko) : missing) + '</span>' +
-      '<button type="button" class="say-btn" data-book-speak="' + voiceOf(code) + '" data-text="' + esc(w) + '" aria-label="소리로 듣기">🔊</button>';
+      (recite
+        ? '<span class="zh-wd-note">발음은 위 🎙 공식 원음으로 들어요</span>'
+        : '<button type="button" class="say-btn" data-book-speak="' + voiceOf(code) + '" data-text="' + esc(w) + '" aria-label="소리로 듣기">🔊</button>');
   }
 
   /* ----------------------------------------------------------- 읽기 속도 */
@@ -3147,6 +3403,8 @@
     map[id] = v;
     writeLS(LS.speed, map);
     renderSpeedChips();
+    var cb = currentBook();
+    if (cb && cb.recite && cb.id === id) applyReciteRate(cb);
   }
 
   /** 노션에 새로 올리며 책 id 가 바뀌면 배속도 그 id 로 따라간다 */
@@ -3183,7 +3441,7 @@
 
   /* ----------------------------------------------------- 재생 중 표시(손끝 피드백) */
   function clearLineSay() {
-    var on = $$('.line-say.is-on');
+    var on = $$('.line-say.is-on, .line-tts.is-on');
     for (var i = 0; i < on.length; i += 1) on[i].classList.remove('is-on');
   }
 
@@ -3192,12 +3450,31 @@
     if (btn) btn.classList.add('is-on');
   }
 
-  /** '전체 읽기' 버튼 글자 — 읽는 중에는 ⏸ 일시중지, 멈춘 자리에서 쉬는 중에는 ▶ 이어 읽기 */
+  /** '전체 읽기' 버튼 글자 — 읽는 중에는 ⏸ 일시중지, 멈춘 자리에서 쉬는 중에는 ▶ 이어 읽기
+   *  교과서 낭독(v41)은 #zhReadAll = 공식 원음 통째로 듣기, #zhReadTts = TTS 로 읽어 주기 두 버튼을 둘 다 보여 준다 */
   function speakAllButton() {
     var b = $('#zhReadAll');
+    var t = $('#zhReadTts');
     if (!b) return;
+    var book = currentBook();
+    if (book && book.recite) {
+      var audio = $('#zhReciteAudio');
+      var playing = Boolean(audio && !audio.hidden && !audio.paused && !audio.ended && !state.speakingAll);
+      b.hidden = !state.recitePlayable;
+      b.textContent = playing ? '⏸ 원음 멈춤' : '🎙 원음 듣기';
+      b.setAttribute('aria-label', playing ? '공식 원음 일시중지' : '공식 아나운서 원음 듣기');
+      if (t) {
+        t.hidden = false;
+        if (state.speakingAll) t.textContent = state.speakingPaused ? '▶ TTS 이어 읽기' : '⏸ TTS 일시중지';
+        else t.textContent = '🔊 TTS 읽기';
+      }
+      return;
+    }
+    b.hidden = false;
+    b.setAttribute('aria-label', '전체 읽기');
     if (state.speakingAll) b.textContent = state.speakingPaused ? '▶ 이어 읽기' : '⏸ 일시중지';
     else b.textContent = '🔊 전체 읽기';
+    if (t) t.hidden = true;
   }
   function markReadingSentence(idx) {
     var on = $$('.zh-sentence.is-speaking');
@@ -3718,7 +3995,9 @@
         cb.openSentenceSheet(sent, {
           lang: code,
           chapterLabel: book.title,
-          onSpeak: function () { speakNow(sent, voiceOf(code)); }
+          onSpeak: book.recite
+            ? function () { playReciteSentence(sidx); }
+            : function () { speakNow(sent, voiceOf(code)); }
         });
       }
       sentences.addEventListener('pointerdown', function (e) {
@@ -3770,8 +4049,17 @@
       sentences.addEventListener('selectstart', function (e) { e.preventDefault(); });
       sentences.addEventListener('click', function (e) {
         if (Date.now() - zhLongAt < 550) return;
+        var ttsBtn = e.target.closest('[data-book-tts]');
+        if (ttsBtn) { speakNow(ttsBtn.getAttribute('data-text'), ttsBtn.getAttribute('data-book-tts'), ttsBtn); return; }
         var say = e.target.closest('[data-book-speak]');
-        if (say) { speakNow(say.getAttribute('data-text'), say.getAttribute('data-book-speak'), say); return; }
+        if (say) {
+          var curBook = currentBook();
+          if (curBook && curBook.recite) {
+            var art = say.closest('.zh-sentence');
+            playReciteSentence(art ? Number(art.getAttribute('data-idx')) : -1);
+          } else speakNow(say.getAttribute('data-text'), say.getAttribute('data-book-speak'), say);
+          return;
+        }
         var chip = e.target.closest('.zh-word');
         if (chip) { showWordDetail(chip); return; }
       });
@@ -3787,9 +4075,54 @@
     }
 
     var reciteAudio = $('#zhReciteAudio');
-    if (reciteAudio) reciteAudio.addEventListener('play', function () {
-      if (state.speakingAll) stopSpeakAll();
-    });
+    if (reciteAudio) {
+      reciteAudio.addEventListener('play', function () {
+        if (state.speakingAll) stopSpeakAll(); else stopTtsVoice();
+        clearLineSay();
+        speakAllButton();
+      });
+      reciteAudio.addEventListener('pause', function () { speakAllButton(); });
+      reciteAudio.addEventListener('ended', function () {
+        state.reciteStopAt = null;
+        markReadingSentence(null);
+        speakAllButton();
+      });
+      reciteAudio.addEventListener('loadedmetadata', function () { applyReciteRate(currentBook()); });
+      // v41: 문장 구간 재생 중에는 end 에서 멈추고, 통째로 재생 중에는 지금 문장을 형광펜으로 표시한다
+      reciteAudio.addEventListener('timeupdate', function () {
+        var book = currentBook();
+        if (!book || !book.recite) return;
+        var ct = Number(reciteAudio.currentTime) || 0;
+        if (state.reciteStopAt != null) {
+          if (ct >= state.reciteStopAt - 0.02) { finishReciteSlice(); return; }
+          markReadingSentence(state.reciteSliceIdx);
+          return;
+        }
+        if (reciteAudio.paused) return;
+        markReadingSentence(reciteHighlightIdx(book, ct));
+      });
+      // 사용자가 플레이어 막대를 직접 끌면 문장 구간 재생은 풀고 통째로 듣기로
+      reciteAudio.addEventListener('seeking', function () {
+        if (state.reciteSeeking) return;
+        state.reciteStopAt = null;
+        state.reciteSliceIdx = null;
+      });
+      reciteAudio.addEventListener('seeked', function () { state.reciteSeeking = false; });
+      reciteAudio.addEventListener('canplay', function () {
+        if (!state.recitePlayable) return;
+        var note = $('#zhReciteNote');
+        if (note) { note.hidden = true; note.textContent = ''; }
+      });
+      reciteAudio.addEventListener('error', function () {
+        // hls.js 오류는 hls 이벤트에서 따로 처리한다. 공식 원음이 막혔을 때 조용히 TTS 로 넘어가지 않는다
+        if (!state.reciteSrc || state.reciteHls) return;
+        var note = $('#zhReciteNote');
+        if (note) {
+          note.hidden = false;
+          note.textContent = '공식 원음을 불러오지 못했어요 — 인터넷 연결을 확인하거나 아래 央广网 공식 페이지에서 들어 주세요.';
+        }
+      });
+    }
 
     var toggle = $('#zhTogglePinyin');
     if (toggle) toggle.addEventListener('click', function () {
@@ -3803,7 +4136,12 @@
     });
 
     var readAll = $('#zhReadAll');
-    if (readAll) readAll.addEventListener('click', speakAll);
+    if (readAll) readAll.addEventListener('click', function () {
+      if (currentBook() && currentBook().recite) toggleReciteAudio();
+      else speakAll();
+    });
+    var readTts = $('#zhReadTts');
+    if (readTts) readTts.addEventListener('click', speakAll);
 
     var redetect = $('#zhRedetect');
     if (redetect) {
