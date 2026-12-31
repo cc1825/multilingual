@@ -3205,3 +3205,93 @@ body.zs-open { overflow: hidden; }
   padding: 8px 14px;
   font-size: 13.5px;
 }
+
+/* ============================================================
+   ✨ 라마몬스 이야기책 — 8개국어 움직이는 그림책 (v43)
+   ============================================================ */
+.lama-shelf {
+  position: relative;
+  margin: 18px 0 6px;
+  padding: 16px 14px 14px;
+  border: 1px solid #f3d5e6;
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 8% 0%, rgba(255, 255, 255, 0.95), transparent 46%),
+    linear-gradient(145deg, #fff5fa 0%, #eef4ff 52%, #f1fbef 100%);
+  box-shadow: var(--shadow);
+  scroll-margin-top: 78px;
+}
+.lama-shelf[hidden] { display: none; }
+.lama-shelf-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 2px 4px 12px;
+}
+.lama-shelf-head h2 { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+.lama-shelf-head p { margin-top: 3px; font-size: 12.5px; color: #7a6552; }
+.lama-shelf-badge {
+  flex: none;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #ffe6f1;
+  color: #c2477a;
+  font-size: 12px;
+  font-weight: 800;
+}
+.lama-book {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  text-decoration: none;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid #f3dfea;
+  border-radius: 18px;
+  padding: 10px 14px 10px 10px;
+  box-shadow: 0 6px 16px rgba(140, 100, 160, 0.12);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.lama-book:hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(140, 100, 160, 0.2); }
+.lama-book:active { transform: scale(0.995); }
+.lama-book-art {
+  flex: 0 0 44%;
+  max-width: 360px;
+  min-width: 0;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 3px solid #fff;
+  box-shadow: 0 6px 16px rgba(110, 80, 150, 0.2);
+  background: #fff;
+}
+.lama-book-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.lama-book-copy { display: grid; gap: 4px; min-width: 0; flex: 1 1 auto; }
+.lama-book-series { font-size: 11.5px; font-weight: 800; color: #c2477a; letter-spacing: 0.02em; }
+.lama-book-title { font-size: 19px; line-height: 1.28; font-weight: 800; letter-spacing: -0.02em; color: #3e2f66; word-break: keep-all; }
+.lama-book-langs { font-size: 12px; font-weight: 700; color: #6a5a86; line-height: 1.45; }
+.lama-book-line { font-size: 12.5px; color: #7a6a92; line-height: 1.45; }
+.lama-book-go {
+  align-self: flex-start;
+  margin-top: 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffa8c5, #ff86ae);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 4px 10px rgba(255, 120, 160, 0.36);
+}
+@media (max-width: 560px) {
+  .lama-book { flex-direction: column; align-items: stretch; gap: 10px; padding: 10px; }
+  .lama-book-art { flex: none; width: 100%; max-width: none; }
+  .lama-book-title { font-size: 17px; }
+  .lama-book-go { align-self: stretch; justify-content: center; padding: 11px 14px; font-size: 14px; min-height: 44px; }
+}
+@media (min-width: 700px) {
+  .lama-shelf { scroll-margin-top: 132px; }
+}

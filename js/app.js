@@ -1237,6 +1237,10 @@
     if (window.Storybooks && typeof window.Storybooks.renderShelf === 'function') {
       window.Storybooks.renderShelf();
     }
+    // ✨ 라마몬스 이야기책 (v43) — 8개국어 움직이는 그림책 카드
+    if (window.LamamonsShelf && typeof window.LamamonsShelf.renderShelf === 'function') {
+      window.LamamonsShelf.renderShelf();
+    }
   }
 
   function stageExists(value) {
