@@ -120,7 +120,11 @@
     reciteSeq: 0,
     reciteStopAt: null,
     reciteSliceIdx: null,
-    reciteSeeking: false
+    reciteSeeking: false,
+    /** v42 교과서 TTS — 미리 만든 XiaoyiNeural MP3 (<audio>) · 재생 번호 · 지금 읽는 문장 */
+    ttsAudio: null,
+    ttsSeq: 0,
+    ttsIdx: -1
   };
 
   /* ------------------------------------------------------------ utilities */
@@ -3008,7 +3012,8 @@
       return;
     }
     // TTS 가 읽고 있으면 멈추고 원음으로 넘어간다
-    if (state.speakingAll) stopSpeakAll(); else stopTtsVoice();
+    if (state.speakingAll) stopSpeakAll(); else { stopTtsVoice(); stopReciteTtsAudio(); }
+    state.ttsIdx = -1;
     clearLineSay();
     applyReciteRate(book);
     state.reciteSeq += 1;
@@ -3026,6 +3031,131 @@
     state.reciteSeq += 1;
     if (audio) { try { audio.pause(); } catch (e) { /* */ } }
     speakAllButton();
+  }
+
+  /* ---------------------- v42 교과서 TTS — 미리 만든 zh-CN-XiaoyiNeural(아이 목소리 톤) MP3
+     · data/cn-textbook-tts/<항목 id>-<문장 번호 01부터>.mp3 (--rate=-5%, 문장마다 한 파일)
+     · 파일이 없거나 막히면 그 문장만 기기 TTS(speechSynthesis)로 대신 읽는다 */
+  function reciteTtsAudioEl() {
+    if (state.ttsAudio) return state.ttsAudio;
+    var a = new Audio();
+    a.preload = 'auto';
+    try { a.setAttribute('playsinline', ''); } catch (e) { /* */ }
+    state.ttsAudio = a;
+    return a;
+  }
+  function reciteTtsUrl(book, idx) {
+    var n = idx + 1;
+    var pad = n < 10 ? '0' + n : String(n);
+    return assetUrl('data/cn-textbook-tts/' + book.id + '-' + pad + '.mp3');
+  }
+  function stopReciteTtsAudio() {
+    state.ttsSeq += 1;
+    var a = state.ttsAudio;
+    if (!a) return;
+    try { a.onended = null; a.onerror = null; } catch (e) { /* */ }
+    try { a.pause(); } catch (e2) { /* */ }
+  }
+  function applyReciteTtsRate(book) {
+    var a = state.ttsAudio;
+    var b = book || currentBook();
+    if (!a || !b || !b.recite) return;
+    var rate = speedOf(b.id);
+    try { a.defaultPlaybackRate = rate; a.playbackRate = rate; } catch (e) { /* */ }
+  }
+  /** 문장 하나 TTS — XiaoyiNeural MP3 로 읽고, 파일을 못 불러오면 기기 TTS 로 대신한다 */
+  function speakReciteTts(idx, btn) {
+    var book = currentBook();
+    if (!book || !book.recite) return;
+    var sentences = splitSentences(book.text, 'zh');
+    var text = sentences[idx];
+    if (!text) return;
+    if (state.speakingAll) stopSpeakAll();
+    stopTtsVoice();
+    pauseReciteAudio();
+    var a = reciteTtsAudioEl();
+    stopReciteTtsAudio();
+    var seq = state.ttsSeq;
+    state.ttsIdx = idx;
+    clearLineSay();
+    markReadingSentence(idx);
+    if (btn) btn.classList.add('is-on');
+    applyReciteTtsRate(book);
+    var settled = false;
+    function fallbackToSynth() {
+      if (settled || seq !== state.ttsSeq) return;
+      settled = true;
+      if (btn) btn.classList.remove('is-on');
+      speakNow(text, 'zh-CN', btn);
+    }
+    a.onended = function () {
+      if (seq !== state.ttsSeq) return;
+      state.ttsIdx = -1;
+      clearLineSay();
+      markReadingSentence(null);
+    };
+    a.onerror = function () { fallbackToSynth(); };
+    try {
+      a.pause();
+      a.setAttribute('src', reciteTtsUrl(book, idx));
+      var p = a.play();
+      if (p && typeof p.then === 'function') p.catch(function () { fallbackToSynth(); });
+    } catch (e) { fallbackToSynth(); }
+  }
+  /** 전체 TTS 읽기(교과서) — 문장마다 XiaoyiNeural MP3 를 이어 읽고, 없으면 그 문장만 기기 TTS 로 */
+  function reciteTtsStep(run) {
+    if (run !== state.speakAllRun || !state.speakingAll || state.speakingPaused) return;
+    var book = currentBook();
+    if (!book || !book.recite) { stopSpeakAll(); return; }
+    var sentences = splitSentences(book.text, 'zh');
+    if (state.speakAllIndex >= sentences.length) { stopSpeakAll(); return; }
+    var i = state.speakAllIndex;
+    markReadingSentence(i);
+    var a = reciteTtsAudioEl();
+    applyReciteTtsRate(book);
+    var done = false;
+    var fellBack = false;
+    function advance() {
+      if (done) return;
+      done = true;
+      if (run !== state.speakAllRun) return;
+      state.speakAllIndex = i + 1;
+      markReadingSentence(null);
+      root.setTimeout(function () { reciteTtsStep(run); }, 140);
+    }
+    function fallbackSpeak() {
+      if (done || fellBack || run !== state.speakAllRun) return;
+      fellBack = true;
+      var synth = root.speechSynthesis;
+      var Utter = root.SpeechSynthesisUtterance;
+      var tts = root.EunseoTTS;
+      var rate = speedRate(langInfo('zh').rate * speedOf(book.id));
+      if (tts && typeof tts.speak === 'function') {
+        if (!tts.speak(sentences[i], voiceOf('zh'), rate, { onend: advance, onerror: advance })) advance();
+        return;
+      }
+      if (synth && typeof Utter === 'function') {
+        try {
+          synth.cancel();
+          var u = new Utter(sentences[i]);
+          u.lang = voiceOf('zh');
+          u.rate = rate;
+          u.onend = advance;
+          u.onerror = advance;
+          synth.speak(u);
+          return;
+        } catch (e) { /* 아래 advance */ }
+      }
+      advance();
+    }
+    a.onended = function () { if (run === state.speakAllRun) advance(); };
+    a.onerror = function () { if (run === state.speakAllRun) fallbackSpeak(); };
+    try {
+      a.pause();
+      a.setAttribute('src', reciteTtsUrl(book, i));
+      var p = a.play();
+      if (p && typeof p.then === 'function') p.catch(function () { if (run === state.speakAllRun) fallbackSpeak(); });
+    } catch (e) { fallbackSpeak(); }
   }
 
   function renderBook(book) {
@@ -3404,7 +3534,10 @@
     writeLS(LS.speed, map);
     renderSpeedChips();
     var cb = currentBook();
-    if (cb && cb.recite && cb.id === id) applyReciteRate(cb);
+    if (cb && cb.recite && cb.id === id) {
+      applyReciteRate(cb);
+      applyReciteTtsRate(cb);
+    }
   }
 
   /** 노션에 새로 올리며 책 id 가 바뀌면 배속도 그 id 로 따라간다 */
@@ -3490,12 +3623,14 @@
     state.speakingAll = false;
     state.speakingPaused = false;
     state.speakAllIndex = 0;
+    stopReciteTtsAudio();
     if (was) {
       var tts = root.EunseoTTS;
       var synth = root.speechSynthesis;
       if (tts && typeof tts.stop === 'function') tts.stop(); else if (synth) { try { synth.cancel(); } catch (e) { /* */ } }
     }
     markReadingSentence(null);
+    clearLineSay();
     speakAllButton();
   }
 
@@ -3587,38 +3722,42 @@
     var synth = root.speechSynthesis;
     var Utter = root.SpeechSynthesisUtterance;
     var tts = root.EunseoTTS;
-    if (!synth || typeof Utter !== 'function') { toast('이 브라우저에서는 읽어 주기를 쓸 수 없어요', true); return; }
+    var book = currentBook();
+    var isRecite = Boolean(book && book.recite);
+    if (!isRecite && (!synth || typeof Utter !== 'function')) { toast('이 브라우저에서는 읽어 주기를 쓸 수 없어요', true); return; }
     if (state.speakingAll) {
       if (state.speakingPaused) {
         // 이어 읽기 — 멈춘 문장부터
         state.speakingPaused = false;
         var resumeRun = ++state.speakAllRun;
         speakAllButton();
+        if (isRecite) { reciteTtsStep(resumeRun); return; }
         if (tts && typeof tts.promote === 'function') tts.promote();
         speakAllStep(resumeRun);
       } else {
         // 일시중지 — 지금 문장 번호를 그대로 두고 소리만 끊는다
         state.speakingPaused = true;
         state.speakAllRun += 1;
-        if (tts && typeof tts.stop === 'function') tts.stop(); else synth.cancel();
+        if (isRecite) { stopReciteTtsAudio(); stopTtsVoice(); }
+        else if (tts && typeof tts.stop === 'function') tts.stop(); else synth.cancel();
         markReadingSentence(null);
         speakAllButton();
       }
       return;
     }
-    var book = currentBook();
     if (!book) return;
     var code = bookLang(book);
     var sentences = splitSentences(book.text, code);
     if (!sentences.length) return;
     pauseReciteAudio();
-    if (tts && typeof tts.stop === 'function') tts.stop(); else synth.cancel();
+    if (isRecite) { stopReciteTtsAudio(); stopTtsVoice(); }
+    else if (tts && typeof tts.stop === 'function') tts.stop(); else if (synth) { try { synth.cancel(); } catch (e) { /* */ } }
     state.speakingAll = true;
     state.speakingPaused = false;
     state.speakAllIndex = 0;
     var run = ++state.speakAllRun;
     speakAllButton();
-    speakAllStep(run);
+    if (isRecite) reciteTtsStep(run); else speakAllStep(run);
   }
 
   /* ------------------------------------ 챕터북 단어·문장 조회 (내 캐시·Gemini 공용) */
@@ -4050,7 +4189,14 @@
       sentences.addEventListener('click', function (e) {
         if (Date.now() - zhLongAt < 550) return;
         var ttsBtn = e.target.closest('[data-book-tts]');
-        if (ttsBtn) { speakNow(ttsBtn.getAttribute('data-text'), ttsBtn.getAttribute('data-book-tts'), ttsBtn); return; }
+        if (ttsBtn) {
+          var curTts = currentBook();
+          if (curTts && curTts.recite) {
+            var artt = ttsBtn.closest('.zh-sentence');
+            speakReciteTts(artt ? Number(artt.getAttribute('data-idx')) : -1, ttsBtn);
+          } else speakNow(ttsBtn.getAttribute('data-text'), ttsBtn.getAttribute('data-book-tts'), ttsBtn);
+          return;
+        }
         var say = e.target.closest('[data-book-speak]');
         if (say) {
           var curBook = currentBook();
@@ -4077,7 +4223,10 @@
     var reciteAudio = $('#zhReciteAudio');
     if (reciteAudio) {
       reciteAudio.addEventListener('play', function () {
-        if (state.speakingAll) stopSpeakAll(); else stopTtsVoice();
+        if (state.speakingAll) stopSpeakAll();
+        stopTtsVoice();
+        stopReciteTtsAudio();
+        state.ttsIdx = -1;
         clearLineSay();
         speakAllButton();
       });

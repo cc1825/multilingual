@@ -7,7 +7,14 @@
 "updated": "2026-12-31",
 "count": 84,
 "note": "원문은 공식 페이지(edu.cnr.cn) 그대로 · 낭독 원음은 공식 서버 URL을 직접 재생해요(파일 저장 없음).",
-"tsNote": "문장별 원음 구간(초) — 央广网 공식 원음(m4a·HLS)을 faster-whisper small 字 단위 타임스탬프로 문장 목록에 맞춰 정렬"
+"tsNote": "문장별 원음 구간(초) — 央广网 공식 원음(m4a·HLS)을 faster-whisper small 字 단위 타임스탬프로 문장 목록에 맞춰 정렬",
+"tts": {
+"voice": "zh-CN-XiaoyiNeural",
+"rate": "-5%",
+"pattern": "data/cn-textbook-tts/{id}-{문장번호 01부터}.mp3",
+"count": 700,
+"note": "TTS 버튼용으로 미리 만든 edge-tts 아이 목소리 톤 MP3 (문장마다 한 파일). 없거나 막히면 기기 speechSynthesis 로 대신 읽어요."
+}
 },
 "grades": [
 {
@@ -1532,7 +1539,7 @@
 },
 "ts": [
 {
-"start": 0.0,
+"start": 6.4,
 "end": 8.76
 },
 {
@@ -1545,7 +1552,7 @@
 },
 {
 "start": 37.52,
-"end": 40.38
+"end": 46.28
 }
 ]
 },
@@ -2140,20 +2147,20 @@
 "end": 46.88
 },
 {
-"start": 59.46,
-"end": 60.18
+"start": 47.9,
+"end": 50.7
 },
 {
-"start": 60.18,
-"end": 60.44
+"start": 50.7,
+"end": 52.6
 },
 {
-"start": 60.44,
-"end": 63.17
+"start": 53.6,
+"end": 56.2
 },
 {
-"start": 63.17,
-"end": 65.22
+"start": 56.2,
+"end": 58.14
 }
 ]
 },
@@ -2270,12 +2277,12 @@
 "end": 28.0
 },
 {
-"start": 28.0,
-"end": 28.18
+"start": 29.04,
+"end": 29.74
 },
 {
-"start": 28.18,
-"end": 32.04
+"start": 30.9,
+"end": 31.98
 },
 {
 "start": 32.04,
@@ -3163,28 +3170,28 @@
 },
 "ts": [
 {
-"start": 1.22,
-"end": 2.36
+"start": 8.0,
+"end": 9.16
 },
 {
-"start": 2.36,
-"end": 3.88
+"start": 9.16,
+"end": 15.54
 },
 {
-"start": 8.52,
-"end": 17.1
+"start": 15.54,
+"end": 17.7
 },
 {
-"start": 17.1,
-"end": 20.98
+"start": 18.42,
+"end": 20.96
 },
 {
-"start": 21.9,
-"end": 24.2
+"start": 22.16,
+"end": 24.16
 },
 {
-"start": 25.22,
-"end": 26.9
+"start": 25.16,
+"end": 28.16
 }
 ]
 },
